@@ -73,6 +73,7 @@
     neural: [
       ["piper-it-paola", "Paola · Italiano (~63 MB)", "Paola · Italian (~63 MB)"],
       ["piper-it-riccardo", "Riccardo · Italiano (~28 MB)", "Riccardo · Italian (~28 MB)"],
+      ["piper-it-serena", "Serena · Italiano Alta (~109 MB)", "Serena · Italian High (~109 MB)"],
       ["piper-en-amy", "Amy · English (~63 MB)", "Amy · English (~63 MB)"],
       ["piper-en-ryan", "Ryan · English (~120 MB)", "Ryan · English (~120 MB)"]
     ],
