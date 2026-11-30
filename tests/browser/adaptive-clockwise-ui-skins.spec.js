@@ -59,7 +59,8 @@ test.describe('NeuroMap adaptive clockwise layout and independent futuristic the
    style:neuroMapApp.state.branchStyle,undo:neuroMapApp.state.undoStack.length}))).toEqual(before);
  });
  test('node silhouettes apply globally and Undo restores the previous data',async({page})=>{
-  await page.locator('#btn-toggle-inspector').click();
+  await page.locator('#gl-settings-quick').click();
+  await page.locator('#gl-settings-nav button[data-category="appearance"]').click();
   const before=await page.evaluate(()=>JSON.stringify(neuroMapApp.state.createSnapshot()));
   await page.locator('#nm-map-style-trigger').click();
   await page.locator('#nm-map-presets .nm-map-card[aria-label="Circuitale"]').click();

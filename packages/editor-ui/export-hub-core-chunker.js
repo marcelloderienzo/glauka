@@ -325,6 +325,267 @@
       });
     }
 
+    const LISTEN_WORDS = 2000;
+
+    function subtreeNodeCount(root) {
+      if (!root || typeof root !== "object") return 0;
+      let total = 0;
+      const stack = [root];
+      const seen = new Set();
+      while (stack.length) {
+        const n = stack.pop();
+        if (!n || typeof n !== "object" || seen.has(n)) continue;
+        seen.add(n);
+        total += 1;
+        const kids = Array.isArray(n.children) ? n.children : [];
+        for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]);
+      }
+      return total;
+    }
+
+    function cloneShell(node, continuation) {
+      const copy = { ...node, children: [] };
+      if (continuation) {
+        const label = String(node.text || "").replace(/ \(continua\)$/, "");
+        copy.text = label + " (continua)";
+        copy.notes = "";
+      }
+      return copy;
+    }
+
+    function splitPreparedByNodes(node, maxNodes) {
+      const budget = Math.max(1, maxNodes | 0);
+      if (!node || typeof node !== "object") return [];
+      if (subtreeNodeCount(node) <= budget) return [node];
+      if (budget === 1) {
+        const shell = cloneShell(node, false);
+        const rest = [];
+        for (const child of node.children || [])
+          rest.push(...splitPreparedByNodes(child, 1));
+        return [shell, ...rest];
+      }
+      const pieces = [];
+      let shell = cloneShell(node, false);
+      let count = 1;
+      const flush = () => {
+        if (shell.children.length) pieces.push(shell);
+        shell = cloneShell(node, true);
+        count = 1;
+      };
+      for (const child of node.children || []) {
+        const childCount = subtreeNodeCount(child);
+        if (count + childCount <= budget) {
+          shell.children.push(child);
+          count += childCount;
+          continue;
+        }
+        if (shell.children.length) flush();
+        if (1 + childCount <= budget) {
+          shell.children.push(child);
+          count += childCount;
+          continue;
+        }
+        const subs = splitPreparedByNodes(child, budget - 1);
+        for (const sub of subs) {
+          const subCount = subtreeNodeCount(sub);
+          if (shell.children.length && count + subCount > budget) flush();
+          shell.children.push(sub);
+          count += subCount;
+        }
+      }
+      if (shell.children.length || !pieces.length) pieces.push(shell);
+      return pieces;
+    }
+
+    function minPackCount(atoms, maxNodes) {
+      if (!atoms.length) return 0;
+      let files = 1;
+      let nodes = 0;
+      for (const atom of atoms) {
+        if (!nodes) {
+          nodes = atom.nodes;
+          continue;
+        }
+        if (nodes + atom.nodes > maxNodes) {
+          files += 1;
+          nodes = atom.nodes;
+        } else nodes += atom.nodes;
+      }
+      return files;
+    }
+
+    function packListen(atoms, maxNodes) {
+      const groups = [];
+      let cur = [];
+      let words = 0;
+      let nodes = 0;
+      const close = () => {
+        if (!cur.length) return;
+        groups.push(cur);
+        cur = [];
+        words = 0;
+        nodes = 0;
+      };
+      for (const atom of atoms) {
+        if (
+          cur.length &&
+          (nodes + atom.nodes > maxNodes ||
+            words >= LISTEN_WORDS ||
+            (words >= 1200 && words + atom.words > LISTEN_WORDS))
+        )
+          close();
+        cur.push(atom);
+        words += atom.words;
+        nodes += atom.nodes;
+      }
+      close();
+      return groups;
+    }
+
+    function packExact(atoms, requested, maxNodes) {
+      if (!atoms.length) return [];
+      const minFiles = minPackCount(atoms, maxNodes);
+      const maxFiles = atoms.length;
+      const k = Math.max(minFiles, Math.min(requested | 0 || minFiles, maxFiles));
+      const totalWords = atoms.reduce((sum, atom) => sum + atom.words, 0);
+      const target = totalWords / k;
+      const groups = [];
+      let i = 0;
+      for (let g = 0; g < k && i < atoms.length; g++) {
+        const after = k - g - 1;
+        const cur = [];
+        let nodes = 0;
+        let words = 0;
+        while (i < atoms.length) {
+          const remainAfter = atoms.length - (i + 1);
+          if (remainAfter < after) break;
+          const atom = atoms[i];
+          if (cur.length && nodes + atom.nodes > maxNodes) break;
+          if (cur.length && words >= target && after > 0 && remainAfter >= after)
+            break;
+          cur.push(atom);
+          nodes += atom.nodes;
+          words += atom.words;
+          i += 1;
+        }
+        if (!cur.length && i < atoms.length) cur.push(atoms[i++]);
+        if (cur.length) groups.push(cur);
+      }
+      while (i < atoms.length) {
+        const last = groups[groups.length - 1];
+        const lastNodes = last
+          ? last.reduce((sum, atom) => sum + atom.nodes, 0)
+          : maxNodes;
+        if (last && last.length && lastNodes + atoms[i].nodes <= maxNodes)
+          last.push(atoms[i++]);
+        else groups.push([atoms[i++]]);
+      }
+      return groups.filter((group) => group.length);
+    }
+
+    function atomsFromTabs(tabs, maxNodes, numbering) {
+      const atoms = [];
+      let splitTabs = 0;
+      for (const tab of tabs) {
+        const root = tab?.state?.root || tab?.root || tab;
+        if (!root || typeof root !== "object") continue;
+        const numbered = clonePreparedTree(root, "", !!numbering) || root;
+        const pieces = splitPreparedByNodes(numbered, maxNodes);
+        if (pieces.length > 1) splitTabs += 1;
+        const title = String(
+          numbered._rawText || numbered.text || tab?.title || "Mappa",
+        );
+        pieces.forEach((tree, idx) => {
+          atoms.push({
+            tree,
+            nodes: subtreeNodeCount(tree),
+            words: subtreeWordCount(tree),
+            part: idx + 1,
+            parts: pieces.length,
+            title,
+          });
+        });
+      }
+      return { atoms, splitTabs };
+    }
+
+    function chunkName(group, index, total, ext) {
+      const first = group[0];
+      const stem = safe(first.title || "Mappa");
+      if (total === 1) {
+        return group.length === 1 && first.parts === 1
+          ? stem + "." + ext
+          : "neuromap_" + group.length + "_schede." + ext;
+      }
+      const pad = String(index + 1).padStart(Math.max(2, String(total).length), "0");
+      if (group.length === 1 && first.parts > 1)
+        return pad + "_" + stem + "_Parte" + first.part + "." + ext;
+      return pad + "_" + stem + "." + ext;
+    }
+
+    function plan(tabs, options = {}) {
+      const list = Array.isArray(tabs) ? tabs : [];
+      const maxNodes = Math.max(1, options.maxNodes | 0 || 80);
+      const ext = String(options.extension || "md").toLowerCase();
+      const mode = options.mode || "listen";
+      const built = atomsFromTabs(list, maxNodes, options.hierarchicalNumbering);
+      const atoms = built.atoms;
+      const maxFiles = atoms.length;
+      const minFiles = minPackCount(atoms, maxNodes);
+      let groups = [];
+      if (mode === "listen") groups = packListen(atoms, maxNodes);
+      else if (mode === "each") groups = atoms.map((atom) => [atom]);
+      else if (mode === "one") groups = packExact(atoms, 1, maxNodes);
+      else groups = packExact(atoms, options.fileCount, maxNodes);
+      const wanted =
+        mode === "one"
+          ? 1
+          : mode === "each"
+            ? atoms.length
+            : mode === "listen"
+              ? groups.length
+              : options.fileCount | 0;
+      const files = groups.length;
+      const totalWords = atoms.reduce((sum, atom) => sum + atom.words, 0);
+      const totalNodes = atoms.reduce((sum, atom) => sum + atom.nodes, 0);
+      const seen = new Set();
+      const chunks = groups.map((group, idx) => {
+        let name = chunkName(group, idx, files, ext);
+        const dot = name.lastIndexOf(".");
+        const base = name.slice(0, dot);
+        const suffix = name.slice(dot);
+        let n = 2;
+        while (seen.has(name.toLowerCase())) name = base + "_" + n++ + suffix;
+        seen.add(name.toLowerCase());
+        const trees = group.map((atom) => atom.tree);
+        return {
+          part_index: idx + 1,
+          total_parts: files,
+          suggested_filename: name,
+          context_header: null,
+          nodes_tree: trees[0],
+          nodes_trees: trees,
+          word_count: group.reduce((sum, atom) => sum + atom.words, 0),
+          node_count: group.reduce((sum, atom) => sum + atom.nodes, 0),
+        };
+      });
+      return {
+        mode,
+        maxNodes,
+        atoms: atoms.length,
+        minFiles,
+        maxFiles,
+        files,
+        raised: !!atoms.length && files > Math.max(1, wanted || 1),
+        splitTabs: built.splitTabs,
+        totalWords,
+        totalNodes,
+        avgWords: Math.round(totalWords / Math.max(1, files)),
+        avgNodes: Math.round(totalNodes / Math.max(1, files)),
+        chunks,
+      };
+    }
+
     function estimate(tabs, options = {}) {
       const list = Array.isArray(tabs) ? tabs : [];
       if (!list.length) return { files: 0, totalWords: 0, avgWords: 0 };
@@ -356,6 +617,7 @@
       subtreeWordCount,
       chunkTree: splitSingleRoot,
       chunkTabs,
+      plan,
       estimate,
     });
   })();

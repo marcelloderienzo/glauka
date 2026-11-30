@@ -275,6 +275,36 @@ test('changing module density recalculates the resulting files',()=>{
  }
 });
 
+test('all chosen maps can be packed from one file up to one file per map, and a concept ceiling adds files',()=>{
+ const words=n=>Array.from({length:n},(_,i)=>'parola'+i).join(' ');
+ const tab=name=>({id:name,state:{root:tree(name,[tree('A',[],{notes:words(200)}),tree('B',[],{notes:words(200)})])}});
+ const many=['Uno','Due','Tre','Quattro','Cinque','Sei'].map(tab);
+ const one=X.TreeChunker.plan(many,{mode:'one',maxNodes:80,extension:'md'});
+ assert.equal(one.files,1);
+ assert.equal(one.raised,false);
+ const each=X.TreeChunker.plan(many,{mode:'each',maxNodes:80,extension:'md'});
+ assert.equal(each.files,6);
+ const listen=X.TreeChunker.plan(many,{mode:'listen',maxNodes:80,extension:'md'});
+ assert.ok(listen.files>1&&listen.files<6,String(listen.files));
+ const manual=X.TreeChunker.plan(many,{mode:'manual',fileCount:3,maxNodes:80,extension:'md'});
+ assert.equal(manual.files,3);
+ const tight=X.TreeChunker.plan(many,{mode:'one',maxNodes:3,extension:'md'});
+ assert.equal(tight.files,6);
+ assert.equal(tight.raised,true);
+ const huge=tree('Grande',Array.from({length:10},(_,i)=>tree('Nodo '+(i+1))));
+ const split=X.TreeChunker.plan([{id:'g',state:{root:huge}}],{mode:'one',maxNodes:4,extension:'md'});
+ assert.equal(split.splitTabs,1);
+ assert.ok(split.files>1);
+ assert.ok(split.chunks.every(c=>c.node_count<=4));
+ const joined=X.render(many,'md',{...opts,splitMode:'single',packed:true,chunks:one.chunks});
+ assert.equal(joined.separate,false);
+ assert.match(joined.data,/^# Uno/m);
+ assert.match(joined.data,/^# Sei/m);
+ const parts=X.render(many,'md',{...opts,splitMode:'modular',packed:true,chunks:each.chunks});
+ assert.equal(parts.separate,true);
+ assert.equal(parts.files.length,6);
+});
+
 test('TreeChunker keeps compact maps intact in 1 chunk with no multi-part header',()=>{
  const words=n=>Array.from({length:n},(_,i)=>'parola'+i).join(' ');
  const small=tree('Mappa Compatta',[tree('Ramo 1',[tree('Dettaglio',[],{notes:words(120)})]),tree('Ramo 2',[],{notes:words(180)})]);

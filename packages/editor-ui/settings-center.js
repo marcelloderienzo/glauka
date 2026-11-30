@@ -116,6 +116,19 @@
 #gl-settings-center #gl-branches-control input[type="range"]{width:100%;accent-color:var(--nm-theme-action,#6441df)}
 #gl-settings-center #gl-branches-control .gl-root-gap-toggle-row input[type="checkbox"]{width:20px;height:20px;accent-color:var(--nm-theme-action,#6441df);cursor:pointer}
 #gl-settings-center #gl-branches-control .nm54-hint{margin:2px 0;font:400 12.5px/1.45 system-ui;color:var(--nm-skin-muted,#625e70)}
+#gl-settings-center #nm-map-presets{margin:28px 0 0;padding:0;border:0;background:transparent;color:var(--nm-skin-ink,#16243d)}
+#gl-settings-center #nm-map-presets h3{margin:0 0 10px;font:700 18px/1.25 system-ui;letter-spacing:0;text-transform:none;color:var(--nm-skin-ink,#16243d)}
+#gl-settings-center #nm-map-presets .nm-map-note{margin:0 0 10px;font:400 13px/1.45 system-ui;color:var(--nm-skin-muted,#625e70)}
+#gl-settings-center #nm-map-presets .nm-map-disclosure>summary{background:var(--nm-skin-surface,#fff)!important;color:var(--nm-skin-ink,#16243d)!important;border:1px solid var(--nm-skin-stroke,#c5ceda)!important;border-radius:12px;min-height:56px;box-shadow:none}
+#gl-settings-center #nm-map-presets .nm-map-current-name{font:650 14px/1.3 system-ui;color:var(--nm-skin-ink,#16243d)}
+#gl-settings-center #nm-map-presets .nm-map-grid{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));max-height:320px;padding:2px}
+body.nm-workspace-v2[data-nm-skin] #gl-settings-center #nm-map-presets .nm-map-card,
+body.nm-workspace-v2[data-nm-skin] #gl-settings-center #nm-map-presets .nm-map-card[aria-pressed="true"]{background:var(--nm-skin-surface,#fff)!important;color:var(--nm-skin-ink,#16243d)!important;border:1px solid var(--nm-skin-stroke,#ddd6ee)!important;border-radius:12px}
+body.nm-workspace-v2[data-nm-skin] #gl-settings-center #nm-map-presets .nm-map-card:hover{border-color:var(--nm-theme-action,#6441df)!important;background:color-mix(in srgb,var(--nm-theme-action,#6441df) 8%,var(--nm-skin-surface,#fff))!important}
+body.nm-workspace-v2[data-nm-skin] #gl-settings-center #nm-map-presets .nm-map-card[aria-pressed="true"]{border-color:var(--nm-theme-action,#6441df)!important;box-shadow:inset 0 0 0 2px var(--nm-theme-action,#6441df)!important}
+body.nm-workspace-v2[data-nm-skin] #gl-settings-center #nm-map-presets .nm-map-card span{color:var(--nm-skin-ink,#16243d)!important;background:transparent!important;font:650 12px/1.3 system-ui;margin-top:6px}
+#gl-settings-center #nm-map-presets .nm-map-scope{color:var(--nm-skin-muted,#625e70)}
+#gl-settings-center #nm-map-presets select,#gl-settings-center #nm-map-presets .nm-map-actions button{background:var(--nm-skin-surface,#fff)!important;color:var(--nm-skin-ink,#16243d)!important;border:1px solid var(--nm-skin-stroke,#c5ceda)!important;border-radius:10px;min-height:36px}
 #gl-settings-back{display:none}
 #gl-settings-quick{min-width:32px;min-height:32px}
 body.glauka-mobile-app #gl-settings-quick,
@@ -133,7 +146,7 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
 `;
   const categories = [
     ["general", "Generali", "General", "lingua language salvataggio autosave dispositivo device home benvenuto comandi"],
-    ["appearance", "Aspetto", "Appearance", "tema theme contrasto contrast dimensione size accento accent spaziatura spacing pannelli animazioni sfondo background trama texture tipografia font rami collegamenti spessore distacco nodo centrale branch branches stroke gap"],
+    ["appearance", "Aspetto", "Appearance", "tema theme contrasto contrast dimensione size accento accent spaziatura spacing pannelli animazioni sfondo background trama texture tipografia font rami collegamenti spessore distacco nodo centrale branch branches stroke gap galleria gallery stile style preset"],
     ["navigation", "Navigazione e zoom", "Navigation and zoom", "zoom velocità speed minimappa minimap cursore ingrandimento modifica autofocus viste zen focus schermo"],
     ["editor", "Editor e mappe", "Editor and maps", "compattezza spaziatura spacing animazioni rami comparsa durata prestazioni disegno importazione suddivisione nodi wrap a capo libreria creativa qualità"],
     ["study", "Studio e strumenti", "Study and tools", "studio flashcard ripasso quiz ocr pdf scansioni appunti immagini hotspot dashboard riepilogo voce audio lettura rapida ascolta etimologia tts"],
@@ -548,7 +561,7 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       const sel = document.getElementById("v5-font-preset");
       if (sel) sel.value = value;
     });
-    const styleShortcut = (androidFinish || document.getElementById("glauka-style-open") || document.getElementById("btn-toggle-inspector"))
+    const styleShortcut = (globalThis.GlaukaMobile || androidFinish)
       ? actionButton(
           tr("Apri Stile e sfondo mappa", "Open Map style & background"),
           () => click(document.getElementById("glauka-style-open") ? "glauka-style-open" : "btn-toggle-inspector"),
@@ -1386,12 +1399,6 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     collapseSwatches(host);
     const texture = document.getElementById("nm-map-refinements");
     if (texture && !texture.closest(".glauka-map-background") && texture.parentElement !== host) host.append(texture);
-    const gallery = document.getElementById("nm-map-presets");
-    if (gallery && sidebar && !sidebar.contains(gallery)) {
-      const header = sidebar.querySelector(".inspector-header");
-      if (header) header.after(gallery);
-      else sidebar.prepend(gallery);
-    }
   }
   function render(id) {
     current = id;
@@ -1401,6 +1408,8 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       const parked = document.getElementById("gl-format-map-canvas");
       if (parked) legacyPark().append(parked);
     }
+    const parkedGallery = document.getElementById("nm-map-presets");
+    if (parkedGallery && !globalThis.GlaukaMobile) legacyPark().append(parkedGallery);
     placeMapTools();
     const body = document.getElementById("gl-settings-body");
     const nav = document.getElementById("gl-settings-nav");
@@ -1422,7 +1431,9 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       if (branchesHostEl) page.append(branchesHostEl);
       if (!globalThis.GlaukaMobile && !document.querySelector(".glauka-map-background")) {
         const host = document.getElementById("gl-format-map-canvas");
-        if (host) page.append(host);
+        if (host && !page.contains(host)) page.append(host);
+        const gallery = document.getElementById("nm-map-presets");
+        if (gallery && !page.contains(gallery)) page.append(gallery);
       }
     }
     const query = (document.getElementById("gl-settings-search")?.value || "").trim().toLocaleLowerCase();
@@ -1461,7 +1472,11 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     if (!globalThis.GlaukaMobile && !document.querySelector(".glauka-map-background")) {
       const host = document.getElementById("gl-format-map-canvas");
       if (host) legacyPark().append(host);
+      const gallery = document.getElementById("nm-map-presets");
+      if (gallery) legacyPark().append(gallery);
     }
+    const branches = document.getElementById("gl-settings-branches");
+    if (branches) legacyPark().append(branches);
     shade?.remove();
     shade = null;
     lastFocus = null;
@@ -1570,6 +1585,25 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     body.id = "gl-settings-body";
     const watchScroll = () => body.classList.toggle("gl-settings-more", body.scrollHeight - body.clientHeight - body.scrollTop > 24);
     body.addEventListener("scroll", watchScroll, { passive: true });
+    if (!body.dataset.wheelBound) {
+      body.dataset.wheelBound = "1";
+      body.addEventListener("wheel", (event) => {
+        if (event.ctrlKey || event.metaKey || event.defaultPrevented || !event.deltaY) return;
+        let el = event.target instanceof Element ? event.target : null;
+        while (el && el !== body) {
+          const css = getComputedStyle(el);
+          if (/auto|scroll/.test(css.overflowY) && el.scrollHeight > el.clientHeight + 1) {
+            const remaining = event.deltaY > 0 ? el.scrollHeight - el.clientHeight - el.scrollTop : el.scrollTop;
+            if (remaining <= 1) {
+              event.preventDefault();
+              body.scrollTop += event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? body.clientHeight : 1);
+            }
+            return;
+          }
+          el = el.parentElement;
+        }
+      }, { passive: false });
+    }
     if (typeof ResizeObserver === "function") new ResizeObserver(watchScroll).observe(body);
     main.append(mainHead, body);
     layout.append(nav, main);

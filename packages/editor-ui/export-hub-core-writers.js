@@ -20,7 +20,17 @@
       lines.push("Continua da: " + header.previousLastSection);
     return lines;
   }
+  function chunkTrees(chunk) {
+    if (Array.isArray(chunk?.nodes_trees) && chunk.nodes_trees.length)
+      return chunk.nodes_trees;
+    return [chunk?.nodes_tree || chunk];
+  }
   function txtChunk(chunk) {
+    const trees = chunkTrees(chunk);
+    if (trees.length > 1)
+      return trees
+        .map((tree) => txtChunk({ nodes_tree: tree }))
+        .join("\n\n---\n\n");
     const out = [];
     const headerLines = formatChunkHeaderLines(chunk?.context_header);
     if (headerLines.length) {
@@ -40,6 +50,11 @@
     return out.join("\n") + "\n";
   }
   function markdownChunk(chunk) {
+    const trees = chunkTrees(chunk);
+    if (trees.length > 1)
+      return trees
+        .map((tree) => markdownChunk({ nodes_tree: tree }))
+        .join("\n\n---\n\n");
     const lines = [];
     const header = chunk?.context_header;
     if (header && (header.total_parts || 1) > 1) {

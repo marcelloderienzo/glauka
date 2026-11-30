@@ -39,7 +39,8 @@ async function boot(page, platform = "desktop") {
   });
 }
 async function gallery(page) {
-  await page.locator("#btn-toggle-inspector").click();
+  await page.locator("#gl-settings-quick").click();
+  await page.locator('#gl-settings-nav button[data-category="appearance"]').click();
   await page.locator("#nm-map-presets").scrollIntoViewIfNeeded();
   await page.locator("#nm-map-style-trigger").click();
 }

@@ -19,6 +19,16 @@
         tabs.append(lab);
       }
     }
+    function paintRange(input) {
+      const min = Number(input.min) || 0;
+      const max = Number(input.max) || 0;
+      const value = Number(input.value) || 0;
+      const span = Math.max(1, max - min);
+      input.style.setProperty(
+        "--nm-export-fill",
+        Math.round(((value - min) / span) * 100) + "%",
+      );
+    }
     function update() {
       try {
         if (app.editorNodeId) app.closeEditor?.(true);
@@ -57,27 +67,32 @@
       optTabs.disabled = n <= 1;
       optSingle.disabled = zipOnly;
 
-      if (!isDocModular && splitMode === "modular") {
+      if (isDocModular) {
+        splitMode = "pack";
+        separate = false;
+      } else if (splitMode === "modular" || splitMode === "pack") {
         splitMode = zipOnly ? "tabs" : userSeparate && n > 1 ? "tabs" : "single";
       }
-      if (zipOnly) {
+      if (!isDocModular && zipOnly) {
         splitMode = "tabs";
         separate = true;
-      } else if (splitMode === "tabs" && n <= 1) {
+      } else if (!isDocModular && splitMode === "tabs" && n <= 1) {
         splitMode = "single";
         separate = false;
-      } else if (splitMode === "modular") {
+      } else if (!isDocModular && splitMode === "modular") {
         separate = false;
-      } else if (n <= 1) {
+      } else if (!isDocModular && n <= 1) {
         separate = false;
-      } else {
+      } else if (!isDocModular) {
         separate = splitMode === "tabs" || userSeparate;
         if (separate) splitMode = "tabs";
       }
 
-      if (splitSelect.value !== splitMode) splitSelect.value = splitMode;
-      densityRow.hidden = splitMode !== "modular" || !isDocModular;
-      densitySelect.disabled = !isDocModular || splitMode !== "modular";
+      if (!isDocModular && splitSelect.value !== splitMode) splitSelect.value = splitMode;
+      modeRow.hidden = isDocModular;
+      densityRow.hidden = true;
+      densitySelect.disabled = true;
+      packCard.hidden = !isDocModular;
       numberingCheck.disabled = !isDocModular;
       numberingWrap.title = isDocModular
         ? ""
@@ -92,24 +107,33 @@
         totalWords: 0,
         avgWords: 0,
       };
+      let plan = null;
       if (isDocModular) {
         try {
-          est = Core.TreeChunker.estimate(targets, {
-            splitMode,
-            preset: densityPreset,
+          plan = Core.TreeChunker.plan(targets, {
+            maxNodes,
+            mode: packMode,
+            fileCount: packFileCount,
             hierarchicalNumbering: numberingEnabled,
+            extension: fmt === "pdf" ? "pdf" : fmt,
           });
+          est = {
+            files: plan.files,
+            totalWords: plan.totalWords,
+            avgWords: plan.avgWords,
+          };
+          if (packMode !== "manual" || plan.raised) packFileCount = plan.files || 1;
         } catch (error) {
           est = { files: 0, totalWords: 0, avgWords: 0, error };
         }
       }
 
       const showMultiDelivery =
-        n > 0 && ((splitMode === "modular" && est.files > 1) || (splitMode === "tabs" && n > 1));
+        n > 0 && ((isDocModular && est.files > 1) || (!isDocModular && splitMode === "tabs" && n > 1));
       deliveryRow.hidden = !showMultiDelivery;
       if (deliverySelect.value !== deliveryMode) deliverySelect.value = deliveryMode;
 
-      filesGroup.hidden = n <= 1 || splitMode === "modular";
+      filesGroup.hidden = n <= 1 || isDocModular;
       one.disabled = zipOnly;
       one.setAttribute("aria-pressed", String(!separate));
       zip.setAttribute("aria-pressed", String(separate));
@@ -118,18 +142,67 @@
         chunkEstimate.textContent = "";
       } else if (est.error) {
         chunkEstimate.textContent = String(est.error.message || est.error);
-      } else if (isDocModular && splitMode === "modular") {
-        chunkEstimate.textContent =
-          est.files <= 1
-            ? t("Output stimato: 1 file", "Estimated output: 1 file") +
-              (est.totalWords
-                ? " (~" + est.totalWords + t(" parole)", " words)")
-                : "")
-            : t("Output stimato: ", "Estimated output: ") +
-              est.files +
-              t(" file (~", " files (~") +
-              est.avgWords +
-              t(" parole medie/file)", " avg words/file)");
+      } else if (isDocModular && plan) {
+        const num = (value) =>
+          new Intl.NumberFormat(
+            document.documentElement.lang === "en" ? "en" : "it",
+          ).format(value || 0);
+        const files = plan.files;
+        const head = plan.raised
+          ? t(
+              "Con questo tetto servono almeno " + files + " file. ",
+              "This limit needs at least " +
+                files +
+                (files === 1 ? " file. " : " files. "),
+            )
+          : "";
+        const order =
+          files <= 1
+            ? t(
+                "Tutto il testo scelto sta insieme, in ordine. ",
+                "Everything you chose stays together, in order. ",
+              )
+            : t("Le schede restano in ordine. ", "The maps stay in order. ");
+        const size =
+          files <= 1
+            ? t(
+                "Circa " + num(plan.totalNodes) + " concetti e " + num(plan.totalWords) + " parole.",
+                "About " + num(plan.totalNodes) + " concepts and " + num(plan.totalWords) + " words.",
+              )
+            : t(
+                "Ogni file ha circa " + num(plan.avgNodes) + " concetti e " + num(plan.avgWords) + " parole.",
+                "Each file has about " + num(plan.avgNodes) + " concepts and " + num(plan.avgWords) + " words.",
+              );
+        const split = plan.splitTabs
+          ? plan.splitTabs === 1
+            ? t(
+                " Una scheda è stata divisa perché supera il tetto.",
+                " One map was split because it passes the limit.",
+              )
+            : t(
+                " " + plan.splitTabs + " schede sono state divise perché superano il tetto.",
+                " " + plan.splitTabs + " maps were split because they pass the limit.",
+              )
+          : "";
+        chunkEstimate.textContent = head + order + size + split;
+        fileFigure.textContent = String(files || 0);
+        fileUnit.textContent = files === 1 ? t("file", "file") : t("file", "files");
+        manualChip.hidden = packMode !== "manual";
+        const sliderMin = Math.max(1, plan.minFiles || 1);
+        const sliderMax = Math.max(sliderMin, plan.maxFiles || sliderMin);
+        fileSlider.min = String(sliderMin);
+        fileSlider.max = String(sliderMax);
+        fileSlider.value = String(Math.min(sliderMax, Math.max(sliderMin, files || sliderMin)));
+        fileSlider.disabled = sliderMin === sliderMax;
+        fileMinLabel.textContent = fileSlider.min;
+        fileMaxLabel.textContent = fileSlider.max;
+        paintRange(fileSlider);
+        for (const [id, button] of packButtons)
+          button.setAttribute("aria-pressed", String(packMode === id));
+        capValue.textContent =
+          maxNodes + t(" concetti", " concepts");
+        nodeSlider.value = String(maxNodes);
+        paintRange(nodeSlider);
       } else if (est.files > 1) {
         chunkEstimate.textContent =
           t("Output stimato: ", "Estimated output: ") +
@@ -152,7 +225,7 @@
         n +
         "/" +
         all().length +
-        (isDocModular && splitMode === "modular" && targets.length
+        (isDocModular && targets.length
           ? t(" · File: ", " · Files: ") + est.files
           : "") +
         (zipOnly
@@ -182,6 +255,21 @@
     });
     densitySelect.addEventListener("change", () => {
       densityPreset = densitySelect.value;
+      update();
+    });
+    for (const [id, button] of packButtons) {
+      button.addEventListener("click", () => {
+        packMode = id;
+        update();
+      });
+    }
+    fileSlider.addEventListener("input", () => {
+      packMode = "manual";
+      packFileCount = Number(fileSlider.value) || 1;
+      update();
+    });
+    nodeSlider.addEventListener("input", () => {
+      maxNodes = Number(nodeSlider.value) || 80;
       update();
     });
     numberingCheck.addEventListener("change", () => {

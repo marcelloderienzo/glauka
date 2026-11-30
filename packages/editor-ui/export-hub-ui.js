@@ -61,6 +61,9 @@
       userSeparate = false,
       splitMode = "single",
       densityPreset = "balanced",
+      packMode = "listen",
+      packFileCount = 1,
+      maxNodes = 80,
       numberingEnabled = false,
       numberingTouched = false,
       deliveryMode =
@@ -141,7 +144,7 @@
     const structureSummary = el(
         "summary",
         null,
-        t("Suddivisione e Struttura", "Splitting & Structure"),
+        t("Come dividere il testo", "How to divide the text"),
       ),
       structureBody = el("div", "nm-export-structure-body"),
       modeRow = el("label", "nm-export-structure-row"),
@@ -229,14 +232,85 @@
     deliveryRow.hidden = true;
     deliveryRow.append(deliveryLabel, deliverySelect);
 
-    const chunkEstimate = el("p", "nm-export-chunk-estimate");
+    const packCard = el("div", "nm-export-pack");
+    packCard.hidden = true;
+    const packPresets = el("div", "nm-export-segments nm-export-pack-presets");
+    packPresets.setAttribute("role", "group");
+    packPresets.setAttribute(
+      "aria-label",
+      t("Quanti file vuoi", "How many files"),
+    );
+    const packButtons = new Map();
+    for (const [id, it, en] of [
+      ["one", "Un file", "One file"],
+      ["listen", "Per ascolto", "For listening"],
+      ["each", "Una scheda", "One map each"],
+    ]) {
+      const button = el("button", null, t(it, en));
+      button.type = "button";
+      button.dataset.pack = id;
+      packButtons.set(id, button);
+      packPresets.append(button);
+    }
+    const packHero = el("div", "nm-export-pack-hero");
+    const fileFigure = el("strong", null, "1");
+    fileFigure.id = "nm-export-file-figure";
+    const fileUnit = el("span", null, t("file", "files"));
+    const manualChip = el("em", "nm-export-pack-manual", t("A mano", "Custom"));
+    manualChip.hidden = true;
+    packHero.append(fileFigure, fileUnit, manualChip);
+    const packScale = el("div", "nm-export-pack-scale");
+    const fileMinLabel = el("span", null, "1");
+    const fileSlider = el("input", "nm-export-range nm-export-range-main");
+    fileSlider.type = "range";
+    fileSlider.id = "nm-export-file-count";
+    fileSlider.min = "1";
+    fileSlider.max = "1";
+    fileSlider.step = "1";
+    fileSlider.value = "1";
+    fileSlider.setAttribute(
+      "aria-label",
+      t("Numero di file", "Number of files"),
+    );
+    const fileMaxLabel = el("span", null, "1");
+    packScale.append(fileMinLabel, fileSlider, fileMaxLabel);
+    const chunkEstimate = el("p", "nm-export-pack-story");
     chunkEstimate.id = "nm-export-chunk-estimate";
+    const capRow = el("label", "nm-export-pack-cap");
+    const capLabel = el(
+      "span",
+      null,
+      t("Massimo per ogni file", "Maximum per file"),
+    );
+    const capValue = el("b", null, t("80 concetti", "80 concepts"));
+    capValue.id = "nm-export-max-nodes-value";
+    const nodeSlider = el("input", "nm-export-range nm-export-range-quiet");
+    nodeSlider.type = "range";
+    nodeSlider.id = "nm-export-max-nodes";
+    nodeSlider.min = "8";
+    nodeSlider.max = "240";
+    nodeSlider.step = "1";
+    nodeSlider.value = "80";
+    nodeSlider.setAttribute(
+      "aria-label",
+      t("Massimo di concetti per file", "Maximum concepts per file"),
+    );
+    const capHint = el(
+      "small",
+      null,
+      t(
+        "Una scheda si divide solo se supera questo numero.",
+        "A map is split only when it passes this number.",
+      ),
+    );
+    capRow.append(capLabel, capValue, nodeSlider, capHint);
+    packCard.append(packPresets, packHero, packScale, chunkEstimate, capRow);
     structureBody.append(
       modeRow,
       densityRow,
+      packCard,
       numberingWrap,
       deliveryRow,
-      chunkEstimate,
     );
     structure.append(structureSummary, structureBody);
     const hint = el("p", "nm-export-note"),

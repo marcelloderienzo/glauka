@@ -409,17 +409,26 @@ test("Suddivisione e Struttura UI supports modular balanced export, density esti
       .querySelectorAll(".nm6-shade")
       .forEach((e) => e.classList.add("hidden"));
     const a = neuroMapApp;
-    const filler = Array.from({ length: 1200 }, (_, i) => "parola" + i).join(
-      " ",
-    );
+    const filler = Array.from({ length: 80 }, (_, i) => "parola" + i).join(" ");
+    for (let n = 1; n <= 3; n++) {
+      a.importHierarchy(
+        {
+          text: "Scheda " + n,
+          children: [
+            { text: "Ramo A", notes: filler, children: [] },
+            { text: "Ramo B", notes: filler, children: [] },
+          ],
+        },
+        { newTab: true },
+      );
+    }
     a.importHierarchy(
       {
-        text: "Studio Modulare",
-        children: [
-          { text: "Sezione Alfa", notes: filler, children: [] },
-          { text: "Sezione Beta", notes: filler, children: [] },
-          { text: "Sezione Gamma", notes: filler, children: [] },
-        ],
+        text: "Scheda grande",
+        children: Array.from({ length: 20 }, (_, i) => ({
+          text: "Ramo " + (i + 1),
+          children: [],
+        })),
       },
       { newTab: true },
     );
@@ -435,34 +444,39 @@ test("Suddivisione e Struttura UI supports modular balanced export, density esti
   });
 
   await page.locator("#nm-export-format").selectOption("md");
-  await expect(page.locator("#nm-export-chunk-estimate")).toContainText(
-    /1 solo file|single file/,
+  await page.locator(".nm-export-segments").first().getByRole("button", { name: "Tutte" }).click();
+  await expect(page.locator(".nm-export-pack")).toBeVisible();
+  await page.locator('.nm-export-pack-presets button[data-pack="each"]').click();
+  const eachCount = Number(
+    await page.locator("#nm-export-file-figure").innerText(),
   );
-
-  await page.locator("#nm-export-split-mode").selectOption("modular");
-  await expect(page.locator("#nm-export-density")).toBeVisible();
-  await expect(page.locator("#nm-export-numbering")).toBeChecked();
+  expect(eachCount).toBeGreaterThan(1);
   await expect(page.locator("#nm-export-chunk-estimate")).toContainText(
-    /Output stimato|Estimated output/,
+    /in ordine|in order/,
   );
-
-  await page.locator("#nm-export-density").selectOption("compact");
-  const compactEstimate = await page
-    .locator("#nm-export-chunk-estimate")
-    .innerText();
-  const compactFiles = await page.locator(".nm-export-note").innerText();
-  await page.locator("#nm-export-density").selectOption("extended");
-  const extendedEstimate = await page
-    .locator("#nm-export-chunk-estimate")
-    .innerText();
-  const extendedFiles = await page.locator(".nm-export-note").innerText();
-  expect(compactEstimate).not.toBe(extendedEstimate);
-  expect(compactFiles).not.toBe(extendedFiles);
-  expect(compactEstimate).toMatch(/\d+ file/);
-  expect(extendedEstimate).toMatch(/\d+ file/);
-  await page.locator("#nm-export-density").selectOption("balanced");
+  await expect(page.locator(".nm-export-note")).toContainText(
+    "File: " + eachCount,
+  );
+  await page.locator('.nm-export-pack-presets button[data-pack="one"]').click();
+  await expect(page.locator("#nm-export-file-figure")).toHaveText("1");
   await expect(page.locator("#nm-export-chunk-estimate")).toContainText(
-    /[2-9] file|files/,
+    /insieme|together/,
+  );
+  const oneFile = await page.locator("#nm-export-chunk-estimate").innerText();
+  await page.locator("#nm-export-max-nodes").evaluate((el) => {
+    el.value = "8";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const limited = await page.locator("#nm-export-chunk-estimate").innerText();
+  expect(limited).not.toBe(oneFile);
+  expect(limited).toMatch(/tetto|limit/i);
+  await page.locator("#nm-export-max-nodes").evaluate((el) => {
+    el.value = "80";
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await page.locator('.nm-export-pack-presets button[data-pack="each"]').click();
+  await expect(page.locator("#nm-export-file-figure")).toHaveText(
+    String(eachCount),
   );
 
   // Switch delivery to ZIP and export -> verifies deterministic multi-part modular output

@@ -140,10 +140,11 @@ test("inner style gallery hands wheel to outer inspector at both edges; header s
   page,
 }, info) => {
   await boot(page);
-  await page.locator("#btn-toggle-inspector").click();
+  await page.locator("#gl-settings-quick").click();
+  await page.locator('#gl-settings-nav button[data-category="appearance"]').click();
   await page.locator("#nm-map-style-trigger").click();
   const grid = page.locator("#nm-map-presets .nm-map-grid"),
-    panel = page.locator("#inspector-sidebar");
+    panel = page.locator("#gl-settings-body");
   await grid.scrollIntoViewIfNeeded();
   const probe = await grid.evaluate((e) => ({
     max: e.scrollHeight - e.clientHeight,
@@ -151,6 +152,7 @@ test("inner style gallery hands wheel to outer inspector at both edges; header s
   }));
   expect(probe.max).toBeGreaterThan(1);
   await grid.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await panel.evaluate((e) => { e.scrollTop = Math.max(0, e.scrollHeight - e.clientHeight - 160); });
   await grid.hover();
   const start = await panel.evaluate((e) => e.scrollTop);
   await page.mouse.wheel(0, 120);
@@ -163,15 +165,8 @@ test("inner style gallery hands wheel to outer inspector at both edges; header s
   const end = await panel.evaluate((e) => e.scrollTop);
   await page.mouse.wheel(0, -120);
   await expect.poll(() => panel.evaluate((e) => e.scrollTop)).toBeLessThan(end);
-  expect(
-    await panel.evaluate((e) =>
-      Math.abs(
-        e.querySelector(".nm-settings-sticky-header").getBoundingClientRect()
-          .top - e.getBoundingClientRect().top,
-      ),
-    ),
-  ).toBeLessThan(3);
-  await page.screenshot({ path: info.outputPath("inspector-scroll.png") });
+  await expect(page.locator("#gl-settings-section-title")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("settings-style-scroll.png") });
 });
 
 test("closing with the crop dialog open exposes the Save modal and Cancel keeps the map", async ({

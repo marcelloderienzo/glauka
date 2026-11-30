@@ -52,15 +52,7 @@
       const texture = document.getElementById("nm-map-refinements");
       if (texture && !texture.closest(".glauka-map-background")) canvas.append(texture);
       const gallery = document.getElementById("nm-map-presets");
-      if (gallery && !sidebar.contains(gallery)) {
-        const bodyHost = sidebar.querySelector(":scope > .nm-panel-body");
-        const bar = (bodyHost || sidebar).querySelector(":scope > .nm-settings-toolbar");
-        const header = sidebar.querySelector(".inspector-header");
-        if (bar) bar.after(gallery);
-        else if (bodyHost) bodyHost.prepend(gallery);
-        else if (header) header.after(gallery);
-        else sidebar.prepend(gallery);
-      }
+      if (gallery && gallery.parentElement !== park) park.append(gallery);
       }
       const interaction=document.createElement("details");
       interaction.id="gl-edit-interaction-preferences";

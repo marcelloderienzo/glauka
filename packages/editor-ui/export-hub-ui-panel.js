@@ -242,9 +242,26 @@
           }
         } else {
           const isDocModular = Core.MODULAR_FORMATS?.includes(type);
+          const packedPlan = isDocModular
+            ? Core.TreeChunker.plan(maps, {
+                maxNodes,
+                mode: packMode,
+                fileCount: packFileCount,
+                hierarchicalNumbering: numberingEnabled,
+                extension: type === "pdf" ? "pdf" : type,
+              })
+            : null;
           const options = {
-            separate: separate && n > 1,
-            splitMode: isDocModular ? splitMode : separate && n > 1 ? "tabs" : "single",
+            separate: packedPlan ? packedPlan.files > 1 : separate && n > 1,
+            splitMode: packedPlan
+              ? packedPlan.files > 1
+                ? "modular"
+                : "single"
+              : separate && n > 1
+                ? "tabs"
+                : "single",
+            packed: !!packedPlan,
+            chunks: packedPlan ? packedPlan.chunks : undefined,
             preset: densityPreset,
             hierarchicalNumbering: isDocModular ? numberingEnabled : false,
             serializeMarkdown: (node) =>
@@ -271,7 +288,7 @@
                 .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
                 .trim()
                 .slice(0, 60) +
-              (options.splitMode === "modular" ? "_moduli" : "_export");
+              (packedPlan ? "_ascolto" : "_export");
             const folderResult = await saveFolderFiles(subdir, result.files);
             if (folderResult === null) {
               saved = await app.io.triggerDownload(

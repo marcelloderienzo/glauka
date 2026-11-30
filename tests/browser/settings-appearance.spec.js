@@ -17,7 +17,8 @@ test("desktop appearance keeps one control per preference and still reaches the 
   await expect(body.locator("select#gl-settings-contrast")).toHaveCount(1);
   await expect(body.locator("#nm-ui-skin-contrast,#nm-ui-skin-choice,#nm-ui-skin-readability")).toHaveCount(0);
   await expect(body.locator("select#gl-settings-control-size")).toHaveCount(1);
-  await expect(body.locator("#nm-map-presets,#nm-motion-settings")).toHaveCount(0);
+  await expect(body.locator("#nm-motion-settings")).toHaveCount(0);
+  await expect(body.locator("#nm-map-presets")).toHaveCount(1);
   await body.locator("#gl-format-map-canvas").scrollIntoViewIfNeeded();
   await expect(body.locator("#gl-format-map-canvas .nm-theme-picker")).toBeVisible();
   await expect(body.locator("#gl-format-map-canvas #nm-map-refinements")).toBeVisible();
@@ -39,7 +40,8 @@ test("desktop appearance keeps one control per preference and still reaches the 
   await page.locator("#btn-toggle-inspector").click();
   await expect(page.locator("#inspector-sidebar .nm-theme-picker")).toHaveCount(0);
   await expect(page.locator("#inspector-sidebar #nm-map-refinements")).toHaveCount(0);
-  await expect(page.locator("#inspector-sidebar #nm-map-presets")).toBeVisible();
+  await expect(page.locator("#inspector-sidebar #nm-map-presets")).toHaveCount(0);
+  await expect(page.locator("#inspector-sidebar #nm-node-link-panel")).toHaveCount(0);
   await page.locator("#inspector-sidebar").screenshot({ path: info.outputPath("format-map.png") });
   await page.locator("#gl-settings-quick").click();
   await page.locator('#gl-settings-nav button[data-category="editor"]').click();

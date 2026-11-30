@@ -7,6 +7,7 @@
       preset = "balanced",
       hierarchicalNumbering,
       chunks: providedChunks,
+      packed = false,
       serializeMarkdown,
       serializeJSON,
     } = {},
@@ -42,6 +43,7 @@
     if (
       tabs.length > 1 &&
       !separate &&
+      !packed &&
       effectiveMode === "single" &&
       ["md", "txt", "opml", "json", "neuromap"].includes(format) &&
       summary.nodes > 3500
@@ -77,16 +79,18 @@
       const renderChunkContent = (chunk) => {
         if (format === "md") return markdownChunk(chunk);
         if (format === "txt") return txtChunk(chunk);
-        if (format === "html")
-          return html([chunk.nodes_tree], {
-            structuredHeadings: true,
-            chunks: [chunk],
-          });
-        if (format === "docx")
-          return docx([chunk.nodes_tree], {
-            structuredHeadings: true,
-            chunks: [chunk],
-          });
+        if (format === "html") {
+          const trees = chunkTrees(chunk);
+          return trees.length === 1
+            ? html([chunk.nodes_tree], { structuredHeadings: true, chunks: [chunk] })
+            : html(trees, { structuredHeadings: true });
+        }
+        if (format === "docx") {
+          const trees = chunkTrees(chunk);
+          return trees.length === 1
+            ? docx([chunk.nodes_tree], { structuredHeadings: true, chunks: [chunk] })
+            : docx(trees, { structuredHeadings: true });
+        }
         return txtChunk(chunk);
       };
       const mimeMap = {

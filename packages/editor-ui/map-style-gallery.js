@@ -132,9 +132,19 @@
   const old=App.prototype.bindUI;
   App.prototype.bindUI=function(...args){const result=old.apply(this,args);mount(this);return result};
  }
+ function appearancePark(){
+  let park=document.getElementById('gl-appearance-park');
+  if(!park){
+   park=document.createElement('div');
+   park.id='gl-appearance-park';
+   park.hidden=true;
+   document.body.append(park);
+  }
+  return park;
+ }
  function mount(app){
   if(document.getElementById('nm-map-presets'))return;
-  const host=document.getElementById('inspector-sidebar');if(!host)return;
+  const host=appearancePark();
   const style=document.createElement('style');style.textContent=CSS;document.head.append(style);
   const section=document.createElement('section');section.id='nm-map-presets';section.className='nm6-skiptranslate';
   const title=document.createElement('h3'),note=document.createElement('p');
@@ -159,8 +169,7 @@
   scopeLabel.append(scopeText,scope);
   tools.append(save,restore);
   detail.append(note,scopeLabel,grid,tools);disclosure.append(detail);section.append(title,disclosure);
-  const anchor=host.querySelector('.inspector-header');
-  if(anchor)anchor.insertAdjacentElement('afterend',section);else host.prepend(section);
+  host.append(section);
   let personal=null,previous=null,lastChosen=null,lastState=null;
   const chosen=()=>{
     const current=lastState===app.state&&lastChosen

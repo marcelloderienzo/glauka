@@ -319,49 +319,6 @@
         return result;
       };
     }
-    const sidebar = document.getElementById("inspector-sidebar");
-    if (sidebar && !document.getElementById("nm-node-link-panel")) {
-      const panel = document.createElement("section");
-      panel.id = "nm-node-link-panel";
-      panel.className = "nm6-skiptranslate";
-      const heading = document.createElement("h3");
-      heading.textContent = tr("Collegamento", "Link");
-      const shown = document.createElement("output");
-      shown.id = "nm-node-link-current";
-      const actions = document.createElement("div");
-      actions.className = "nm-node-link-actions";
-      const button = document.createElement("button");
-      button.type = "button";
-      button.id = "nm-node-link-edit";
-      button.textContent = tr("Collega link o file…", "Link a page or file…");
-      button.addEventListener("click", () => {
-        const live = root.neuroMapApp;
-        live?.editNodeLink?.();
-      });
-      const openBtn = document.createElement("button");
-      openBtn.type = "button";
-      openBtn.id = "nm-node-link-open";
-      openBtn.disabled = true;
-      openBtn.textContent = tr("Apri", "Open");
-      openBtn.addEventListener("click", () => {
-        const live = root.neuroMapApp;
-        const node = live?.state?.findNode?.(live.state.selectedNodeId);
-        if (node) live.openNodeLink?.(node);
-      });
-      const clearBtn = document.createElement("button");
-      clearBtn.type = "button";
-      clearBtn.id = "nm-node-link-clear";
-      clearBtn.disabled = true;
-      clearBtn.textContent = tr("Rimuovi", "Remove");
-      clearBtn.addEventListener("click", () => {
-        const live = root.neuroMapApp;
-        const node = live?.state?.findNode?.(live.state.selectedNodeId);
-        if (live && node) apply(live, node, "");
-      });
-      actions.append(button, openBtn, clearBtn);
-      panel.append(heading, shown, actions);
-      sidebar.append(panel);
-    }
   }
   root.GlaukaNodeLinks = { install, classify, marks, paint, svgMarks, hit };
 })(typeof globalThis === "object" ? globalThis : this);

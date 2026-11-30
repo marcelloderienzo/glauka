@@ -6,6 +6,7 @@
       preset = "balanced",
       hierarchicalNumbering,
       chunks: providedChunks,
+      packed = false,
     } = {},
   ) {
     const summary = inspect(tabs);
@@ -307,7 +308,7 @@
       for (let i = 0; i < chunks.length; i++)
         files.push({
           name: chunks[i].suggested_filename,
-          data: build(await pagesFor([chunks[i].nodes_tree], [chunks[i]])),
+          data: build(await pagesFor(chunkTrees(chunks[i]))),
           mime: "application/pdf",
           chunk: chunks[i],
         });
@@ -345,6 +346,10 @@
         ...(chunks ? { chunks } : {}),
       };
     }
+    const singleRoots =
+      chunks && chunks.length === 1 ? chunkTrees(chunks[0]) : roots;
+    const singleChunks =
+      chunks && chunks.length === 1 && singleRoots.length === 1 ? chunks : chunks && chunks.length !== 1 ? chunks : null;
     return {
       name:
         chunks && chunks.length === 1
@@ -352,7 +357,7 @@
           : roots.length === 1
             ? safe(roots[0].text) + ".pdf"
             : "neuromap_" + roots.length + "_schede.pdf",
-      data: build(await pagesFor(roots, chunks)),
+      data: build(await pagesFor(singleRoots, singleChunks)),
       mime: "application/pdf",
       summary,
       separate: false,
