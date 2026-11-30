@@ -195,14 +195,14 @@ def sync_versions(root: Path = ROOT, *, check: bool = False) -> list[Path]:
     if rel_cfg.is_file():
         cfg = rel_cfg.read_text(encoding="utf-8")
         cfg = _replace_once(
-            r"(/\* Public Glauka )\d+\.\d+\.\d+( desktop and Android Free )\d+\.\d+\.\d+( APK downloads\.)",
+            r"(/\* Public Glauka )\d+\.\d+\.\d+( desktop and Android Free )\d+\.\d+\.\d+( downloads\.)",
             rf"\g<1>{win_ver}\g<2>{android_ver}\g<3>",
             cfg,
             "release-config banner",
         )
         cfg = _replace_once(
-            r'(windows:\s*Object\.freeze\(\{\s*channel:\s*"public",\s*version:\s*)"[^"]*"(,\s*url:\s*)"https://github\.com/voltessino/glauka/releases/download/v[^/]+/Glauka-Setup-[^"]*-Release\.exe"',
-            rf'\g<1>"{win_ver}"\g<2>"https://github.com/voltessino/glauka/releases/download/v{win_ver}/Glauka-Setup-{win_ver}-Release.exe"',
+            r'(windows:\s*Object\.freeze\(\{\s*channel:\s*"public",\s*version:\s*)"[^"]*"(,\s*url:\s*)"https://glauka\.it/download/Glauka-Setup-[^"]*-Release\.exe"',
+            rf'\g<1>"{win_ver}"\g<2>"https://glauka.it/download/Glauka-Setup-{win_ver}-Release.exe"',
             cfg,
             "release-config windows",
         )
@@ -213,8 +213,8 @@ def sync_versions(root: Path = ROOT, *, check: bool = False) -> list[Path]:
             "release-config macos",
         )
         cfg = _replace_once(
-            r'(android:\s*Object\.freeze\(\{\s*channel:\s*"public",\s*version:\s*)"[^"]*"(,\s*url:\s*)"https://github\.com/voltessino/glauka/releases/download/v[^/]+/Glauka-Android-Free-[^"]*-Release\.apk"',
-            rf'\g<1>"{android_ver}"\g<2>"https://github.com/voltessino/glauka/releases/download/v{android_ver}/Glauka-Android-Free-{android_ver}-Release.apk"',
+            r'(android:\s*Object\.freeze\(\{\s*channel:\s*"public",\s*version:\s*)"[^"]*"(,\s*url:\s*)"https://glauka\.it/download/Glauka-Android-Free-[^"]*-Release\.apk"',
+            rf'\g<1>"{android_ver}"\g<2>"https://glauka.it/download/Glauka-Android-Free-{android_ver}-Release.apk"',
             cfg,
             "release-config android",
         )

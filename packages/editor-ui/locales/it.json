@@ -7151,5 +7151,19 @@
   "m3234ca5d669d": "Rimozione audio precedente e avvio nuova elaborazione…",
   "mde086551d50e": "Elaborazione interrotta.",
   "m2fe7222d13c6": "Rielabora e sostituisci",
-  "m0157f275cbbd": "Rimuovi l'audio elaborato per rigenerarlo o liberare spazio"
+  "m0157f275cbbd": "Rimuovi l'audio elaborato per rigenerarlo o liberare spazio",
+  "m9dc380347678": "Il testo che vedi qui è quello inviato. La mappa viene aggiunta dopo.",
+  "m9be2fb079d38": "Nessun concetto selezionato, parto dall'inizio:",
+  "m77ab25717769": "Queste voci da scaricare sono già coperte. Usa Online o Nativo.",
+  "m003dea58a551": "Tutto il testo scelto sta insieme, in ordine.",
+  "m7329e098efa2": "Le schede restano in ordine.",
+  "mcd888dd3945b": "Una scheda è stata divisa perché supera il tetto.",
+  "m7e10ecf85cbe": "· File:",
+  "m02e232082089": "Come dividere il testo",
+  "m5f0db53440a4": "Quanti file vuoi",
+  "m49689e5ff23d": "Numero di file",
+  "m3de94cb5b120": "Massimo per ogni file",
+  "maa759036f4f2": "80 concetti",
+  "mdf9ebaa2d1c3": "Massimo di concetti per file",
+  "m38f7f84b48da": "Una scheda si divide solo se supera questo numero."
 }

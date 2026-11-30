@@ -7151,5 +7151,19 @@
   "m3234ca5d669d": "Suppression de l'audio précédent et démarrage d'un nouveau traitement…",
   "mde086551d50e": "Le traitement s'est arrêté.",
   "m2fe7222d13c6": "Retraiter et remplacer",
-  "m0157f275cbbd": "Supprimez l'audio élaboré pour régénérer ou libérer de l'espace"
+  "m0157f275cbbd": "Supprimez l'audio élaboré pour régénérer ou libérer de l'espace",
+  "m9dc380347678": "The text you see here is what gets sent. The map is added after it.",
+  "m9be2fb079d38": "No concept selected, starting from the top:",
+  "m77ab25717769": "These downloadable voices are already covered. Use Online or Native.",
+  "m003dea58a551": "Everything you chose stays together, in order.",
+  "m7329e098efa2": "The maps stay in order.",
+  "mcd888dd3945b": "One map was split because it passes the limit.",
+  "m7e10ecf85cbe": "· Files:",
+  "m02e232082089": "How to divide the text",
+  "m5f0db53440a4": "How many files",
+  "m49689e5ff23d": "Number of files",
+  "m3de94cb5b120": "Maximum per file",
+  "maa759036f4f2": "80 concepts",
+  "mdf9ebaa2d1c3": "Maximum concepts per file",
+  "m38f7f84b48da": "A map is split only when it passes this number."
 }

@@ -60565,6 +60565,118 @@
       "origins": [
         "packages\\editor-ui\\ai-studio-mount-panel-preview.js"
       ]
+    },
+    "m9dc380347678": {
+      "it": "Il testo che vedi qui è quello inviato. La mappa viene aggiunta dopo.",
+      "en": "The text you see here is what gets sent. The map is added after it.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "m9be2fb079d38": {
+      "it": "Nessun concetto selezionato, parto dall'inizio:",
+      "en": "No concept selected, starting from the top:",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "m77ab25717769": {
+      "it": "Queste voci da scaricare sono già coperte. Usa Online o Nativo.",
+      "en": "These downloadable voices are already covered. Use Online or Native.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "m003dea58a551": {
+      "it": "Tutto il testo scelto sta insieme, in ordine.",
+      "en": "Everything you chose stays together, in order.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "m7329e098efa2": {
+      "it": "Le schede restano in ordine.",
+      "en": "The maps stay in order.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "mcd888dd3945b": {
+      "it": "Una scheda è stata divisa perché supera il tetto.",
+      "en": "One map was split because it passes the limit.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "m7e10ecf85cbe": {
+      "it": "· File:",
+      "en": "· Files:",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "m02e232082089": {
+      "it": "Come dividere il testo",
+      "en": "How to divide the text",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "m5f0db53440a4": {
+      "it": "Quanti file vuoi",
+      "en": "How many files",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "m49689e5ff23d": {
+      "it": "Numero di file",
+      "en": "Number of files",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "m3de94cb5b120": {
+      "it": "Massimo per ogni file",
+      "en": "Maximum per file",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "maa759036f4f2": {
+      "it": "80 concetti",
+      "en": "80 concepts",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "mdf9ebaa2d1c3": {
+      "it": "Massimo di concetti per file",
+      "en": "Maximum concepts per file",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "m38f7f84b48da": {
+      "it": "Una scheda si divide solo se supera questo numero.",
+      "en": "A map is split only when it passes this number.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
     }
   },
   "aliases": {
@@ -71506,6 +71618,34 @@
     "Reprocess & replace": "m2fe7222d13c6",
     "Blocca": "m19766ed6ccb2",
     "Rimuovi l'audio elaborato per rigenerarlo o liberare spazio": "m0157f275cbbd",
-    "Remove elaborated audio to regenerate or free space": "m0157f275cbbd"
+    "Remove elaborated audio to regenerate or free space": "m0157f275cbbd",
+    "Il testo che vedi qui è quello inviato. La mappa viene aggiunta dopo.": "m9dc380347678",
+    "The text you see here is what gets sent. The map is added after it.": "m9dc380347678",
+    "Nessun concetto selezionato, parto dall'inizio:": "m9be2fb079d38",
+    "No concept selected, starting from the top:": "m9be2fb079d38",
+    "Queste voci da scaricare sono già coperte. Usa Online o Nativo.": "m77ab25717769",
+    "These downloadable voices are already covered. Use Online or Native.": "m77ab25717769",
+    "Tutto il testo scelto sta insieme, in ordine.": "m003dea58a551",
+    "Everything you chose stays together, in order.": "m003dea58a551",
+    "Le schede restano in ordine.": "m7329e098efa2",
+    "The maps stay in order.": "m7329e098efa2",
+    "Una scheda è stata divisa perché supera il tetto.": "mcd888dd3945b",
+    "One map was split because it passes the limit.": "mcd888dd3945b",
+    "· File:": "m7e10ecf85cbe",
+    "· Files:": "m7e10ecf85cbe",
+    "Come dividere il testo": "m02e232082089",
+    "How to divide the text": "m02e232082089",
+    "Quanti file vuoi": "m5f0db53440a4",
+    "How many files": "m5f0db53440a4",
+    "Numero di file": "m49689e5ff23d",
+    "Number of files": "m49689e5ff23d",
+    "Massimo per ogni file": "m3de94cb5b120",
+    "Maximum per file": "m3de94cb5b120",
+    "80 concetti": "maa759036f4f2",
+    "80 concepts": "maa759036f4f2",
+    "Massimo di concetti per file": "mdf9ebaa2d1c3",
+    "Maximum concepts per file": "mdf9ebaa2d1c3",
+    "Una scheda si divide solo se supera questo numero.": "m38f7f84b48da",
+    "A map is split only when it passes this number.": "m38f7f84b48da"
   }
 }
