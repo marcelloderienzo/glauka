@@ -523,65 +523,174 @@
       return pad + "_" + stem + "." + ext;
     }
 
+    function prepareSheets(tabs, numbering) {
+      const sheets = [];
+      for (const tab of tabs) {
+        const root = tab?.state?.root || tab?.root || tab;
+        if (!root || typeof root !== "object") continue;
+        const tree = clonePreparedTree(root, "", !!numbering) || root;
+        const nodes = [];
+        const parent = new Map();
+        const walk = (node, up) => {
+          nodes.push(node);
+          if (up) parent.set(node, up);
+          for (const child of node.children || []) walk(child, node);
+        };
+        walk(tree, null);
+        sheets.push({
+          tree,
+          parent,
+          nodes,
+          words: subtreeWordCount(tree),
+          title: String(tree._rawText || tree.text || tab?.title || "Mappa"),
+        });
+      }
+      return sheets;
+    }
+
+    function forestFromNodes(nodes, parent) {
+      const included = new Set(nodes);
+      const clones = new Map();
+      for (const node of nodes) clones.set(node, { ...node, children: [] });
+      const roots = [];
+      for (const node of nodes) {
+        const clone = clones.get(node);
+        const up = parent.get(node);
+        if (up && included.has(up)) clones.get(up).children.push(clone);
+        else roots.push(clone);
+      }
+      return roots;
+    }
+
+    function evenGroups(sheets, fileCount) {
+      const flat = [];
+      for (const sheet of sheets)
+        for (const node of sheet.nodes) flat.push({ node, sheet });
+      const total = flat.length;
+      const k = Math.max(1, Math.min(fileCount | 0 || 1, total));
+      const base = Math.floor(total / k);
+      let extra = total % k;
+      const groups = [];
+      let cursor = 0;
+      for (let g = 0; g < k; g++) {
+        const size = base + (extra > 0 ? 1 : 0);
+        if (extra > 0) extra -= 1;
+        const slice = flat.slice(cursor, cursor + size);
+        cursor += size;
+        const bySheet = [];
+        for (const item of slice) {
+          let bucket = bySheet.find((entry) => entry.sheet === item.sheet);
+          if (!bucket) {
+            bucket = { sheet: item.sheet, nodes: [] };
+            bySheet.push(bucket);
+          }
+          bucket.nodes.push(item.node);
+        }
+        const trees = [];
+        for (const bucket of bySheet)
+          trees.push(...forestFromNodes(bucket.nodes, bucket.sheet.parent));
+        groups.push({
+          trees,
+          nodes: slice.length,
+          words: slice.reduce((sum, item) => sum + nodeOwnWords(item.node), 0),
+          title: slice[0].sheet.title,
+        });
+      }
+      return groups;
+    }
+
+    function wantedFileCount(mode, sheetCount, concepts, words, requested) {
+      if (!concepts) return 0;
+      if (mode === "one") return 1;
+      if (mode === "sheet" || mode === "each") return sheetCount;
+      if (mode === "concept") return concepts;
+      if (mode === "listen") {
+        const byNodes = Math.ceil(concepts / 80);
+        const byWords = Math.ceil(words / LISTEN_WORDS);
+        return Math.max(1, Math.min(concepts, Math.max(byNodes, byWords)));
+      }
+      const asked = requested | 0;
+      return Math.max(1, Math.min(concepts, asked > 0 ? asked : 1));
+    }
+
     function plan(tabs, options = {}) {
       const list = Array.isArray(tabs) ? tabs : [];
-      const maxNodes = Math.max(1, options.maxNodes | 0 || 80);
       const ext = String(options.extension || "md").toLowerCase();
-      const mode = options.mode || "listen";
-      const built = atomsFromTabs(list, maxNodes, options.hierarchicalNumbering);
-      const atoms = built.atoms;
-      const maxFiles = atoms.length;
-      const minFiles = minPackCount(atoms, maxNodes);
+      const mode = options.mode || "one";
+      const sheets = prepareSheets(list, options.hierarchicalNumbering);
+      const concepts = sheets.reduce((sum, sheet) => sum + sheet.nodes.length, 0);
+      const totalWords = sheets.reduce((sum, sheet) => sum + sheet.words, 0);
+      const wanted = wantedFileCount(
+        mode,
+        sheets.length,
+        concepts,
+        totalWords,
+        options.fileCount,
+      );
       let groups = [];
-      if (mode === "listen") groups = packListen(atoms, maxNodes);
-      else if (mode === "each") groups = atoms.map((atom) => [atom]);
-      else if (mode === "one") groups = packExact(atoms, 1, maxNodes);
-      else groups = packExact(atoms, options.fileCount, maxNodes);
-      const wanted =
-        mode === "one"
-          ? 1
-          : mode === "each"
-            ? atoms.length
-            : mode === "listen"
-              ? groups.length
-              : options.fileCount | 0;
+      if (!concepts) groups = [];
+      else if (wanted === 1)
+        groups = [
+          {
+            trees: sheets.map((sheet) => sheet.tree),
+            nodes: concepts,
+            words: totalWords,
+            title: sheets[0].title,
+          },
+        ];
+      else if ((mode === "sheet" || mode === "each") && wanted === sheets.length)
+        groups = sheets.map((sheet) => ({
+          trees: [sheet.tree],
+          nodes: sheet.nodes.length,
+          words: sheet.words,
+          title: sheet.title,
+        }));
+      else groups = evenGroups(sheets, wanted);
       const files = groups.length;
-      const totalWords = atoms.reduce((sum, atom) => sum + atom.words, 0);
-      const totalNodes = atoms.reduce((sum, atom) => sum + atom.nodes, 0);
       const seen = new Set();
       const chunks = groups.map((group, idx) => {
-        let name = chunkName(group, idx, files, ext);
+        const stem = safe(group.title || "Mappa");
+        let name =
+          files === 1
+            ? group.trees.length === 1
+              ? stem + "." + ext
+              : "neuromap_" + group.trees.length + "_schede." + ext
+            : String(idx + 1).padStart(Math.max(2, String(files).length), "0") +
+              "_" +
+              stem +
+              "." +
+              ext;
         const dot = name.lastIndexOf(".");
         const base = name.slice(0, dot);
         const suffix = name.slice(dot);
         let n = 2;
         while (seen.has(name.toLowerCase())) name = base + "_" + n++ + suffix;
         seen.add(name.toLowerCase());
-        const trees = group.map((atom) => atom.tree);
         return {
           part_index: idx + 1,
           total_parts: files,
           suggested_filename: name,
           context_header: null,
-          nodes_tree: trees[0],
-          nodes_trees: trees,
-          word_count: group.reduce((sum, atom) => sum + atom.words, 0),
-          node_count: group.reduce((sum, atom) => sum + atom.nodes, 0),
+          nodes_tree: group.trees[0],
+          nodes_trees: group.trees,
+          word_count: group.words,
+          node_count: group.nodes,
         };
       });
       return {
         mode,
-        maxNodes,
-        atoms: atoms.length,
-        minFiles,
-        maxFiles,
+        atoms: concepts,
+        concepts,
+        sheets: sheets.length,
+        minFiles: concepts ? 1 : 0,
+        maxFiles: concepts,
         files,
-        raised: !!atoms.length && files > Math.max(1, wanted || 1),
-        splitTabs: built.splitTabs,
+        raised: false,
+        splitTabs: 0,
         totalWords,
-        totalNodes,
+        totalNodes: concepts,
         avgWords: Math.round(totalWords / Math.max(1, files)),
-        avgNodes: Math.round(totalNodes / Math.max(1, files)),
+        avgNodes: Math.round(concepts / Math.max(1, files)),
         chunks,
       };
     }

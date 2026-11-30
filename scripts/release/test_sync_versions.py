@@ -51,7 +51,11 @@ class SyncVersionsTests(unittest.TestCase):
             self.assertIn("NM_PRODUCT_VERSION='0.6.30'", (copy / "apps/android/editor/shell-dictionary.js").read_text(encoding="utf-8"))
             info = plistlib.loads((copy / "apps/macos/native/Info.plist").read_bytes())
             self.assertEqual(info["CFBundleShortVersionString"], "1.0.9")
-            self.assertIn("https://glauka.it/download/Glauka-Setup-1.0.9-Release.exe", (copy / "apps/website/release-config.js").read_text(encoding="utf-8"))
+            cfg = (copy / "apps/website/release-config.js").read_text(encoding="utf-8")
+            self.assertIn('version: "1.0.9"', cfg)
+            self.assertIn("https://get.microsoft.com/installer/download/", cfg)
+            self.assertIn("referrer=appbadge&source=www.glauka.it", cfg)
+            self.assertNotIn("Glauka-Setup-", cfg)
             self.assertIn("https://glauka.it/download/Glauka-Android-Free-0.6.30-Release.apk", (copy / "apps/website/release-config.js").read_text(encoding="utf-8"))
 
 

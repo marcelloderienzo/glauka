@@ -201,8 +201,8 @@ def sync_versions(root: Path = ROOT, *, check: bool = False) -> list[Path]:
             "release-config banner",
         )
         cfg = _replace_once(
-            r'(windows:\s*Object\.freeze\(\{\s*channel:\s*"public",\s*version:\s*)"[^"]*"(,\s*url:\s*)"https://glauka\.it/download/Glauka-Setup-[^"]*-Release\.exe"',
-            rf'\g<1>"{win_ver}"\g<2>"https://glauka.it/download/Glauka-Setup-{win_ver}-Release.exe"',
+            r'(windows:\s*Object\.freeze\(\{\s*channel:\s*"public",\s*version:\s*)"[^"]*"',
+            rf'\g<1>"{win_ver}"',
             cfg,
             "release-config windows",
         )

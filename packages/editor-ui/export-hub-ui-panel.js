@@ -244,7 +244,6 @@
           const isDocModular = Core.MODULAR_FORMATS?.includes(type);
           const packedPlan = isDocModular
             ? Core.TreeChunker.plan(maps, {
-                maxNodes,
                 mode: packMode,
                 fileCount: packFileCount,
                 hierarchicalNumbering: numberingEnabled,
@@ -288,7 +287,7 @@
                 .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
                 .trim()
                 .slice(0, 60) +
-              (packedPlan ? "_ascolto" : "_export");
+              "_export";
             const folderResult = await saveFolderFiles(subdir, result.files);
             if (folderResult === null) {
               saved = await app.io.triggerDownload(

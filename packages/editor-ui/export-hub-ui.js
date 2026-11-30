@@ -61,9 +61,8 @@
       userSeparate = false,
       splitMode = "single",
       densityPreset = "balanced",
-      packMode = "listen",
+      packMode = "one",
       packFileCount = 1,
-      maxNodes = 80,
       numberingEnabled = false,
       numberingTouched = false,
       deliveryMode =
@@ -144,7 +143,7 @@
     const structureSummary = el(
         "summary",
         null,
-        t("Come dividere il testo", "How to divide the text"),
+        t("In quanti file?", "How many files?"),
       ),
       structureBody = el("div", "nm-export-structure-body"),
       modeRow = el("label", "nm-export-structure-row"),
@@ -243,8 +242,9 @@
     const packButtons = new Map();
     for (const [id, it, en] of [
       ["one", "Un file", "One file"],
+      ["sheet", "Una per scheda", "One per map"],
       ["listen", "Per ascolto", "For listening"],
-      ["each", "Una scheda", "One map each"],
+      ["concept", "Uno per concetto", "One per concept"],
     ]) {
       const button = el("button", null, t(it, en));
       button.type = "button";
@@ -274,37 +274,29 @@
     );
     const fileMaxLabel = el("span", null, "1");
     packScale.append(fileMinLabel, fileSlider, fileMaxLabel);
+    const exactRow = el("label", "nm-export-pack-exact");
+    const exactLabel = el("span", null, t("Numero esatto", "Exact number"));
+    const fileExact = el("input");
+    fileExact.type = "number";
+    fileExact.id = "nm-export-file-exact";
+    fileExact.min = "1";
+    fileExact.step = "1";
+    fileExact.value = "1";
+    fileExact.inputMode = "numeric";
+    fileExact.setAttribute(
+      "aria-label",
+      t("Numero esatto di file", "Exact number of files"),
+    );
+    exactRow.append(exactLabel, fileExact);
     const chunkEstimate = el("p", "nm-export-pack-story");
     chunkEstimate.id = "nm-export-chunk-estimate";
-    const capRow = el("label", "nm-export-pack-cap");
-    const capLabel = el(
-      "span",
-      null,
-      t("Massimo per ogni file", "Maximum per file"),
+    packCard.append(
+      packPresets,
+      packHero,
+      packScale,
+      exactRow,
+      chunkEstimate,
     );
-    const capValue = el("b", null, t("80 concetti", "80 concepts"));
-    capValue.id = "nm-export-max-nodes-value";
-    const nodeSlider = el("input", "nm-export-range nm-export-range-quiet");
-    nodeSlider.type = "range";
-    nodeSlider.id = "nm-export-max-nodes";
-    nodeSlider.min = "8";
-    nodeSlider.max = "240";
-    nodeSlider.step = "1";
-    nodeSlider.value = "80";
-    nodeSlider.setAttribute(
-      "aria-label",
-      t("Massimo di concetti per file", "Maximum concepts per file"),
-    );
-    const capHint = el(
-      "small",
-      null,
-      t(
-        "Una scheda si divide solo se supera questo numero.",
-        "A map is split only when it passes this number.",
-      ),
-    );
-    capRow.append(capLabel, capValue, nodeSlider, capHint);
-    packCard.append(packPresets, packHero, packScale, chunkEstimate, capRow);
     structureBody.append(
       modeRow,
       densityRow,

@@ -446,13 +446,13 @@ test("Suddivisione e Struttura UI supports modular balanced export, density esti
   await page.locator("#nm-export-format").selectOption("md");
   await page.locator(".nm-export-segments").first().getByRole("button", { name: "Tutte" }).click();
   await expect(page.locator(".nm-export-pack")).toBeVisible();
-  await page.locator('.nm-export-pack-presets button[data-pack="each"]').click();
+  await page.locator('.nm-export-pack-presets button[data-pack="sheet"]').click();
   const eachCount = Number(
     await page.locator("#nm-export-file-figure").innerText(),
   );
   expect(eachCount).toBeGreaterThan(1);
   await expect(page.locator("#nm-export-chunk-estimate")).toContainText(
-    /in ordine|in order/,
+    /schede|maps/,
   );
   await expect(page.locator(".nm-export-note")).toContainText(
     "File: " + eachCount,
@@ -460,21 +460,16 @@ test("Suddivisione e Struttura UI supports modular balanced export, density esti
   await page.locator('.nm-export-pack-presets button[data-pack="one"]').click();
   await expect(page.locator("#nm-export-file-figure")).toHaveText("1");
   await expect(page.locator("#nm-export-chunk-estimate")).toContainText(
-    /insieme|together/,
+    /unico file|one file/,
   );
-  const oneFile = await page.locator("#nm-export-chunk-estimate").innerText();
-  await page.locator("#nm-export-max-nodes").evaluate((el) => {
-    el.value = "8";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  const limited = await page.locator("#nm-export-chunk-estimate").innerText();
-  expect(limited).not.toBe(oneFile);
-  expect(limited).toMatch(/tetto|limit/i);
-  await page.locator("#nm-export-max-nodes").evaluate((el) => {
-    el.value = "80";
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-  await page.locator('.nm-export-pack-presets button[data-pack="each"]').click();
+  await page.locator("#nm-export-file-exact").fill("4");
+  await expect(page.locator("#nm-export-file-figure")).toHaveText("4");
+  await page.locator('.nm-export-pack-presets button[data-pack="concept"]').click();
+  const conceptCount = Number(
+    await page.locator("#nm-export-file-figure").innerText(),
+  );
+  expect(conceptCount).toBeGreaterThan(eachCount);
+  await page.locator('.nm-export-pack-presets button[data-pack="sheet"]').click();
   await expect(page.locator("#nm-export-file-figure")).toHaveText(
     String(eachCount),
   );

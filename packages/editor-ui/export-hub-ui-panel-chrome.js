@@ -111,7 +111,6 @@
       if (isDocModular) {
         try {
           plan = Core.TreeChunker.plan(targets, {
-            maxNodes,
             mode: packMode,
             fileCount: packFileCount,
             hierarchicalNumbering: numberingEnabled,
@@ -122,7 +121,11 @@
             totalWords: plan.totalWords,
             avgWords: plan.avgWords,
           };
-          if (packMode !== "manual" || plan.raised) packFileCount = plan.files || 1;
+          const ceiling = Math.max(1, plan.concepts || 1);
+          packFileCount =
+            packMode === "manual"
+              ? Math.max(1, Math.min(ceiling, packFileCount || 1))
+              : plan.files || 1;
         } catch (error) {
           est = { files: 0, totalWords: 0, avgWords: 0, error };
         }
@@ -148,61 +151,77 @@
             document.documentElement.lang === "en" ? "en" : "it",
           ).format(value || 0);
         const files = plan.files;
-        const head = plan.raised
-          ? t(
-              "Con questo tetto servono almeno " + files + " file. ",
-              "This limit needs at least " +
-                files +
-                (files === 1 ? " file. " : " files. "),
-            )
-          : "";
-        const order =
+        const concepts = plan.concepts || 0;
+        const sheets = plan.sheets || 0;
+        const sheetWord =
+          sheets === 1 ? t("scheda", "map") : t("schede", "maps");
+        const conceptWord =
+          concepts === 1 ? t("concetto", "concept") : t("concetti", "concepts");
+        const outcome =
           files <= 1
-            ? t(
-                "Tutto il testo scelto sta insieme, in ordine. ",
-                "Everything you chose stays together, in order. ",
-              )
-            : t("Le schede restano in ordine. ", "The maps stay in order. ");
-        const size =
-          files <= 1
-            ? t(
-                "Circa " + num(plan.totalNodes) + " concetti e " + num(plan.totalWords) + " parole.",
-                "About " + num(plan.totalNodes) + " concepts and " + num(plan.totalWords) + " words.",
-              )
-            : t(
-                "Ogni file ha circa " + num(plan.avgNodes) + " concetti e " + num(plan.avgWords) + " parole.",
-                "Each file has about " + num(plan.avgNodes) + " concepts and " + num(plan.avgWords) + " words.",
-              );
-        const split = plan.splitTabs
-          ? plan.splitTabs === 1
-            ? t(
-                " Una scheda è stata divisa perché supera il tetto.",
-                " One map was split because it passes the limit.",
-              )
-            : t(
-                " " + plan.splitTabs + " schede sono state divise perché superano il tetto.",
-                " " + plan.splitTabs + " maps were split because they pass the limit.",
-              )
-          : "";
-        chunkEstimate.textContent = head + order + size + split;
+            ? t("Escono in un unico file.", "They come out as one file.")
+            : files === concepts
+              ? t(
+                  "Un file per ogni concetto.",
+                  "One file for each concept.",
+                )
+              : t(
+                  "Escono " +
+                    num(files) +
+                    " file, circa " +
+                    num(plan.avgNodes) +
+                    " concetti ciascuno.",
+                  "That makes " +
+                    num(files) +
+                    " files, about " +
+                    num(plan.avgNodes) +
+                    " concepts each.",
+                );
+        chunkEstimate.textContent =
+          num(sheets) +
+          " " +
+          sheetWord +
+          ", " +
+          num(concepts) +
+          " " +
+          conceptWord +
+          ". " +
+          outcome;
         fileFigure.textContent = String(files || 0);
         fileUnit.textContent = files === 1 ? t("file", "file") : t("file", "files");
         manualChip.hidden = packMode !== "manual";
-        const sliderMin = Math.max(1, plan.minFiles || 1);
-        const sliderMax = Math.max(sliderMin, plan.maxFiles || sliderMin);
-        fileSlider.min = String(sliderMin);
-        fileSlider.max = String(sliderMax);
-        fileSlider.value = String(Math.min(sliderMax, Math.max(sliderMin, files || sliderMin)));
-        fileSlider.disabled = sliderMin === sliderMax;
-        fileMinLabel.textContent = fileSlider.min;
-        fileMaxLabel.textContent = fileSlider.max;
+        const sliderMax = Math.max(1, concepts || 1);
+        const stops = sliderMax > 40 ? fileStops(sliderMax) : null;
+        fileSlider.dataset.stops = stops ? stops.join(",") : "";
+        if (stops) {
+          fileSlider.min = "0";
+          fileSlider.max = String(stops.length - 1);
+          fileSlider.step = "1";
+          fileSlider.value = String(nearestStopIndex(stops, packFileCount));
+        } else {
+          fileSlider.min = "1";
+          fileSlider.max = String(sliderMax);
+          fileSlider.step = "1";
+          fileSlider.value = String(Math.min(sliderMax, Math.max(1, packFileCount)));
+        }
+        fileSlider.disabled = sliderMax <= 1;
+        fileMinLabel.textContent = "1";
+        fileMaxLabel.textContent = String(sliderMax);
         paintRange(fileSlider);
-        for (const [id, button] of packButtons)
-          button.setAttribute("aria-pressed", String(packMode === id));
-        capValue.textContent =
-          maxNodes + t(" concetti", " concepts");
-        nodeSlider.value = String(maxNodes);
-        paintRange(nodeSlider);
+        fileExact.min = "1";
+        fileExact.max = String(sliderMax);
+        fileExact.disabled = sliderMax <= 1;
+        if (document.activeElement !== fileExact || Number(fileExact.value) !== packFileCount)
+          fileExact.value = String(packFileCount);
+        for (const [id, button] of packButtons) {
+          const on =
+            (id === "sheet" && packMode === "each") || packMode === id;
+          button.setAttribute("aria-pressed", String(on));
+          button.disabled =
+            (id === "sheet" && sheets < 2) ||
+            (id === "concept" && concepts < 2) ||
+            (id === "listen" && concepts < 2);
+        }
       } else if (est.files > 1) {
         chunkEstimate.textContent =
           t("Output stimato: ", "Estimated output: ") +
@@ -263,13 +282,47 @@
         update();
       });
     }
+    function fileStops(max) {
+      const stops = [];
+      for (let step = 0; step <= 10; step++) {
+        const value =
+          step === 0
+            ? 1
+            : step === 10
+              ? max
+              : Math.max(1, Math.round((max * step) / 10));
+        if (!stops.length || stops[stops.length - 1] !== value) stops.push(value);
+      }
+      return stops;
+    }
+    function nearestStopIndex(stops, value) {
+      let best = 0;
+      let distance = Infinity;
+      stops.forEach((stop, index) => {
+        const gap = Math.abs(stop - value);
+        if (gap < distance) {
+          distance = gap;
+          best = index;
+        }
+      });
+      return best;
+    }
     fileSlider.addEventListener("input", () => {
       packMode = "manual";
-      packFileCount = Number(fileSlider.value) || 1;
+      const stops = fileSlider.dataset.stops
+        ? fileSlider.dataset.stops.split(",").map(Number)
+        : null;
+      packFileCount = stops
+        ? stops[Number(fileSlider.value)] || 1
+        : Number(fileSlider.value) || 1;
       update();
     });
-    nodeSlider.addEventListener("input", () => {
-      maxNodes = Number(nodeSlider.value) || 80;
+    fileExact.addEventListener("input", () => {
+      if (fileExact.value === "") return;
+      const typed = Math.round(Number(fileExact.value));
+      if (!Number.isFinite(typed)) return;
+      packMode = "manual";
+      packFileCount = Math.max(1, typed);
       update();
     });
     numberingCheck.addEventListener("change", () => {
@@ -360,6 +413,8 @@
       oldFocus = document.activeElement;
       selectedIds = new Set([app.activeTabId]);
       scope = "current";
+      packMode = "one";
+      packFileCount = 1;
       separate = false;
       format.value = "md";
       drawTabs();
