@@ -446,6 +446,25 @@ test("Suddivisione e Struttura UI supports modular balanced export, density esti
     /Output stimato|Estimated output/,
   );
 
+  await page.locator("#nm-export-density").selectOption("compact");
+  const compactEstimate = await page
+    .locator("#nm-export-chunk-estimate")
+    .innerText();
+  const compactFiles = await page.locator(".nm-export-note").innerText();
+  await page.locator("#nm-export-density").selectOption("extended");
+  const extendedEstimate = await page
+    .locator("#nm-export-chunk-estimate")
+    .innerText();
+  const extendedFiles = await page.locator(".nm-export-note").innerText();
+  expect(compactEstimate).not.toBe(extendedEstimate);
+  expect(compactFiles).not.toBe(extendedFiles);
+  expect(compactEstimate).toMatch(/\d+ file/);
+  expect(extendedEstimate).toMatch(/\d+ file/);
+  await page.locator("#nm-export-density").selectOption("balanced");
+  await expect(page.locator("#nm-export-chunk-estimate")).toContainText(
+    /[2-9] file|files/,
+  );
+
   // Switch delivery to ZIP and export -> verifies deterministic multi-part modular output
   if (
     await page

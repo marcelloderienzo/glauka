@@ -254,6 +254,27 @@ test('PDF document export starts each map on a new page, preserves blank note li
  }finally{global.document=old}
 });
 
+test('changing module density recalculates the resulting files',()=>{
+ const words=n=>Array.from({length:n},(_,i)=>'parola'+i).join(' ');
+ const root=tree('Studio',[
+  tree('Alfa',[],{notes:words(800)}),
+  tree('Beta',[],{notes:words(800)}),
+  tree('Gamma',[],{notes:words(800)})
+ ]);
+ const tab=[{id:'studio',state:{root}}];
+ const count=preset=>X.TreeChunker.estimate(tab,{splitMode:'modular',preset,hierarchicalNumbering:true});
+ const compact=count('compact'),balanced=count('balanced'),extended=count('extended');
+ assert.ok(compact.files>balanced.files);
+ assert.ok(balanced.files>extended.files);
+ assert.equal(extended.files,1);
+ for(const preset of ['compact','balanced','extended']){
+  const estimate=count(preset);
+  const rendered=X.render(tab,'md',{splitMode:'modular',preset,hierarchicalNumbering:true,...opts});
+  const produced=rendered.separate?rendered.files.length:1;
+  assert.equal(produced,estimate.files,preset);
+ }
+});
+
 test('TreeChunker keeps compact maps intact in 1 chunk with no multi-part header',()=>{
  const words=n=>Array.from({length:n},(_,i)=>'parola'+i).join(' ');
  const small=tree('Mappa Compatta',[tree('Ramo 1',[tree('Dettaglio',[],{notes:words(120)})]),tree('Ramo 2',[],{notes:words(180)})]);

@@ -20,6 +20,13 @@
       }
     }
     function update() {
+      try {
+        if (app.editorNodeId) app.closeEditor?.(true);
+        app.saveActiveTabSnapshot?.();
+      } catch {
+        /* The count still uses the last saved map. */
+      }
+      if (densitySelect.value) densityPreset = densitySelect.value;
       for (const [id, b] of scopes)
         b.setAttribute("aria-pressed", String(scope === id));
       tabs.hidden = scope !== "selected";
@@ -80,13 +87,22 @@
           );
       numberingCheck.checked = isDocModular && numberingEnabled;
 
-      const est = isDocModular
-        ? Core.TreeChunker.estimate(targets, {
+      let est = {
+        files: zipOnly || (separate && n > 1) ? n : targets.length ? 1 : 0,
+        totalWords: 0,
+        avgWords: 0,
+      };
+      if (isDocModular) {
+        try {
+          est = Core.TreeChunker.estimate(targets, {
             splitMode,
             preset: densityPreset,
             hierarchicalNumbering: numberingEnabled,
-          })
-        : { files: zipOnly || (separate && n > 1) ? n : targets.length ? 1 : 0, totalWords: 0, avgWords: 0 };
+          });
+        } catch (error) {
+          est = { files: 0, totalWords: 0, avgWords: 0, error };
+        }
+      }
 
       const showMultiDelivery =
         n > 0 && ((splitMode === "modular" && est.files > 1) || (splitMode === "tabs" && n > 1));
@@ -100,13 +116,15 @@
 
       if (!targets.length) {
         chunkEstimate.textContent = "";
+      } else if (est.error) {
+        chunkEstimate.textContent = String(est.error.message || est.error);
       } else if (isDocModular && splitMode === "modular") {
         chunkEstimate.textContent =
           est.files <= 1
-            ? t(
-                "Mappa compatta: verrà esportato 1 solo file",
-                "Compact map: 1 single file will be exported",
-              )
+            ? t("Output stimato: 1 file", "Estimated output: 1 file") +
+              (est.totalWords
+                ? " (~" + est.totalWords + t(" parole)", " words)")
+                : "")
             : t("Output stimato: ", "Estimated output: ") +
               est.files +
               t(" file (~", " files (~") +
@@ -134,6 +152,9 @@
         n +
         "/" +
         all().length +
+        (isDocModular && splitMode === "modular" && targets.length
+          ? t(" · File: ", " · Files: ") + est.files
+          : "") +
         (zipOnly
           ? t(" · Esportate come archivio ZIP", " · Exported as ZIP archive")
           : "");
