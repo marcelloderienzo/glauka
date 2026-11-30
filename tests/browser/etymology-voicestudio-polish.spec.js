@@ -147,55 +147,15 @@ test('Spiega Etimologia has single Ascolta button and shares quick-read voice pr
   expect(flashSpoken?.txt).toContain('talamus');
 });
 
-test('Glauka Studio plugin card shows clear optional guide when absent and syncs voices when installed', async ({ page }) => {
+test('Listen no longer offers the Glauka Studio plugin', async ({ page }) => {
   await bootApp(page, 'it');
-
   await page.evaluate(() => {
-    window.neuromapDesktop = {
-      glaukaStudio: {
-        status: async () => ({
-          installed: false,
-          running: false,
-          available: false,
-          downloadUrl: 'https://glauka.it/#download',
-          voices: [],
-        }),
-        launch: async () => ({ ok: true }),
-        speak: async () => ({ ok: false }),
-        transcribe: async () => ({ ok: false }),
-      },
-    };
     window.neuroMapApp.openAIStudio();
     window.neuroMapApp.aiStudio.chooseTask('listen');
   });
-
-  const studioBtn = page.locator('#nm-ai-listen-mode-glauka-studio');
-  await studioBtn.click();
-  await page.evaluate(() => window.neuroMapApp.aiStudio.refreshGlaukaStudioStatus());
-
-  const card = page.locator('#nm-ai-listen-glauka-studio-card');
-  await expect(card).toBeVisible();
-  await expect(page.locator('#nm-ai-gs-pill')).toHaveText(/Plugin opzionale/i);
-  const guide = page.locator('#nm-ai-gs-guide');
-  await expect(guide).toBeVisible();
-  await expect(guide).toContainText('Online');
-  await expect(page.locator('#nm-ai-gs-download')).toBeVisible();
-
-  await page.evaluate(async () => {
-    window.neuromapDesktop.glaukaStudio.status = async () => ({
-      installed: true,
-      running: false,
-      available: true,
-      canLaunch: true,
-      voices: [{ id: 'giulia-studio', name: 'Giulia Studio (Clone)', cloned: true }],
-    });
-    await window.neuroMapApp.aiStudio.refreshGlaukaStudioStatus();
-  });
-
-  await expect(page.locator('#nm-ai-gs-pill')).toHaveText(/Pronto/i);
-  await expect(guide).toBeHidden();
-  await expect(page.locator('#nm-ai-gs-open')).toBeVisible();
-  await expect(page.locator('#nm-ai-gs-voice-select')).toBeVisible();
+  await expect(page.locator('#nm-ai-listen-mode-glauka-studio')).toHaveCount(0);
+  await expect(page.locator('#nm-ai-listen-glauka-studio-card')).toHaveCount(0);
+  await expect(page.locator('#nm-ai-listen-edit-prompt')).toBeVisible();
 });
 
 test('Flashcard Studio clearly identifies Flashcards, builds structured Markdown AI Mode prompts, creates/imports cards, and supports multi-select & Delete All', async ({ page }) => {
