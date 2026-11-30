@@ -7146,5 +7146,10 @@
   "m7494fe6a9963": "+ valor.obsoleto +",
   "maccdcc87ff7a": "Texto limpo: cole um script ou pressione “Do mapa” para regenerar.",
   "mf7e95fdef41f": "Exportar áudio",
-  "ma07abab1e713": "Limpe todo o texto para ouvir"
+  "ma07abab1e713": "Limpe todo o texto para ouvir",
+  "m3ef57be1ea77": "Áudio processado removido: pronto para uma nova execução.",
+  "m3234ca5d669d": "Removendo o áudio anterior e iniciando um novo processamento…",
+  "mde086551d50e": "O processamento foi interrompido.",
+  "m2fe7222d13c6": "Reprocessar e substituir",
+  "m0157f275cbbd": "Remova o áudio elaborado para regenerar ou liberar espaço"
 }

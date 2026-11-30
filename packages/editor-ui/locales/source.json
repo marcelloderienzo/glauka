@@ -629,6 +629,7 @@
         "packages/editor-ui/linked-views.js",
         "packages/editor-ui/localization.js",
         "packages/editor-ui/orbit-core.js",
+        "packages\\editor-ui\\ai-studio-methods-audio.js",
         "packages\\editor-ui\\continuation-layout.js",
         "packages\\editor-ui\\export-hub-ui.js",
         "packages\\editor-ui\\linked-view-toolbars-flow.js",
@@ -60524,6 +60525,46 @@
       "origins": [
         "packages\\editor-ui\\ai-studio-mount-panel-preview.js"
       ]
+    },
+    "m3ef57be1ea77": {
+      "it": "Audio elaborato rimosso: pronto per una nuova elaborazione.",
+      "en": "Processed audio removed: ready for a new run.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "m3234ca5d669d": {
+      "it": "Rimozione audio precedente e avvio nuova elaborazione…",
+      "en": "Removing previous audio and starting new processing…",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "mde086551d50e": {
+      "it": "Elaborazione interrotta.",
+      "en": "Processing stopped.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "m2fe7222d13c6": {
+      "it": "Rielabora e sostituisci",
+      "en": "Reprocess & replace",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "m0157f275cbbd": {
+      "it": "Rimuovi l'audio elaborato per rigenerarlo o liberare spazio",
+      "en": "Remove elaborated audio to regenerate or free space",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-mount-panel-preview.js"
+      ]
     }
   },
   "aliases": {
@@ -71454,6 +71495,17 @@
     "Esporta audio": "mf7e95fdef41f",
     "Export audio": "mf7e95fdef41f",
     "Svuota tutto il testo da ascoltare": "ma07abab1e713",
-    "Clear all text to listen to": "ma07abab1e713"
+    "Clear all text to listen to": "ma07abab1e713",
+    "Audio elaborato rimosso: pronto per una nuova elaborazione.": "m3ef57be1ea77",
+    "Processed audio removed: ready for a new run.": "m3ef57be1ea77",
+    "Rimozione audio precedente e avvio nuova elaborazione…": "m3234ca5d669d",
+    "Removing previous audio and starting new processing…": "m3234ca5d669d",
+    "Elaborazione interrotta.": "mde086551d50e",
+    "Processing stopped.": "mde086551d50e",
+    "Rielabora e sostituisci": "m2fe7222d13c6",
+    "Reprocess & replace": "m2fe7222d13c6",
+    "Blocca": "m19766ed6ccb2",
+    "Rimuovi l'audio elaborato per rigenerarlo o liberare spazio": "m0157f275cbbd",
+    "Remove elaborated audio to regenerate or free space": "m0157f275cbbd"
   }
 }

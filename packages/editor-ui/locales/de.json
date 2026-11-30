@@ -7146,5 +7146,10 @@
   "m7494fe6a9963": "+ value.stale +",
   "maccdcc87ff7a": "Text gelöscht: Fügen Sie ein Skript ein oder klicken Sie auf „Aus Karte“, um den Text neu zu generieren.",
   "mf7e95fdef41f": "Audio exportieren",
-  "ma07abab1e713": "Löschen Sie den gesamten Text zum Anhören"
+  "ma07abab1e713": "Löschen Sie den gesamten Text zum Anhören",
+  "m3ef57be1ea77": "Verarbeitetes Audio entfernt: bereit für eine neue Ausführung.",
+  "m3234ca5d669d": "Vorheriges Audio entfernen und neue Verarbeitung starten…",
+  "mde086551d50e": "Die Verarbeitung wurde gestoppt.",
+  "m2fe7222d13c6": "Wiederaufbereiten und ersetzen",
+  "m0157f275cbbd": "Entfernen Sie bearbeitete Audiodaten, um sie neu zu generieren oder Speicherplatz freizugeben"
 }

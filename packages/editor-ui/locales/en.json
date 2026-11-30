@@ -7146,5 +7146,10 @@
   "m7494fe6a9963": "+ value.stale +",
   "maccdcc87ff7a": "Text cleared: paste a script or press “From map” to regenerate.",
   "mf7e95fdef41f": "Export audio",
-  "ma07abab1e713": "Clear all text to listen to"
+  "ma07abab1e713": "Clear all text to listen to",
+  "m3ef57be1ea77": "Processed audio removed: ready for a new run.",
+  "m3234ca5d669d": "Removing previous audio and starting new processing…",
+  "mde086551d50e": "Processing stopped.",
+  "m2fe7222d13c6": "Reprocess & replace",
+  "m0157f275cbbd": "Remove elaborated audio to regenerate or free space"
 }

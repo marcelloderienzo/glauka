@@ -7146,5 +7146,10 @@
   "m7494fe6a9963": "+ valeur.stale +",
   "maccdcc87ff7a": "Texte effacé : collez un script ou appuyez sur « Depuis la carte » pour régénérer.",
   "mf7e95fdef41f": "Exporter l'audio",
-  "ma07abab1e713": "Effacer tout le texte à écouter"
+  "ma07abab1e713": "Effacer tout le texte à écouter",
+  "m3ef57be1ea77": "Audio traité supprimé : prêt pour une nouvelle exécution.",
+  "m3234ca5d669d": "Suppression de l'audio précédent et démarrage d'un nouveau traitement…",
+  "mde086551d50e": "Le traitement s'est arrêté.",
+  "m2fe7222d13c6": "Retraiter et remplacer",
+  "m0157f275cbbd": "Supprimez l'audio élaboré pour régénérer ou libérer de l'espace"
 }
