@@ -7143,5 +7143,8 @@
   "ma581de1d0129": "), (checked ?",
   "me73091c6d7db": ") + (t.title || tr(",
   "m7d59c0ae4d3d": ", checked ?",
-  "m7494fe6a9963": "+ value.stale +"
+  "m7494fe6a9963": "+ value.stale +",
+  "maccdcc87ff7a": "Text cleared: paste a script or press “From map” to regenerate.",
+  "mf7e95fdef41f": "Export audio",
+  "ma07abab1e713": "Clear all text to listen to"
 }

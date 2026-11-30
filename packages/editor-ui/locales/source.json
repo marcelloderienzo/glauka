@@ -60500,6 +60500,30 @@
       "origins": [
         "packages\\editor-ui\\ai-studio-methods-audio.js"
       ]
+    },
+    "maccdcc87ff7a": {
+      "it": "Casella svuotata: incolla un copione o premi «Da mappa» per rigenerare.",
+      "en": "Text cleared: paste a script or press “From map” to regenerate.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "mf7e95fdef41f": {
+      "it": "Esporta audio",
+      "en": "Export audio",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-methods-audio.js"
+      ]
+    },
+    "ma07abab1e713": {
+      "it": "Svuota tutto il testo da ascoltare",
+      "en": "Clear all text to listen to",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\ai-studio-mount-panel-preview.js"
+      ]
     }
   },
   "aliases": {
@@ -71424,6 +71448,12 @@
     "Tutte le schede:": "m1e97e1525574",
     "All maps:": "m1e97e1525574",
     "Schede scelte:": "mb0f4a40187ce",
-    "Selected maps:": "mb0f4a40187ce"
+    "Selected maps:": "mb0f4a40187ce",
+    "Casella svuotata: incolla un copione o premi «Da mappa» per rigenerare.": "maccdcc87ff7a",
+    "Text cleared: paste a script or press “From map” to regenerate.": "maccdcc87ff7a",
+    "Esporta audio": "mf7e95fdef41f",
+    "Export audio": "mf7e95fdef41f",
+    "Svuota tutto il testo da ascoltare": "ma07abab1e713",
+    "Clear all text to listen to": "ma07abab1e713"
   }
 }
