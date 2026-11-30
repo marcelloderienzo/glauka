@@ -99,12 +99,37 @@ func stageProjectRevision(configDir, projectPath string, next []byte) (string, e
 			}
 		}
 	}
-	name := time.Now().UTC().Format("20060102T150405.000000000Z") + "_" + sum + ".snap"
-	path := filepath.Join(dir, name)
-	if _, err := os.Lstat(path); err == nil {
+	// Windows often reports the same clock time for many fast saves. The name
+	// must still sort after every copy already stored, or the newest backup
+	// is no longer the first one in the list.
+	stamp := time.Now().UTC()
+	if len(existing) > 0 {
+		prefix := strings.SplitN(existing[0].ID, "_", 2)[0]
+		if prev, parseErr := time.Parse("20060102T150405.000000000Z", prefix); parseErr == nil && !stamp.After(prev) {
+			stamp = prev.Add(time.Nanosecond)
+		}
+	}
+	var name, path string
+	stored := false
+	for tries := 0; tries < 10000; tries++ {
+		name = stamp.Format("20060102T150405.000000000Z") + "_" + sum + ".snap"
+		path = filepath.Join(dir, name)
+		if len(existing) > 0 && name <= existing[0].ID {
+			stamp = stamp.Add(time.Nanosecond)
+			continue
+		}
+		_, statErr := os.Lstat(path)
+		if errors.Is(statErr, os.ErrNotExist) {
+			stored = true
+			break
+		}
+		if statErr != nil {
+			return "", statErr
+		}
+		stamp = stamp.Add(time.Nanosecond)
+	}
+	if !stored {
 		return "", fmt.Errorf("time machine: revision ID collision")
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return "", err
 	}
 	// Use fast, lossless compression for JSON-heavy maps when it actually
  // reduces disk usage. Previous uncompressed .snap files remain readable.
