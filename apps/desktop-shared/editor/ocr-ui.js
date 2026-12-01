@@ -255,6 +255,8 @@ const css=`
 #nm-ocr .ocr-footer[hidden]{display:none!important}
 #nm-ocr .ocr-footer-checks{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
 #nm-ocr .ocr-footer-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#nm-ocr .ocr-footer-dest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+#nm-ocr .ocr-footer-dest select{min-height:32px;padding:4px 10px;font-size:12.5px;font-weight:600}
 #nm-ocr :focus-visible{outline:2px solid var(--nm-theme-focus,#5b3fd0);outline-offset:2px}
 @media(max-width:860px){
   #nm-ocr .ocr-setup-grid,#nm-ocr .ocr-review,#nm-ocr .ocr-meta-row{grid-template-columns:minmax(0,1fr)}
@@ -445,9 +447,20 @@ function mount(app){
   consent.label.append(consent.input,document.createTextNode(t('Ho confrontato le pagine incluse e verificato numeri, simboli e unità.','I compared the included pages and checked numbers, symbols and units.')));
   footerChecks.append(structured.label,consent.label);
   const footerBar=e('div','ocr-footer-bar');
+  const destWrap=e('div','ocr-footer-dest');
+  const destSelect=e('select');destSelect.id='nm-ocr-destination';
+  destSelect.setAttribute('aria-label',t('Destinazione importazione PDF','PDF import destination'));
+  const optBranch=document.createElement('option');optBranch.value='branch';
+  optBranch.textContent=t('Ramo in «','Branch in «')+String(parent.text||'').slice(0,28)+'»';
+  const optNewMap=document.createElement('option');optNewMap.value='new-map';
+  optNewMap.textContent=t('Crea nuova mappa','Create new map');
+  const optPerPage=document.createElement('option');optPerPage.value='per-page';
+  optPerPage.textContent=t('Una nuova mappa per pagina','One new map per page');
+  destSelect.append(optBranch,optNewMap,optPerPage);
   const footerStats=e('p','ocr-hint',t('Destinazione: ','Destination: ')+String(parent.text||''));
+  destWrap.append(destSelect,footerStats);
   const apply=button(t('Aggiungi alla mappa · un solo Annulla','Add to map · one Undo'),commit,'ocr-primary');apply.id='nm-ocr-apply';apply.disabled=true;
-  footerBar.append(footerStats,apply);
+  footerBar.append(destWrap,apply);
   footer.append(footerChecks,footerBar);
 
   pane.append(head,workspace,footer);
@@ -461,12 +474,27 @@ function mount(app){
    nextPageBtn.disabled=cur>=results.length-1||!results.length;
    const included=results.filter(r=>r.include);
    const totalWords=included.reduce((n,r)=>n+countWords(r.edited),0);
+   const destMode=destSelect.value;
+   const destText=destMode==='per-page'
+    ?t('Nuove mappe (1 per pagina)','New maps (1 per page)')
+    :destMode==='new-map'
+     ?t('Nuova mappa','New map')
+     :String(parent.text||'');
+   destPill.textContent=t('Destinazione: ','Destination: ')+destText;
+   destPill.title=destPill.textContent;
+   apply.textContent=destMode==='per-page'
+    ?(included.length>1?t('Crea '+included.length+' nuove mappe','Create '+included.length+' new maps'):t('Crea nuova mappa dal PDF','Create new map from PDF'))
+    :destMode==='new-map'
+     ?t('Crea nuova mappa dal PDF','Create new map from PDF')
+     :t('Aggiungi alla mappa · un solo Annulla','Add to map · one Undo');
    footerStats.textContent=results.length
-    ?`${included.length}/${results.length} ${t('pagine pronte','pages ready')} · ~${totalWords} ${t('parole','words')} · ${t('Destinazione: ','Destination: ')}${String(parent.text||'')}`
-    :(t('Destinazione: ','Destination: ')+String(parent.text||''));
-   apply.disabled=!!controller||!consent.input.checked||!included.length||included.some(r=>!r.edited.trim()||r.edited.length>C.MAX_TEXT)||!live()||(structured.input.checked&&included.some(r=>{try{S.validate(r.structure,r.edited);return false}catch{return true}}));
+    ?`${included.length}/${results.length} ${t('pagine pronte','pages ready')} · ~${totalWords} ${t('parole','words')}`
+    :(t('Destinazione: ','Destination: ')+destText);
+   const needsLive=destMode==='branch';
+   apply.disabled=!!controller||!consent.input.checked||!included.length||included.some(r=>!r.edited.trim()||r.edited.length>C.MAX_TEXT)||(needsLive&&!live())||(structured.input.checked&&included.some(r=>{try{S.validate(r.structure,r.edited);return false}catch{return true}}));
   }
   function changed(){dirty=true;consent.input.checked=false;update()}
+  destSelect.addEventListener('change',update);
   consent.input.addEventListener('change',update);
 
   function showPage(){
@@ -517,6 +545,7 @@ function mount(app){
    const text=e('textarea');text.id='nm-ocr-text';text.setAttribute('aria-label',t('Testo da controllare e correggere','Text to review and correct'));text.maxLength=C.MAX_TEXT;text.value=row.edited;
    for(const line of row.lines.slice(0,200)){
     const b=button(line.text,()=>{text.focus();const at=text.value.indexOf(line.text);if(at>=0)text.setSelectionRange(at,at+line.text.length);useRegion(line.box)});
+    b.className='ocr-line-box';
     b.textContent='';b.title=line.text+(Number.isFinite(line.confidence)?` (${Math.round(line.confidence*100)}%)`:'');
     b.setAttribute('aria-label',line.text);
     if(Number.isFinite(line.confidence)&&line.confidence<.86)b.dataset.conf='low';
@@ -715,11 +744,59 @@ function mount(app){
      :t('Lettura non riuscita: ','Reading failed: ')+localizeError(error);
    }finally{if(token===epoch){controller=null;fileInput.disabled=range.input.disabled=force.input.disabled=enhance.input.disabled=run.disabled=false;cancel.disabled=true;update()}}
   }
+  function cleanPdfTitle(name){
+   const stem=String(name||'').replace(/\.pdf$/i,'').replace(/[-_]+/g,' ').trim();
+   return stem?(stem.charAt(0).toUpperCase()+stem.slice(1)).slice(0,120):t('Mappa da PDF','Map from PDF');
+  }
+  function countTree(root){
+   let n=0,todo=[root];
+   while(todo.length){const cur=todo.pop();n++;todo.push(...(cur.children||[]))}
+   return n;
+  }
+  function createBalancedTab(rootNode){
+   app.importHierarchy(rootNode,{newTab:true});
+   const activeTab=app.tabs?.find?.(item=>item.id===app.activeTabId);
+   if(activeTab){
+    activeTab.title=rootNode.text;
+    activeTab.state.root.text=rootNode.text;
+    activeTab.state.root.layoutMode='balanced';
+    activeTab.state.root.layoutDistribution={...(activeTab.state.root.layoutDistribution||{height:960,minimumHeight:480,overflowMode:'expand'}),enabled:false};
+    activeTab.state.root.layoutBalanceMode='geometry';
+    activeTab.state.isDirty=true;
+   }
+  }
   function commit(){
-   if(apply.disabled||!live())return;
+   const destMode=destSelect.value;
+   if(apply.disabled||(destMode==='branch'&&!live()))return;
    try{
-    const included=results.filter(r=>r.include),rootNode=C.outline(included,source,consent.input.checked,{pageLabel:t('Pagina','Page'),title:t('Testo da ','Text from ')+source.fileName});
+    const included=results.filter(r=>r.include);
+    if(destMode==='per-page'){
+     const pageRoots=included.map(r=>{
+      const single=C.outline([r],source,consent.input.checked,{pageLabel:t('Pagina','Page'),title:cleanPdfTitle(source.fileName)});
+      const pageNode=single.children[0];
+      if(structured.input.checked){
+       let kids=S.children(r.structure,r.edited,pageNode);
+       if(kids.length===1&&Array.isArray(kids[0].children)&&kids[0].children.length>=2)kids=kids[0].children;
+       pageNode.children=kids;
+      }
+      return pageNode;
+     });
+     for(const pr of pageRoots){
+      if(countTree(pr)>3500)throw Error(t('Limite di 3500 nodi raggiunto per una pagina importata.','3500-node limit reached for an imported page.'));
+     }
+     for(const pr of pageRoots)createBalancedTab(pr);
+     app.recalculateAndRender?.();app.renderTabBar?.();app.fitToScreen?.();app.scheduleSave?.();
+     dirty=false;void close();return;
+    }
+    const rootTitle=destMode==='new-map'?cleanPdfTitle(source.fileName):(t('Testo da ','Text from ')+source.fileName);
+    const rootNode=C.outline(included,source,consent.input.checked,{pageLabel:t('Pagina','Page'),title:rootTitle});
     if(structured.input.checked)rootNode.children.forEach((page,i)=>page.children=S.children(included[i].structure,included[i].edited,page));
+    if(destMode==='new-map'){
+     if(countTree(rootNode)>3500)throw Error(t('Limite di 3500 nodi raggiunto per questa mappa: importa meno pagine.','3500-node limit reached for this map: import fewer pages.'));
+     createBalancedTab(rootNode);
+     app.recalculateAndRender?.();app.renderTabBar?.();app.fitToScreen?.();app.scheduleSave?.();
+     dirty=false;void close();return;
+    }
     const all=[],todo=[rootNode];while(todo.length){const node=todo.pop();all.push(node);todo.push(...node.children)}
     if((owner.getNodeCountIncludingCollapsed?owner.getNodeCountIncludingCollapsed():owner.getAllNodesIncludingCollapsed().length)+all.length>3500)throw Error(t('Limite di 3500 nodi raggiunto per questa mappa: importa meno pagine o crea una nuova scheda.','3500-node limit reached for this map: import fewer pages or open a new tab.'));
     let id=0;const styleKeys=['color','colorIndex','fontSize','fontWeight','fontItalic','labelAlign','labelWrapChars'];

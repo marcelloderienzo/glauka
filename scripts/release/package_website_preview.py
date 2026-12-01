@@ -34,10 +34,10 @@ WIKI_PAGES = (
     "guide/index.html",
 )
 MEDIA_FILES = (
-    "glauka-studio-reel.mp4",
-    "glauka-studio-reel.png",
-    "glauka-studio-reel.it.vtt",
-    "glauka-studio-reel.en.vtt",
+    "glauka-promo-spot.mp4",
+    "glauka-promo-spot.png",
+    "glauka-promo-spot.it.vtt",
+    "glauka-promo-spot.en.vtt",
 )
 
 

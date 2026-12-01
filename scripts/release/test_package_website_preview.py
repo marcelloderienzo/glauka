@@ -157,7 +157,7 @@ class WebsitePreviewTest(unittest.TestCase):
         self.assertFalse((self.public / "media/glauka-demo.mp4").exists())
         self.assertFalse((self.public / "product-guide.js").exists())
         self.assertTrue((self.public / "ai-map.js").is_file())
-        self.assertEqual([p.name for p in self.public.rglob("*.mp4")], ["glauka-studio-reel.mp4"])
+        self.assertEqual([p.name for p in self.public.rglob("*.mp4")], ["glauka-promo-spot.mp4"])
         packaged = (self.public / "index.html").read_text()
         self.assertIn('<video id="cinema-video" preload="none"', packaged)
         self.assertIn("data-cinema", packaged)
@@ -165,7 +165,7 @@ class WebsitePreviewTest(unittest.TestCase):
             self.assertFalse((self.public / f"assets/{name}.png").exists())
         self.assertFalse((self.public / "assets/features").exists())
         cinema = (self.public / "cinema.js").read_text()
-        self.assertIn("glauka-studio-reel", cinema)
+        self.assertIn("glauka-promo-spot", cinema)
         self.assertNotIn("glauka-feature-tour", cinema)
 
     def test_rebuild_refuses_to_rotate_existing_credentials(self):

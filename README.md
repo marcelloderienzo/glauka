@@ -1,11 +1,11 @@
 <div align="center">
 
-<img src="docs/assets/glauka-mark.svg" width="76" height="76" alt="Glauka">
+<img src="docs/assets/glauka-mark.svg" width="84" height="84" alt="Glauka">
 
 # Glauka
 
-**Think deeper. Map faster. Sync locally without the cloud.**
-An offline-first mind-mapping & multi-view knowledge workspace for Desktop & Android Free.
+**Think deeper. Map faster. 100% offline.**  
+An offline-first mind-mapping, PDF OCR, and multi-view knowledge workspace for Desktop & Android Free.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPLv3-5b21b6?style=for-the-badge)](LICENSE)
 [![Android Free](https://img.shields.io/badge/Android_Free-v0.6.22-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marcelloderienzo/glauka/releases/tag/v0.6.22)
@@ -13,24 +13,26 @@ An offline-first mind-mapping & multi-view knowledge workspace for Desktop & And
 [![Telemetry](https://img.shields.io/badge/Telemetry-Zero-0f172a?style=for-the-badge)](https://github.com/marcelloderienzo/glauka)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/marcelloderienzo)
 
-[**Download Android APK (v0.6.22)**](https://github.com/marcelloderienzo/glauka/releases/download/v0.6.22/Glauka-Android-Free-0.6.22-Release.apk) · [**Official Website (`glauka.it`)**](https://glauka.it) · [**Glauka Pro (Windows Store / Site)**](https://glauka.it/#download)
+[**Download Android APK (v0.6.22)**](https://github.com/marcelloderienzo/glauka/releases/download/v0.6.22/Glauka-Android-Free-0.6.22-Release.apk) · [**Watch 60s Live Tour (`glauka.it`)**](https://glauka.it/#tour) · [**Official Website & Pro**](https://glauka.it/#download)
 
 </div>
 
 ---
 
 <p align="center">
-  <img src="docs/assets/nervous-mappa-en.png" alt="Glauka Organic Mind Map Canvas" width="100%">
+  <img src="docs/assets/nervous-mappa-en.png" alt="Glauka Prisma Organic Mind Map Canvas" width="100%">
 </p>
 
 ## Why Glauka?
 
-Most mind-mapping tools force a trade-off between simplicity, layout power, and privacy. **Glauka** opens as a clean infinite canvas on your own device and turns a single `.glk` project into seven synchronized perspectives — with **zero accounts, zero tracking, and zero vendor lock-in**.
+Most note-taking and mind-mapping apps trap your ideas behind subscriptions, sluggish web wrappers, or cloud lock-in. **Glauka** runs locally on your own device (Go + WebView on Desktop, native Android WebView on mobile) and turns a single `.glk` / `.json` project into **seven synchronized perspectives** — with **zero accounts, zero tracking, and instant offline speed**.
 
-- **7 Synchronized Views from One Map**: Switch seamlessly between **Mind Map**, **Org Chart**, **Tree**, **Kanban Board**, **Flowchart**, **Network Graph**, and **Timeline** without duplicating files.
-- **Encrypted `PC ↔ Phone` Wi-Fi Pairing**: Share maps directly between desktop and Android over pinned TLS (`QR + 6-digit confirmation`) or password-locked AES-256-GCM `.glk` files.
-- **Built-In Active Study**: Create flashcards, spaced-repetition reviews, formulas (MathJax), and structured notes stored right inside your map.
-- **100% Local & Private**: Works completely offline on Desktop (Go + WebView) and Android Free. Export cleanly to Markdown, OPML, XMind, PDF, SVG, and PNG.
+- **Markdown → Multiple Ordered Maps in One Click**: Paste a 400+ concept Markdown course and split it cleanly into ordered map tabs, switching seamlessly between **Balanced**, **Clockwise**, **Fluid**, **Columns**, **Right**, or **Left** layouts.
+- **Offline PDF OCR Studio → New Balanced Maps**: Open dense multi-page PDFs locally (`PDF.js + Tesseract WASM`), inspect every detected line over the crisp original page, check scientific formulas (`Ca²⁺`, `Na⁺`, `mg`), and create **one new balanced map per page** or attach branches with a single Undo.
+- **7 Synchronized Views from One Source of Truth**: Switch live between **Mind Map**, **Org Chart**, **Concept Tree**, **Kanban Board**, **Flowchart**, **Network Graph**, and **Timeline** without duplicating or re-typing anything.
+- **Active Recall, Spaced Repetition & MathJax**: Built-in **SM-2 Flashcards** (linked back to their map node), high-resolution node illustrations, interactive notes preview, and sharp LaTeX/MathJax formulas.
+- **Encrypted `PC ↔ Phone` Wi-Fi Pairing & `.glk` Security**: Transfer maps directly over your local Wi-Fi using pinned TLS (`QR + 6-digit confirmation`) or lock standalone `.glk` archives with AES-256-GCM passwords.
+- **8 Built-In Languages**: English, Italian, German, Spanish, French, Portuguese, Arabic, and Simplified Chinese (`en`, `it`, `de`, `es`, `fr`, `pt`, `ar`, `zh-CN`).
 
 ---
 
@@ -39,40 +41,47 @@ Most mind-mapping tools force a trade-off between simplicity, layout power, and 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/view-kanban.png" alt="Synchronized Kanban Board View" width="100%">
-      <br><sub><b>Kanban &amp; Task Organization</b> — organize branches into actionable columns</sub>
+      <img src="docs/assets/ocr-studio.png" alt="Offline PDF OCR Studio" width="100%">
+      <br><sub><b>Offline PDF OCR Studio</b> — line-by-line translucent preview &amp; one-click new balanced maps per page</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/view-flow.png" alt="Synchronized Flowchart View" width="100%">
-      <br><sub><b>Flowchart View</b> — automatic structural flow from the same map tree</sub>
+      <img src="docs/assets/math-formulas.png" alt="MathJax Formulas Mind Map" width="100%">
+      <br><sub><b>Crisp MathJax &amp; Scientific Maps</b> — clean formulas, branch typography &amp; high-res exports</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/flashcards.png" alt="Study & Flashcards Workspace" width="100%">
-      <br><sub><b>Active Recall &amp; Flashcards</b> — review material offline alongside your map</sub>
+      <img src="docs/assets/view-orgchart.png" alt="Synchronized Organization Chart View" width="100%">
+      <br><sub><b>7 Synchronized Views</b> — instant Org Chart, Tree, Kanban Board, Flowchart &amp; Timeline</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/lan-share.png" alt="Encrypted PC to Phone LAN Transfer" width="100%">
-      <br><sub><b>Encrypted PC ↔ Phone Handoff</b> — QR pairing &amp; AES-256-GCM packets</sub>
+      <img src="docs/assets/flashcards.png" alt="SM-2 Active Recall Flashcards" width="100%">
+      <br><sub><b>Built-In SM-2 Flashcards</b> — active recall &amp; spaced repetition tied directly to map branches</sub>
     </td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/assets/lan-share.png" alt="Encrypted PC to Phone LAN Transfer" width="68%">
+  <br><sub><b>Encrypted PC ↔ Phone Handoff</b> — local QR Wi-Fi pairing &amp; AES-256-GCM password-locked backups</sub>
+</p>
 
 ---
 
 ## Open Source Core vs. Glauka Pro
 
-Glauka uses an **Open Core + Dual-License** model: everything required to build, study, organize, and securely share maps stays **Open Source (`AGPL-3.0`)** here, while the optional AI suite funds development under **Glauka Pro**.
+Glauka follows a transparent **Open Core + Dual-License** model: every core feature needed to build maps, read PDFs offline, study flashcards, and sync across devices stays **Open Source (`AGPL-3.0`)** here, while the optional commercial Pro tier funds ongoing development.
 
 | Capability | Glauka Open Source (`AGPLv3`) | Glauka Pro (`Microsoft Store` / `glauka.it`) |
 | :--- | :---: | :---: |
 | Infinite Canvas & 7 Synchronized Views | ✅ Included | ✅ Included |
+| Markdown Multi-Tab Importer & Balanced Export | ✅ Included | ✅ Included |
+| Offline PDF OCR Studio (`PDF.js + Tesseract WASM`) | ✅ Included | ✅ Included |
+| SM-2 Flashcards, MathJax & High-Res Exports | ✅ Included | ✅ Included |
 | AES-256-GCM `.glk` & LAN `PC ↔ Phone` QR Sync | ✅ Included | ✅ Included |
-| On-Device OCR, Flashcards, MathJax & Exports | ✅ Included | ✅ Included |
 | Android Free APK ([v0.6.22 Release](https://github.com/marcelloderienzo/glauka/releases/tag/v0.6.22)) | ✅ Included | — |
-| **AI Studio** (Map Gen, Expand, Q&A over PDF, Voice Dictation) | ❌ Excluded | ✅ Proprietary (BYOK) |
-| **Studio Vocale** (Neural HD, Online TTS & Glauka Studio Connector) | ❌ Excluded | ✅ Proprietary |
+| **AI Studio** (Map Gen, Node Expand, Etymology, Q&A over PDF) | ❌ Excluded | ✅ Proprietary (BYOK + Free Google AI Mode) |
+| **Voice Studio & Narrated Views** | ❌ Excluded | ✅ Proprietary |
 
 ---
 
@@ -111,6 +120,7 @@ cd apps/desktop-shared/src && go test ./...
 Glauka is built to keep core mind-mapping, offline OCR, and active study tools free and private for students and researchers everywhere. If Glauka helps you study or organize your work, consider supporting ongoing development:
 
 - **[Sponsor on GitHub](https://github.com/sponsors/marcelloderienzo)** — one-time or monthly contributions directly via GitHub Sponsors.
+- **[Get Glauka Pro](https://glauka.it/#download)** — unlock AI Studio and support long-term maintenance.
 
 ---
 

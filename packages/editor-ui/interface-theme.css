@@ -100,6 +100,9 @@ body.nm-workspace-v2[data-nm-skin]
       .nm-sl-page *,
       .nm-crop-stage,
       .nm-crop-stage *,
+      .ocr-boxes,
+      .ocr-boxes *,
+      .ocr-selection,
       .color-swatch,
       .color-swatch *,
       .nm-theme-swatch,
@@ -174,6 +177,9 @@ body.nm-workspace-v2[data-nm-skin]
       .nm-sl-page *,
       .nm-crop-stage,
       .nm-crop-stage *,
+      .ocr-boxes,
+      .ocr-boxes *,
+      .ocr-selection,
       .color-swatch,
       .color-swatch *,
       .nm-theme-swatch,
@@ -1050,7 +1056,7 @@ body.nm-workspace-v2[data-nm-skin] :is(
   .nm-kn-edit,
   .ocr-warning,
   .ocr-region-tools
-):not(.ocr-primary, .primary, .nm-di-apply, .nm-capture-primary, .v4-primary, .nm-radar-kpi, .nm-radar-card){
+):not(.ocr-primary, .primary, .nm-di-apply, .nm-capture-primary, .v4-primary, .nm-radar-kpi, .nm-radar-card, .ocr-line-box){
   background:var(--nm-skin-top)!important;
   color:var(--nm-skin-ink)!important;
   border-color:var(--nm-skin-stroke)!important;
@@ -1061,8 +1067,15 @@ body.nm-workspace-v2[data-nm-skin] #nm-visual-study .nm-vs-image button{
 body.nm-workspace-v2[data-nm-skin] #nm-visual-study .nm-vs-image button[data-revealed="true"]{
   background:#116850!important;border-color:#9cf2bf!important;
 }
-body.nm-workspace-v2[data-nm-skin] #nm-ocr .ocr-boxes button{
-  background:#ffbb3310!important;color:transparent!important;border:1px solid #c24b16!important;
+body.nm-workspace-v2[data-nm-skin] #nm-ocr .ocr-pane .ocr-image .ocr-boxes button{
+  background:rgba(16,185,129,.12)!important;color:transparent!important;border:1.5px solid rgba(5,150,105,.72)!important;border-radius:4px!important;
+}
+body.nm-workspace-v2[data-nm-skin] #nm-ocr .ocr-pane .ocr-image .ocr-boxes button[data-conf="low"]{
+  background:rgba(245,158,11,.16)!important;border-color:#d97706!important;
+}
+body.nm-workspace-v2[data-nm-skin] #nm-ocr .ocr-pane .ocr-image .ocr-boxes button:hover,
+body.nm-workspace-v2[data-nm-skin] #nm-ocr .ocr-pane .ocr-image .ocr-boxes button:focus-visible{
+  background:rgba(91,63,208,.18)!important;border-color:var(--nm-theme-action,#5b3fd0)!important;
 }
 body.nm-workspace-v2[data-nm-skin] :is(
   #nm616-compare header,
