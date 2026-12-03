@@ -148,11 +148,11 @@
               <button data-export="md" class="export-Format-chip" title="Esporta Markdown Indentato">Markdown</button>
               <button data-export="opml" class="export-Format-chip" title="Esporta Standard OPML 2.0">OPML 2.0</button>
               <button data-export="json" class="export-Format-chip" title="Esporta Albero JSON">JSON</button>
-              <button data-export="batch-workspace-json" class="export-Format-chip" style="color:#6ee7b7;" title="Esporta Workspace Multi-Scheda">Batch JSON</button>
+              <button data-export="batch-workspace-json" class="export-Format-chip" style="color:var(--nm-skin-success,#6ee7b7);" title="Esporta Workspace Multi-Scheda">Batch JSON</button>
             </div>
             <button data-export="batch-md" class="dropdown-item" style="padding-top:0.25rem;padding-bottom:0.25rem;">
               <span>Esporta Workspace Completo (Batch MD)</span>
-              <span class="counter-pill" style="color:#a5b4fc;">Batch</span>
+              <span class="counter-pill" style="color:var(--nm-skin-accent-text,#a5b4fc);">Batch</span>
             </button>
 
             <div class="dropdown-divider"></div>
@@ -161,7 +161,7 @@
               <span>Pulisci Scheda Corrente</span>
               <span class="counter-pill">Reset</span>
             </button>
-            <button id="menu-close-tab" class="dropdown-item" style="color:#fda4af;">
+            <button id="menu-close-tab" class="dropdown-item" style="color:var(--nm-skin-danger,#fda4af);">
               <span>Chiudi Scheda</span>
               <kbd class="kbd-key">Ctrl+W</kbd>
             </button>
@@ -196,7 +196,7 @@
               <kbd class="kbd-key">Tasto Dx</kbd>
             </button>
             <div class="dropdown-divider"></div>
-            <button id="menu-delete-node" class="dropdown-item" style="color:#fda4af;">
+            <button id="menu-delete-node" class="dropdown-item" style="color:var(--nm-skin-danger,#fda4af);">
               <span>Elimina Sotto-albero</span>
               <kbd class="kbd-key">Canc</kbd>
             </button>
@@ -224,7 +224,7 @@
             <button id="menu-iconify-bulk" class="dropdown-item"><span>✨ Illustra con AI</span><span class="counter-pill">AI · PRO</span></button>
             <button id="menu-add-image" class="dropdown-item">
               <span>Immagine sul Nodo...</span>
-              <span class="counter-pill" style="color:#fde68a;">IMG</span>
+              <span class="counter-pill" style="color:var(--nm-skin-warn,#fde68a);">IMG</span>
             </button>
           </div>
         </div>
@@ -246,7 +246,7 @@
             <div class="dropdown-slider-block" id="gl-view-distribution-control" hidden style="display:none!important">
               <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-secondary);">
                 <span>Distribuzione · sinistra ↔ destra</span>
-                <strong id="menu-threshold-val" style="font-family:var(--font-mono);color:#a5b4fc;">Auto 50%</strong>
+                <strong id="menu-threshold-val" style="font-family:var(--font-mono);color:var(--nm-skin-accent-text,#a5b4fc);">Auto 50%</strong>
               </div>
               <input id="menu-threshold-slider" type="range" min="0" max="100" step="25" value="50" style="width:100%;" aria-label="Distribuzione dei rami fra sinistra e destra" />
             </div>
@@ -337,10 +337,10 @@
       <div class="nm-status-actions">
         <div class="glass-panel status-pill">
           <span class="status-dot"></span>
-          <span>Attivo: <strong id="status-selected-node" style="color:#fff;">Mappa Centrale</strong></span>
+          <span>Attivo: <strong id="status-selected-node" style="color:var(--nm-skin-ink,#fff);">Mappa Centrale</strong></span>
           <span id="status-selected-side" class="counter-pill">ROOT</span>
           <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:0.65rem;">
-            Undo:<strong id="undo-count" style="color:#a5b4fc;">0</strong> Redo:<strong id="redo-count" style="color:#a5b4fc;">0</strong>
+            Undo:<strong id="undo-count" style="color:var(--nm-skin-accent-text,#a5b4fc);">0</strong> Redo:<strong id="redo-count" style="color:var(--nm-skin-accent-text,#a5b4fc);">0</strong>
           </span>
         </div>
 
@@ -368,11 +368,11 @@
         </div>
 
         <button id="btn-toggle-inspector" class="glass-panel btn-ui" title="Formato" style="padding:0.32rem 0.62rem;border-radius:999px;">
-          <svg class="icon-svg" style="color:#b6a5ed;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <svg class="icon-svg" style="color:var(--nm-skin-accent-text,#b6a5ed);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
             <path stroke-linecap="round" d="M5 3v18M12 3v18M19 3v18"/>
-            <rect x="2.5" y="6" width="5" height="5" rx="1.5" fill="#172139"/>
-            <rect x="9.5" y="13" width="5" height="5" rx="1.5" fill="#172139"/>
-            <rect x="16.5" y="5" width="5" height="5" rx="1.5" fill="#172139"/>
+            <rect x="2.5" y="6" width="5" height="5" rx="1.5" fill="var(--nm-skin-surface,#172139)"/>
+            <rect x="9.5" y="13" width="5" height="5" rx="1.5" fill="var(--nm-skin-surface,#172139)"/>
+            <rect x="16.5" y="5" width="5" height="5" rx="1.5" fill="var(--nm-skin-surface,#172139)"/>
           </svg>
           <span style="font-size:0.72rem;font-weight:600;">Formato</span>
         </button>
@@ -419,7 +419,7 @@
 
       <div class="inspector-control-row">
         <span>Dimensione Testo</span>
-        <strong id="inspector-fontsize-val" style="font-family:var(--font-mono);color:#a5b4fc;">16px</strong>
+        <strong id="inspector-fontsize-val" style="font-family:var(--font-mono);color:var(--nm-skin-accent-text,#a5b4fc);">16px</strong>
       </div>
       <input id="inspector-fontsize-slider" type="range" min="9" max="48" step="1" value="16" style="width:100%;" />
       <div id="v5-selection-hint" class="v5-note">Seleziona più nodi per modificarli insieme · Ctrl+A: tutti</div>

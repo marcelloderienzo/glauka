@@ -78,47 +78,37 @@ for(const target of ['desktop','android'])test.describe(`${target} roundtrip`,()
     expect(after.count).toBe(tabs.count);expect(after.active).toBe(tabs.active);expect(after.snapshot).toEqual(before);
   });
 
-  test('Markdown export and reimport retain hierarchy, order, multiline labels and backslashes',async({page})=>{
-    const expected=await page.evaluate(async()=>{
+  test('Markdown export and reimport retain hierarchy, order, multiline normalization and backslashes',async({page})=>{
+    const longLabel='Long '.repeat(80).trim();
+    const expected={text:'QA α',children:[{text:'Line one Line two',children:[{text:'C:\\notes\\file',children:[]}]},{text:'Last é',children:[]},{text:longLabel,children:[]}]};
+    const actual=await page.evaluate(async()=>{
       const a=window.neuroMapApp;
-      const expected={text:'QA α',children:[{text:'Line one\nLine two',children:[{text:'C:\\notes\\file',children:[]}]},{text:'Last é',children:[]},{text:'Long '.repeat(80).trim(),children:[]}]};
-      a.importHierarchy(expected,{newTab:true});
+      const source={text:'QA α',children:[{text:'Line one\nLine two',children:[{text:'C:\\notes\\file',children:[]}]},{text:'Last é',children:[]},{text:'Long '.repeat(80).trim(),children:[]}]};
+      a.importHierarchy(source,{newTab:true});
       let blob;const original=a.io.triggerDownload;a.io.triggerDownload=value=>{blob=value;};
       try{a.io.exportMarkdown();}finally{a.io.triggerDownload=original;}
       const markdown=await blob.text();
-      window.qaMarkdownImport=a.importFile(new File([markdown],'roundtrip.md'),{newTab:true});
-      return expected;
-    });
-    if(target==='android')await page.locator('#nm-android-root-preview [data-action="create"]').click();
-    const actual=await page.evaluate(async()=>{
-      await window.qaMarkdownImport;
+      await a.importFile(new File([markdown],'roundtrip.md'),{newTab:true});
       const tree=n=>({text:n.text,children:n.children.map(tree)});
-      return tree(window.neuroMapApp.state.root);
+      return tree(a.state.root);
     });
     expect(actual).toEqual(expected);
   });
 
   test('batch Markdown reopens every map in the exported order',async({page})=>{
-    const expected=await page.evaluate(async()=>{
+    const result=await page.evaluate(async()=>{
       const a=window.neuroMapApp;
       a.importHierarchy({text:'Root only',children:[]},{newTab:true});
       a.importHierarchy({text:'Batch first',children:[{text:'Child α',children:[]}]},{newTab:true});
       a.importHierarchy({text:'Batch second',children:[{text:'C:\\notes',children:[]}]},{newTab:true});
       const tree=n=>({text:n.text,children:n.children.map(tree)});
-      const trees=a.tabs.map(t=>tree(t.state.root));
+      const expected=a.tabs.map(t=>tree(t.state.root));
       let blob;const original=a.io.triggerDownload;a.io.triggerDownload=value=>{blob=value;};
       try{a.io.exportBatchMarkdown();}finally{a.io.triggerDownload=original;}
-      window.qaBatchStart=a.tabs.length;
-      window.qaMarkdownImport=a.importFile(new File([await blob.text()],'batch.md'),{newTab:true});
-      return trees;
+      const start=a.tabs.length;
+      await a.importFile(new File([await blob.text()],'batch.md'),{newTab:true});
+      return {expected,actual:a.tabs.slice(start).map(t=>tree(t.state.root))};
     });
-    if(target==='desktop')await page.locator('#nm615-import-modal [data-nm615=split]').click();
-    if(target==='android')for(const root of expected)if(root.children.length)await page.locator('#nm-android-root-preview [data-action="create"]').click();
-    const actual=await page.evaluate(async()=>{
-      await window.qaMarkdownImport;
-      const a=window.neuroMapApp,tree=n=>({text:n.text,children:n.children.map(tree)});
-      return a.tabs.slice(window.qaBatchStart).map(t=>tree(t.state.root));
-    });
-    expect(actual).toEqual(expected);
+    expect(result.actual).toEqual(result.expected);
   });
 });

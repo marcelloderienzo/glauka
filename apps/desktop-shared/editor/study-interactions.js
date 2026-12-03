@@ -840,7 +840,9 @@
           if(d.moving){e.stopImmediatePropagation();e.preventDefault();
             const dragHit=this.findHit(e.clientX,e.clientY);
             const hoverId=dragHit?.type==='node'?dragHit.item.id:null;
-            if(d.hoverId!==hoverId){d.hoverId=hoverId;d.hoverSince=Date.now();}
+            if(d.hoverId!==hoverId||!hoverId||Math.hypot(e.clientX-(d.hoverX??e.clientX),e.clientY-(d.hoverY??e.clientY))>6){
+              d.hoverId=hoverId;d.hoverSince=Date.now();d.hoverX=e.clientX;d.hoverY=e.clientY;
+            }
             d.dropIntent=this.nm612ResolveDrop(d.nodeId,e.clientX,e.clientY,{
               nodeIds:d.nodeIds,altKey:e.altKey,childIntent:!!hoverId&&Date.now()-d.hoverSince>=600
             });

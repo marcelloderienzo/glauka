@@ -7165,5 +7165,20 @@
   "m3de94cb5b120": "Maximum per file",
   "maa759036f4f2": "80 concepts",
   "mdf9ebaa2d1c3": "Maximum concepts per file",
-  "m38f7f84b48da": "A map is split only when it passes this number."
+  "m38f7f84b48da": "A map is split only when it passes this number.",
+  "mcb268c3b2eec": "PDF import destination",
+  "md335f6655309": "Branch in «",
+  "m4b4efb01ffdb": "One new map per page",
+  "m1b8016237001": "New maps (1 per page)",
+  "m244de8e6e0a3": "Create new map from PDF",
+  "mb526be4a1bda": "Map from PDF",
+  "m20b71c2116a5": "3500-node limit reached for an imported page.",
+  "m132cf6e5e8ee": "3500-node limit reached for this map: import fewer pages.",
+  "mfc73d6fba18b": "map",
+  "mb9b95e3ccaab": "concept",
+  "m79820fdb6e4d": "They come out as one file.",
+  "m0971249fc49b": "One file for each concept.",
+  "mf376d7f2ba02": "How many files?",
+  "m11b6ccc27402": "Exact number",
+  "m852b656bda6f": "Exact number of files"
 }

@@ -80,7 +80,9 @@
         const usedObjectArtIds = new Set();
         let gradCounter = 0;
         const rootMetrics=this.app.layout.getLayout(this.app.state.root.id);
-        defs.push(`<linearGradient id="nodeRootGradient" gradientUnits="userSpaceOnUse" x1="${rootMetrics.x-rootMetrics.width/2}" y1="${rootMetrics.y-rootMetrics.height/2}" x2="${rootMetrics.x+rootMetrics.width/2}" y2="${rootMetrics.y+rootMetrics.height/2}"><stop offset="0" stop-color="#4f46e5"/><stop offset=".5" stop-color="#7c3aed"/><stop offset="1" stop-color="#db2777"/></linearGradient>`);
+        defs.push(rootMetrics
+          ? `<linearGradient id="nodeRootGradient" gradientUnits="userSpaceOnUse" x1="${rootMetrics.x-rootMetrics.width/2}" y1="${rootMetrics.y-rootMetrics.height/2}" x2="${rootMetrics.x+rootMetrics.width/2}" y2="${rootMetrics.y+rootMetrics.height/2}"><stop offset="0" stop-color="#4f46e5"/><stop offset=".5" stop-color="#7c3aed"/><stop offset="1" stop-color="#db2777"/></linearGradient>`
+          : `<linearGradient id="nodeRootGradient" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0" stop-color="#4f46e5"/><stop offset=".5" stop-color="#7c3aed"/><stop offset="1" stop-color="#db2777"/></linearGradient>`);
 
         const collectBranchesRecursive = (parent, child, siblingIndex, totalSiblings) => {
           const childColor = child.color || (parent && parent.color) || '#6366f1';

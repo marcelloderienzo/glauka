@@ -701,7 +701,7 @@
 
         if (isRootParent) {
           parent.children.push(newNode);
-        } else if (side === 'left') {
+        } else if (side === 'left' && !this.root.layoutDistribution?.enabled) {
           parent.children.unshift(newNode);
         } else {
           parent.children.push(newNode);
@@ -752,7 +752,7 @@
 
         const idx = parent.children.findIndex(c => c.id === refNode.id);
 
-        if (isPrimary) {
+        if (isPrimary || this.root.layoutDistribution?.enabled) {
           const insertPos = isReverse ? idx : idx + 1;
           parent.children.splice(insertPos, 0, newNode);
         } else {

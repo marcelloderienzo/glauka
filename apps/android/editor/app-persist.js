@@ -6,6 +6,7 @@
         // A close during startup must not overwrite the workspace still being read.
         if(this._desktopRecoveryPending)return this._desktopRecoveryReady.then(()=>this.persistWorkspace());
         if(this._nmRecoveryBlocked)return false;
+        clearTimeout(this.saveTimer); this.saveTimer = null;
         try {
           this.saveActiveTabSnapshot();
           const clampRootGap=typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap:(v=>v!=null&&Number.isFinite(+v)?Math.round(Math.max(0,Math.min(48,+v))):14);

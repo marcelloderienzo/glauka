@@ -6087,6 +6087,7 @@
       "known": true,
       "origins": [
         "apps/desktop-shared/editor/shell.js",
+        "apps\\desktop-shared\\editor\\ocr-ui.js",
         "packages/editor-ui/localization.js",
         "packages/editor-ui/orbit-core.js"
       ]
@@ -6419,6 +6420,7 @@
       "known": true,
       "origins": [
         "apps/desktop-shared/editor/import-backgrounds.js",
+        "apps\\desktop-shared\\editor\\ocr-ui.js",
         "packages/editor-ui/localization.js"
       ]
     },
@@ -9341,7 +9343,8 @@
       "known": true,
       "origins": [
         "apps/desktop-shared/editor/import-backgrounds.js",
-        "apps\\desktop-shared\\editor\\import-backgrounds.js"
+        "apps\\desktop-shared\\editor\\import-backgrounds.js",
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
       ]
     },
     "m8c2574892063": {
@@ -13702,7 +13705,8 @@
       "known": true,
       "origins": [
         "apps/desktop-shared/editor/learn-adaptive-ui.js",
-        "apps\\desktop-shared\\editor\\learn-adaptive-ui.js"
+        "apps\\desktop-shared\\editor\\learn-adaptive-ui.js",
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
       ]
     },
     "m5bc5e766d75e": {
@@ -24584,6 +24588,7 @@
       "origins": [
         "apps\\android\\native\\app\\src\\main\\assets\\assets\\mobile-map-polish.js",
         "packages/editor-ui/map-style-core.js",
+        "packages\\editor-ui\\export-hub-ui.js",
         "packages\\editor-ui\\map-style-gallery.js"
       ]
     },
@@ -60251,7 +60256,8 @@
       "en": "files",
       "known": true,
       "origins": [
-        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js",
+        "packages\\editor-ui\\export-hub-ui.js"
       ]
     },
     "mc79559e69385": {
@@ -60569,7 +60575,7 @@
     "m9dc380347678": {
       "it": "Il testo che vedi qui è quello inviato. La mappa viene aggiunta dopo.",
       "en": "The text you see here is what gets sent. The map is added after it.",
-      "known": false,
+      "known": true,
       "origins": [
         "packages\\editor-ui\\ai-studio-methods-audio.js"
       ]
@@ -60577,7 +60583,7 @@
     "m9be2fb079d38": {
       "it": "Nessun concetto selezionato, parto dall'inizio:",
       "en": "No concept selected, starting from the top:",
-      "known": false,
+      "known": true,
       "origins": [
         "packages\\editor-ui\\ai-studio-methods-audio.js"
       ]
@@ -60585,7 +60591,7 @@
     "m77ab25717769": {
       "it": "Queste voci da scaricare sono già coperte. Usa Online o Nativo.",
       "en": "These downloadable voices are already covered. Use Online or Native.",
-      "known": false,
+      "known": true,
       "origins": [
         "packages\\editor-ui\\ai-studio-methods-audio.js"
       ]
@@ -60617,7 +60623,7 @@
     "m7e10ecf85cbe": {
       "it": "· File:",
       "en": "· Files:",
-      "known": false,
+      "known": true,
       "origins": [
         "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
       ]
@@ -60633,7 +60639,7 @@
     "m5f0db53440a4": {
       "it": "Quanti file vuoi",
       "en": "How many files",
-      "known": false,
+      "known": true,
       "origins": [
         "packages\\editor-ui\\export-hub-ui.js"
       ]
@@ -60641,7 +60647,7 @@
     "m49689e5ff23d": {
       "it": "Numero di file",
       "en": "Number of files",
-      "known": false,
+      "known": true,
       "origins": [
         "packages\\editor-ui\\export-hub-ui.js"
       ]
@@ -60674,6 +60680,126 @@
       "it": "Una scheda si divide solo se supera questo numero.",
       "en": "A map is split only when it passes this number.",
       "known": false,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "mcb268c3b2eec": {
+      "it": "Destinazione importazione PDF",
+      "en": "PDF import destination",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "md335f6655309": {
+      "it": "Ramo in «",
+      "en": "Branch in «",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "m4b4efb01ffdb": {
+      "it": "Una nuova mappa per pagina",
+      "en": "One new map per page",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "m1b8016237001": {
+      "it": "Nuove mappe (1 per pagina)",
+      "en": "New maps (1 per page)",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "m244de8e6e0a3": {
+      "it": "Crea nuova mappa dal PDF",
+      "en": "Create new map from PDF",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "mb526be4a1bda": {
+      "it": "Mappa da PDF",
+      "en": "Map from PDF",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "m20b71c2116a5": {
+      "it": "Limite di 3500 nodi raggiunto per una pagina importata.",
+      "en": "3500-node limit reached for an imported page.",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "m132cf6e5e8ee": {
+      "it": "Limite di 3500 nodi raggiunto per questa mappa: importa meno pagine.",
+      "en": "3500-node limit reached for this map: import fewer pages.",
+      "known": true,
+      "origins": [
+        "apps\\desktop-shared\\editor\\ocr-ui.js"
+      ]
+    },
+    "mfc73d6fba18b": {
+      "it": "scheda",
+      "en": "map",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "mb9b95e3ccaab": {
+      "it": "concetto",
+      "en": "concept",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "m79820fdb6e4d": {
+      "it": "Escono in un unico file.",
+      "en": "They come out as one file.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "m0971249fc49b": {
+      "it": "Un file per ogni concetto.",
+      "en": "One file for each concept.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui-panel-chrome.js"
+      ]
+    },
+    "mf376d7f2ba02": {
+      "it": "In quanti file?",
+      "en": "How many files?",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "m11b6ccc27402": {
+      "it": "Numero esatto",
+      "en": "Exact number",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\export-hub-ui.js"
+      ]
+    },
+    "m852b656bda6f": {
+      "it": "Numero esatto di file",
+      "en": "Exact number of files",
+      "known": true,
       "origins": [
         "packages\\editor-ui\\export-hub-ui.js"
       ]
@@ -71646,6 +71772,37 @@
     "Massimo di concetti per file": "mdf9ebaa2d1c3",
     "Maximum concepts per file": "mdf9ebaa2d1c3",
     "Una scheda si divide solo se supera questo numero.": "m38f7f84b48da",
-    "A map is split only when it passes this number.": "m38f7f84b48da"
+    "A map is split only when it passes this number.": "m38f7f84b48da",
+    "Destinazione importazione PDF": "mcb268c3b2eec",
+    "PDF import destination": "mcb268c3b2eec",
+    "Ramo in «": "md335f6655309",
+    "Branch in «": "md335f6655309",
+    "Una nuova mappa per pagina": "m4b4efb01ffdb",
+    "One new map per page": "m4b4efb01ffdb",
+    "Nuove mappe (1 per pagina)": "m1b8016237001",
+    "New maps (1 per page)": "m1b8016237001",
+    "Crea nuova mappa dal PDF": "m244de8e6e0a3",
+    "Create new map from PDF": "m244de8e6e0a3",
+    "Mappa da PDF": "mb526be4a1bda",
+    "Map from PDF": "mb526be4a1bda",
+    "Limite di 3500 nodi raggiunto per una pagina importata.": "m20b71c2116a5",
+    "3500-node limit reached for an imported page.": "m20b71c2116a5",
+    "Limite di 3500 nodi raggiunto per questa mappa: importa meno pagine.": "m132cf6e5e8ee",
+    "3500-node limit reached for this map: import fewer pages.": "m132cf6e5e8ee",
+    "scheda": "mfc73d6fba18b",
+    "map": "mfc73d6fba18b",
+    "concetto": "mb9b95e3ccaab",
+    "concept": "mb9b95e3ccaab",
+    "Escono in un unico file.": "m79820fdb6e4d",
+    "They come out as one file.": "m79820fdb6e4d",
+    "Un file per ogni concetto.": "m0971249fc49b",
+    "One file for each concept.": "m0971249fc49b",
+    "In quanti file?": "mf376d7f2ba02",
+    "How many files?": "mf376d7f2ba02",
+    "A mano": "m494ca78f7374",
+    "Numero esatto": "m11b6ccc27402",
+    "Exact number": "m11b6ccc27402",
+    "Numero esatto di file": "m852b656bda6f",
+    "Exact number of files": "m852b656bda6f"
   }
 }

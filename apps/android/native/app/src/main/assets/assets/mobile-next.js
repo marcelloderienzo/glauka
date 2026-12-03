@@ -124,26 +124,61 @@
   window.addEventListener('DOMContentLoaded',async()=>{if(window.GlaukaAppReady)await window.GlaukaAppReady;
     const app=window.neuroMapApp;
     if(!app)return console.error('NeuroMap app not initialized');
+    const countTreeNodes=root=>{
+      if(!root||typeof root!=='object')return 0;
+      let count=0;const stack=[root];
+      while(stack.length){
+        const node=stack.pop();if(!node)continue;
+        count++;
+        for(const child of node.children||[])stack.push(child);
+      }
+      return count;
+    };
     const originalImport=app.importFile.bind(app);
     app.importFile=async(file,options={})=>{
       const ext=(file?.name?.split('.').pop()||'').toLowerCase();
       if(['txt','text','md','markdown'].includes(ext)){
         if(file.size>100*1024*1024)throw Error('Importazione superiore a 100 MB: dividere il documento prima di aprirlo sul telefono.');
         const source=await file.text();
-        const roots=['md','markdown'].includes(ext)?window.NeuroMapCore.parseMarkdownExport(source):null;
-        if(roots){
-          let count=0;
-          for(let i=0;i<roots.length;i++){
-            const importOptions={newTab:i===0?options.newTab!==false:true};
-            // A root-only map has nothing to paginate; the preview paginator
-            // intentionally rejects documents without any source topics.
-            const imported=roots[i].children.length
-              ?await app.importHierarchyPreview(roots[i],importOptions)
-              :app.importHierarchy(roots[i],importOptions);
-            if(!imported)break;
-            count+=imported;
+        if(['txt','text'].includes(ext)){
+          const txtDocs=String(source||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split(/^\s*---\s*$/m).map(s=>s.trimEnd()).filter(s=>s.trim());
+          if(window.NeuroMapExportCore?.parseTxtBatch?.(source)||txtDocs.length>1){
+            return originalImport(file,options);
           }
-          return count;
+        }
+        if(['md','markdown'].includes(ext)){
+          const roots=window.NeuroMapCore?.parseMarkdownExport?.(source);
+          if(roots){
+            let count=0;
+            for(let i=0;i<roots.length;i++){
+              const importOptions={newTab:i===0?options.newTab!==false:true};
+              // A root-only map has nothing to paginate; the preview paginator
+              // intentionally rejects documents without any source topics.
+              const imported=roots[i].children.length
+                ?await app.importHierarchyPreview(roots[i],importOptions)
+                :app.importHierarchy(roots[i],importOptions);
+              if(!imported)break;
+              count+=imported;
+            }
+            return count;
+          }
+          const mdDocs=String(source||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split(/^\s*---\s*$/m).map(s=>s.trimEnd()).filter(s=>s.trim());
+          if(window.NeuroMapCore?.parseMarkdownDocuments&&(/^\s*#{1,6}\s+/m.test(source)||mdDocs.length>1)){
+            const docs=window.NeuroMapCore.parseMarkdownDocuments(source);
+            if(docs.length>0&&docs.length<=20&&docs.every(doc=>countTreeNodes(doc)<=125)){
+              return originalImport(file,options);
+            }
+            let count=0;
+            for(let i=0;i<docs.length;i++){
+              const importOptions={newTab:i===0?options.newTab!==false:true};
+              const imported=docs[i].children?.length
+                ?await app.importHierarchyPreview(docs[i],importOptions)
+                :app.importHierarchy(docs[i],importOptions);
+              if(!imported)break;
+              count+=imported;
+            }
+            return count;
+          }
         }
         return (await importText(app,source,file.name.replace(/\.[^.]+$/,''),options.newTab!==false)).originalSources;
       }

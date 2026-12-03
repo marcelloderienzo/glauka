@@ -815,8 +815,8 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       ["28", "Compatto (28 caratteri)", "Compact (28 chars)"],
       ["36", "Bilanciato (36 caratteri)", "Balanced (36 chars)"],
       ["48", "Ampio (48 caratteri)", "Wide (48 chars)"],
-      ["64", "Esteso (64 caratteri)", "Extended (64 chars)"]
-    ], [0, 28, 36, 48, 64].includes(savedWrapChars) ? String(savedWrapChars) : "0", tr("A capo automatico", "Line wrapping"), (value) => {
+      ["60", "Esteso (60 caratteri)", "Extended (60 chars)"]
+    ], [0, 28, 36, 48, 60].includes(savedWrapChars) ? String(savedWrapChars) : "0", tr("A capo automatico", "Line wrapping"), (value) => {
       lsSet("nm64_default_wrap_chars", value);
       const wrapInput = document.getElementById("nm64-default-wrap");
       if (wrapInput) wrapInput.value = value;

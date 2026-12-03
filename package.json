@@ -18,8 +18,7 @@
     "test:universal:browser": "playwright test tests/browser/universal-workspace.spec.js",
     "dev:website": "node scripts/dev/serve-website.cjs",
     "test:website": "echo Open Source core repository does not include commercial website.",
-    "record:tour": "node scripts/dev/record-product-tour.cjs",
-    "record:promo": "node scripts/dev/record-promo-spot.cjs"
+    "record:tour": "node scripts/dev/record-product-tour.cjs"
   },
   "engines": {
     "node": ">=20"

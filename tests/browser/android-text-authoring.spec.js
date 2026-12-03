@@ -33,10 +33,12 @@ test('phone text toolbar changes real selected node, preserves sibling, supports
  await page.screenshot({path:info.outputPath('text-toolbar.png'),animations:'disabled'});
 });
 test('one branch thickness control and no invisible animation preview',async({page})=>{
- await page.locator('#glauka-style-open').click();
+ await page.locator('#glauka-options-open').click();
+ await page.getByRole('button',{name:'Impostazioni complete…'}).click();
+ await page.locator('#gl-settings-nav').getByRole('button',{name:'Aspetto'}).click();
  await expect(page.locator('[data-stroke-scale],#nm-motion-preview')).toHaveCount(0);
  await expect(page.locator('#nm63-stroke-range')).toHaveCount(1);
- await page.getByText('Rami e collegamenti',{exact:true}).click();
+ await expect(page.getByText('Rami e collegamenti',{exact:true})).toBeVisible();
  await page.locator('#nm63-stroke-range').fill('2');
  await page.locator('#nm63-stroke-range').dispatchEvent('input');
  await expect(page.locator('#nm63-stroke-value')).toContainText('200');

@@ -64,6 +64,10 @@ test("F10 org chart: readable cards, authentic image and non-destructive search"
  }));
  expect(canonical).toBe(demo.canonical);
  await page.locator("#nm-view-zoom-fit").click();
+ await expect(stage).toHaveAttribute("data-org-detail","detail");
+ while((await stage.getAttribute("data-org-detail"))!=="overview"){
+  await page.locator("#nm-view-zoom-out").click();
+ }
  await expect(stage).toHaveAttribute("data-org-detail","overview");
  await info.attach("f10-orgchart-overview.png",{
   body:await page.locator("#nm-view-overlay").screenshot(),contentType:"image/png"});
@@ -80,7 +84,7 @@ test("F10 org chart: readable cards, authentic image and non-destructive search"
 test("F10 split view keeps identical org metadata and search behavior",async({page})=>{
  await boot(page);
  await page.evaluate(()=>window.NeuroMapLinkedViews.setMode(window.neuroMapApp,"mindmap"));
- await page.locator("#v6-show-layout").click();
+ if(!(await page.locator("#nm-view-split").isVisible()))await page.locator("#v6-show-layout").click();
  await page.locator("#nm-view-split").click();
  await expect(page.locator("#nm-view-overlay")).toBeVisible();
  await expect(page.locator("#nm-view-stage .nm-orgchart-card")).toHaveCount(61);

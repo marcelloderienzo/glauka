@@ -44,8 +44,9 @@ for (const target of ["desktop", "android"])
       await page.evaluate(() => neuroMapApp._nmExportHub.open());
       const dialog = page.locator(".nm-export-dialog");
       await expect(dialog).toBeVisible();
-      const scopes = dialog.locator("button[aria-pressed]");
-      await expect(scopes).toHaveCount(5);
+      const scopes = dialog.locator(".nm-export-segments").first().locator("button[aria-pressed]");
+      await expect(scopes).toHaveCount(3);
+      await expect(dialog.locator(".nm-export-pack-presets button[aria-pressed]")).toHaveCount(4);
       await expect(dialog.locator(".nm-export-tabs")).toBeHidden();
       await dialog
         .locator("button")
@@ -122,7 +123,9 @@ for (const target of ["desktop", "android"])
         .first()
         .click();
       await page.locator("#nm-export-format").selectOption("docx");
-      await page.locator(".nm-export-two button").nth(1).click();
+      await page.locator('.nm-export-pack-presets button[data-pack="sheet"]').click();
+      const delivery = page.locator("#nm-export-delivery");
+      if (await delivery.isVisible()) await delivery.selectOption("zip");
       await page.locator(".nm-export-run").click();
       await page.waitForFunction(() => qaHubDownloads.length === 1);
       const header = await page.evaluate(async () => {

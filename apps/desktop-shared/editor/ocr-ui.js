@@ -754,6 +754,9 @@ function mount(app){
    return n;
   }
   function createBalancedTab(rootNode){
+   rootNode.layoutMode='balanced';
+   rootNode.layoutBalanceMode='geometry';
+   rootNode.layoutDistribution={...(rootNode.layoutDistribution||{height:960,minimumHeight:480,overflowMode:'expand'}),enabled:false};
    app.importHierarchy(rootNode,{newTab:true});
    const activeTab=app.tabs?.find?.(item=>item.id===app.activeTabId);
    if(activeTab){
@@ -781,6 +784,10 @@ function mount(app){
       }
       return pageNode;
      });
+     const maxTabs=globalThis.GlaukaNativeOpen?.MAX_TABS||100;
+     if((app.tabs?.length||0)+pageRoots.length>maxTabs){
+      throw Error(t(`Troppe schede aperte: l'importazione supererebbe il limite di ${maxTabs} schede.`,`Too many open tabs: this import would exceed the ${maxTabs}-tab limit.`));
+     }
      for(const pr of pageRoots){
       if(countTree(pr)>3500)throw Error(t('Limite di 3500 nodi raggiunto per una pagina importata.','3500-node limit reached for an imported page.'));
      }
