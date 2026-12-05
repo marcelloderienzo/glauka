@@ -19,5 +19,5 @@ La distribuzione pubblica richiede Developer ID e notarizzazione; `--developer`
 produce soltanto un pacchetto privato di prova. I backend Go cross-compilati da Linux
 non costituiscono un'app Mac installabile.
 
-Vedere [licenze e preparazione pubblicazione](../../docs/free-pro-licensing.md) e
+Vedere [la guida alla collaborazione su macOS](CONTRIBUTING_MAC.md), [licenze e preparazione pubblicazione](../../docs/free-pro-licensing.md) e
 [sviluppo](../../docs/DEVELOPMENT.md). La vecchia base compressa è stata ritirata dal checkout corrente e resta recuperabile dal [registro Git](../../docs/maintenance/legacy-source-archives.json).

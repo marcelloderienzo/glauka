@@ -64,3 +64,9 @@ Il controllo è di sola lettura e confronta i JavaScript concatenati con l'inser
 ## Regola di collaborazione
 
 L'obiettivo è consentire a un nuovo manutentore o a un agente di trovare il **punto di modifica canonico** senza esplorare l'intero monorepo, ma non sacrificare stabilità o compatibilità per ridurre il numero di cartelle. Segnalare in modo esplicito rischi, prove mancanti e dipendenze da verificare prima del rilascio.
+
+### Collaborazione dedicata su macOS
+
+Chi lavora sulla versione **macOS** ha piena libertà stilistica e nativa in `apps/macos/` (Swift/WebKit, menu Apple, scorciatoie `Cmd`, trackpad). Seguire le linee guida pratiche in [`apps/macos/CONTRIBUTING_MAC.md`](apps/macos/CONTRIBUTING_MAC.md):
+- Usare `[macOS-only]` nei commit/PR per miglioramenti isolati al lato Mac (stile, UI nativa, `apps/macos/`), che restano indipendenti da Windows.
+- Usare `[macOS+shared]` quando la modifica tocca `apps/desktop-shared/` o `packages/editor-ui/`, assicurando compatibilità con Windows così da facilitare il successivo allineamento anche con la repo privata.
