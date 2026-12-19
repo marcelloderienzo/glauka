@@ -4,6 +4,7 @@
   const { button, tr, locale } = root.NeuroMapCreativeModules.ui;
   const boundaries = root.NeuroMapCreativeModules.boundaries;
   const drawing = root.NeuroMapCreativeModules.drawing;
+  let activeApp = null;
   function selectBoundary(app, hit) {
     app.selectNode(hit.node.id);
     app._nmBoundarySelection = {
@@ -66,6 +67,7 @@
     );
   }
   function typography(app) {
+    activeApp = app;
     const bold = document.getElementById("btn-weight-bold"),
       normal = document.getElementById("btn-weight-normal");
     if (!bold) return;
@@ -95,6 +97,9 @@
       control.dataset.nmFormat = it;
       control.dataset.nmFormatEn = en;
       control._nmApplyFormat = () => {
+        const inlineProp = symbol === "B" ? "bold" : symbol === "I" ? "italic" : "underline";
+        if (app.nmApplyInlineTextStyle?.(inlineProp)) return;
+        app.nmReleaseInlineEditorHold?.();
         const selected = nodes(app);
         if (!selected.length) return;
         const key = symbol === "B" ? "fontWeight" : symbol === "I" ? "fontItalic" : "fontUnderline";
@@ -114,6 +119,18 @@
       };
     }
   }
+  for (const evType of ["pointerdown", "mousedown"]) {
+    root.addEventListener(
+      evType,
+      (e) => {
+        if (e.target.closest?.("#nm-text-emphasis [data-nm-format]")) {
+          (activeApp || root.neuroMapApp)?.nmHoldInlineEditor?.();
+          e.preventDefault();
+        }
+      },
+      true,
+    );
+  }
   root.addEventListener(
     "click",
     (e) => {
@@ -126,6 +143,7 @@
     true,
   );
   function mount(app, sidebar) {
+    activeApp = app;
     const listInput=document.getElementById("inline-editor-input");
     root.NeuroMapCaption?.bindListInput(listInput);
     if(listInput&&!document.getElementById("nm-list-edit-hint")){const hint=document.createElement("small");hint.id="nm-list-edit-hint";hint.hidden=true;listInput.after(hint);listInput.addEventListener("input",()=>{const start=listInput.value.lastIndexOf("\n",listInput.selectionStart-1)+1;hint.hidden=!root.NeuroMapCaption?.automaticListsEnabled()||!root.NeuroMapCaption?.marker(listInput.value.slice(start).split("\n")[0]);hint.textContent=root.GlaukaTouchGuidance?.text("list")??tr("Invio: nuova voce · Ctrl+Invio: conferma · Maiusc+Invio: a capo","Enter: next item · Ctrl+Enter: confirm · Shift+Enter: line break")});}
@@ -210,6 +228,7 @@
     });
   }
   function sync(app) {
+    activeApp = app;
     const selection = app._nmBoundarySelection;
     const node =
       selection?.owner === app.state && app.state.findNode(selection.id);
@@ -249,6 +268,13 @@
         kind === "graphic"
           ? tr("Dimensioni e posizione", "Size and position")
           : tr("✦ Immagine", "✦ Image");
+    const inlineStyle = app.nmInlineSelectionStyle?.();
+    if (inlineStyle) {
+      document.getElementById("nm-text-underline")?.setAttribute("aria-pressed", String(Boolean(inlineStyle.underline)));
+      document.getElementById("btn-weight-bold")?.setAttribute("aria-pressed", String(Boolean(inlineStyle.bold)));
+      document.getElementById("nm70-italic")?.setAttribute("aria-pressed", String(Boolean(inlineStyle.italic)));
+      return;
+    }
     const selected = nodes(app);
     document.getElementById("nm-text-underline")?.setAttribute("aria-pressed",String(selected.length>0&&selected.every(n=>n.fontUnderline)));
     document

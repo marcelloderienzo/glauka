@@ -30,6 +30,12 @@
             notes:String(topic.notes||''),
             sourceRefs:NeuroMapSourceCore.normalizeAll(topic.sourceRefs),
             fontSize:topic.fontSize||null,fontWeight:topic.fontWeight||null,fontItalic:!!topic.fontItalic,
+            ...(topic.fontUnderline===true?{fontUnderline:true}:{}),
+            ...(topic.fontStrike===true?{fontStrike:true}:{}),
+            ...(['Inter','Arial','Verdana','Georgia','Times New Roman','Courier New'].includes(topic.fontFamily)?{fontFamily:topic.fontFamily}:{}),
+            ...(/^#[0-9a-f]{6}$/i.test(topic.fontColor||'')?{fontColor:topic.fontColor}:{}),
+            ...(/^#[0-9a-f]{6}$/i.test(topic.fontHighlight||'')?{fontHighlight:topic.fontHighlight}:{}),
+            ...(()=>{const s=globalThis.NeuroMapCore?.sanitizeTextStyles?.(topic.text,topic.textStyles)??[];return s.length?{textStyles:s}:{};})(),
             nodeShape:['pill','card','outline','hex','circuit','glass'].includes(topic.nodeShape)?topic.nodeShape:undefined,
             labelWrapChars:Number(topic.labelWrapChars)||null,labelAlign:['left','center','right'].includes(topic.labelAlign)?topic.labelAlign:'center',
             labelIndent:Math.max(0,Math.min(45,Number(topic.labelIndent)||0)),illustration:topic.illustration?.svg?{...topic.illustration}:null,
@@ -114,7 +120,7 @@
         const parseDoc = part => {
           const forest=nm66ParseIndentedForest(part,{markdown:ext==='md'||ext==='markdown'});
           if(!forest.length)throw Error('Nessun nodo valido nel documento.');
-          if(ext==='md'||ext==='markdown'){const decode=(n)=>{n.text=NeuroMapCore.decodeMarkdownLabel(n.text||'');(n.children||[]).forEach(decode);};forest.forEach(decode);}
+          if(ext==='md'||ext==='markdown'){const decode=(n)=>{if(!n.textStyles?.length)n.text=NeuroMapCore.decodeMarkdownLabel(n.text||'');(n.children||[]).forEach(decode);};forest.forEach(decode);}
           if(forest.length===1)return forest[0];
           // Multiple independent top-level lines have no implicit parent.
           // A synthetic root preserves their sibling relationship.

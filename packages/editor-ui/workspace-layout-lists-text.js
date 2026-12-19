@@ -109,7 +109,23 @@
         ['#7dd3fc','Azzurro','Light blue'],['#fda4af','Rosa','Pink'],
         ['#c4b5fd','Viola','Violet']
       ];
+      for(const evType of ['pointerdown','mousedown']){
+        summary.addEventListener(evType,()=>{if(app.editorNodeId)app.nmHoldInlineEditor?.(0);});
+      }
+      const pickerButtons=[];
+      const syncHighlightUI=(color,fallbackText)=>{
+        const entry=swatches.find(s=>s[0]===color);
+        activeSample.style.setProperty('--nm-highlighter-color',color||'#f1f5f9');
+        activeName.textContent=color?(entry?.[document.documentElement.lang==='en'?2:1]||color):fallbackText;
+        choices.querySelectorAll('button[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===color)));
+      };
       const update=color=>{
+        if(app.nmApplyInlineTextStyle?.('highlight',color)){
+          syncHighlightUI(color,document.documentElement.lang==='en'?'No highlight':'Nessuna evidenziazione');
+          picker.open=false;
+          return;
+        }
+        app.nmReleaseInlineEditorHold?.();
         const ids=app.state.selectedNodeIds?.length?app.state.selectedNodeIds:[app.state.selectedNodeId];
         const nodes=[...new Set(ids)].map(id=>app.state.findNode(id)).filter(Boolean);
         if(!nodes.length){
@@ -122,10 +138,7 @@
           nodes.forEach(n=>{if(color)n.fontHighlight=color;else delete n.fontHighlight});
           app.markChanged();app.requestRender?.();
         }
-        activeSample.style.setProperty('--nm-highlighter-color',color||'#f1f5f9');
-        activeName.textContent=color?(swatches.find(s=>s[0]===color)?.[document.documentElement.lang==='en'?2:1]||color)
-          :(document.documentElement.lang==='en'?'No highlight':'Nessuna evidenziazione');
-        choices.querySelectorAll('button[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.color===color)));
+        syncHighlightUI(color,document.documentElement.lang==='en'?'No highlight':'Nessuna evidenziazione');
         picker.open=false;
       };
       for(const [color,it,en] of swatches){
@@ -136,25 +149,33 @@
         sample.style.setProperty('--nm-highlighter-color',color);
         const label=document.createElement('span');root.NeuroMapWorkspaceLocale?.bind(label,it,en);
         b.append(sample,label);
+        for(const evType of ['pointerdown','mousedown']){
+          b.addEventListener(evType,e=>{if(app.editorNodeId){app.nmHoldInlineEditor?.();e.preventDefault();}});
+        }
         b.addEventListener('click',()=>update(color));choices.append(b);
+        pickerButtons.push(b);
       }
       const clear=document.createElement('button');clear.type='button';clear.className='nm-text-highlight-clear';
       root.NeuroMapWorkspaceLocale?.bind(clear,'Nessun colore','No color');
+      for(const evType of ['pointerdown','mousedown']){
+        clear.addEventListener(evType,e=>{if(app.editorNodeId){app.nmHoldInlineEditor?.();e.preventDefault();}});
+      }
       clear.addEventListener('click',()=>update(null));
       choices.append(clear);
       picker.append(choices);
       picker.addEventListener('toggle',()=>{
-        if(!picker.open)return;
-        const ids=app.state.selectedNodeIds?.length?app.state.selectedNodeIds:[app.state.selectedNodeId];
-        const nodes=[...new Set(ids)].map(id=>app.state.findNode(id)).filter(Boolean);
-        const current=nodes.length&&nodes.every(n=>n.fontHighlight===nodes[0].fontHighlight)
-          ?nodes[0].fontHighlight:null;
-        const entry=swatches.find(row=>row[0]===current);
-        activeSample.style.setProperty('--nm-highlighter-color',current||'#f1f5f9');
-        activeName.textContent=entry?entry[document.documentElement.lang==='en'?2:1]:
-          (document.documentElement.lang==='en'?'Choose a color':'Scegli un colore');
-        choices.querySelectorAll('button[data-color]').forEach(b=>
-          b.setAttribute('aria-pressed',String(b.dataset.color===current)));
+        if(!picker.open){app.nmReleaseInlineEditorHold?.();return;}
+        const inlineStyle=app.nmInlineSelectionStyle?.();
+        let current=null;
+        if(inlineStyle){
+          current=inlineStyle.highlight||null;
+        }else{
+          const ids=app.state.selectedNodeIds?.length?app.state.selectedNodeIds:[app.state.selectedNodeId];
+          const nodes=[...new Set(ids)].map(id=>app.state.findNode(id)).filter(Boolean);
+          current=nodes.length&&nodes.every(n=>n.fontHighlight===nodes[0].fontHighlight)
+            ?nodes[0].fontHighlight:null;
+        }
+        syncHighlightUI(current,document.documentElement.lang==='en'?'Choose a color':'Scegli un colore');
       });
       shades.append(caption,note,picker);surface.append(shades);font.append(surface);
     }

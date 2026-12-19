@@ -134,6 +134,8 @@
       offsets?.call(this, tree);
       if (this.branchStyle !== "radial")
         root.NeuroMapGraphics.separateSubtrees(this, tree);
+      else
+        root.NeuroMapGraphics.separateFloatingIslands?.(this, tree);
     };
     const split = Layout.prototype.computeDynamicClockwiseSplit;
     Layout.prototype.computeDynamicClockwiseSplit = function (
@@ -233,7 +235,7 @@
     const renderNode = Renderer.prototype.drawNode;
     Renderer.prototype.drawNode = function (node, ...args) {
       const result = renderNode.call(this, node, ...args);
-      if (nodeURL(node)) {
+      if (!root.GlaukaNodeLinks?.classify?.(node?.linkUrl)?.ok && nodeURL(node)) {
         const m = this.layout.getLayout(node.id);
         if (m) {
           const c = this.ctx;

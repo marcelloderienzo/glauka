@@ -17,7 +17,7 @@
       menu.querySelectorAll('button').forEach(button=>button.addEventListener('click',()=>{
         select.value=button.dataset.v6Preset;select.dispatchEvent(new Event('change',{bubbles:true}));toggleMenu(false);sync();
       }));
-      document.addEventListener('pointerdown',e=>{if(!v6El('v6-preset-wrap').contains(e.target))toggleMenu(false);});
+      document.addEventListener('pointerdown',e=>{if(!v6El('v6-preset-wrap').contains(e.target))toggleMenu(false);},true);
       document.addEventListener('keydown',e=>{
   if(e.target?.closest?.('[role=dialog],.nm-creative-shade,#nm-drawing-toolbar,#nm-ai-studio,#nm-knowledge-panel'))return;if(e.key==='Escape')toggleMenu(false);});
       v6El('v6-set-default').addEventListener('click',()=>{
@@ -31,7 +31,7 @@
       // All actions below are intercepted in capture phase: original single-node
       // listeners never execute, so there is exactly one Undo step per action.
       const intercept=(ids,callback,eventName='click')=>{
-        for(const id of ids){v6El(id)?.addEventListener(eventName,e=>{e.preventDefault();e.stopImmediatePropagation();callback(e);},true);}
+        for(const id of ids){v6El(id)?.addEventListener(eventName,e=>{e.preventDefault();e.stopImmediatePropagation();if(eventName==='click'&&e.currentTarget?.closest?.('.dropdown-panel,#context-menu'))this.hideMenus();callback(e);},true);}
       };
       intercept(['menu-invert-branch','quick-icon-invert','ctx-invert-branch'],()=>this.v6InvertSelection());
       intercept(['btn-weight-normal'],()=>this.v6WeightSelection(400));

@@ -70,3 +70,17 @@ L'obiettivo è consentire a un nuovo manutentore o a un agente di trovare il **p
 Chi lavora sulla versione **macOS** ha piena libertà stilistica e nativa in `apps/macos/` (Swift/WebKit, menu Apple, scorciatoie `Cmd`, trackpad). Seguire le linee guida pratiche in [`apps/macos/CONTRIBUTING_MAC.md`](apps/macos/CONTRIBUTING_MAC.md):
 - Usare `[macOS-only]` nei commit/PR per miglioramenti isolati al lato Mac (stile, UI nativa, `apps/macos/`), che restano indipendenti da Windows.
 - Usare `[macOS+shared]` quando la modifica tocca `apps/desktop-shared/` o `packages/editor-ui/`, assicurando compatibilità con Windows così da facilitare il successivo allineamento anche con la repo privata.
+
+## Strumenti, Graphify e Skill obbligatori per tutti i collaboratori (MUST)
+
+Tutti i collaboratori (umani e agenti AI) che lavorano su questa repository **devono** seguire questo flusso prima di modificare codice condiviso e prima di ogni commit/PR:
+
+1. **Graphify obbligatorio (`.agents/rules/graphify.md`, `.agents/workflows/graphify.md`)**:
+   - Prima di esplorare ampie parti del monorepo o stimare l'impatto di una modifica su `packages/` o `apps/*/editor/`, consultare `graphify-out/GRAPH_REPORT.md` / `graphify query` (o `/graphify` in Antigravity).
+   - Dopo modifiche a file di codice, eseguire `graphify update .` per mantenere sincronizzato l'indice locale (`graphify-out/`).
+   - Chi usa Antigravity/Codex/Cursor deve mantenere attive le regole di `.agents/rules/graphify.md` (installabili anche via `graphify antigravity install` o tramite il plugin Marketplace **Graphify** `antigravity-plugins-partners/plugin/graphify`).
+2. **Skill e verifiche obbligatorie prima di ogni consegna/push**:
+   - **Verifica prima del completamento** (`verification-before-completion`): eseguire sempre `npm run test:structure`, `npm test`, `python -m unittest scripts/release/test_interface_locales.py -v` e i test Playwright E2E (`npx playwright test --workers=1 ...`) pertinenti dopo l'ultima modifica.
+   - **Debug sistematico e TDD** (`systematic-debugging`, `test-driven-development`): per bug su layout, drag-and-drop, persistenza o parità Desktop/Android, scrivere test di regressione riproducibili prima/insieme alla fix.
+   - **Copertura multipiattaforma**: per `apps/android/` verificare con `android-cli` / test Android; per UI canvas/browser verificare sempre con Playwright su entrambi i target `desktop` e `android`.
+   - **Documentazione librerie** (`context7`): consultare la documentazione aggiornata prima di introdurre o modificare integrazioni di librerie esterne.

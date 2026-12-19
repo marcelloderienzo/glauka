@@ -270,16 +270,243 @@
   }
   // External Markdown keeps unsupported inline constructs as literal text.
   // Fenced code is content, never an instruction to discard the enclosed lines.
+  const STYLE_HEX_RE=/^#[0-9a-f]{6}$/i;
+  function normalizeStyleEntry(raw){
+    if(!raw||typeof raw!=='object')return {};
+    const out={};
+    for(const k of ['bold','italic','underline','strike'])if(typeof raw[k]==='boolean')out[k]=raw[k];
+    if(typeof raw.color==='string'&&STYLE_HEX_RE.test(raw.color))out.color=raw.color.toLowerCase();
+    if(typeof raw.highlight==='string'&&STYLE_HEX_RE.test(raw.highlight))out.highlight=raw.highlight.toLowerCase();
+    return out;
+  }
+  function sanitizeTextStyles(text,spans){
+    const len=String(text??'').length;
+    if(!len||!Array.isArray(spans)||!spans.length)return [];
+    if(len>16384){
+      const clamped=[];
+      for(const s of spans){
+        if(!s||typeof s!=='object')continue;
+        const start=Math.max(0,Math.min(len,Math.trunc(Number(s.start)||0)));
+        const end=Math.max(0,Math.min(len,Math.trunc(Number(s.end)||0)));
+        const norm=normalizeStyleEntry(s);
+        if(end>start&&Object.keys(norm).length)clamped.push({start,end,...norm});
+        if(clamped.length>=256)break;
+      }
+      return clamped;
+    }
+    const marks=new Array(len);
+    for(const s of spans){
+      if(!s||typeof s!=='object')continue;
+      const start=Math.max(0,Math.min(len,Math.trunc(Number(s.start)||0)));
+      const end=Math.max(0,Math.min(len,Math.trunc(Number(s.end)||0)));
+      const norm=normalizeStyleEntry(s);
+      if(end<=start||!Object.keys(norm).length)continue;
+      for(let i=start;i<end;i++)marks[i]=marks[i]?{...marks[i],...norm}:{...norm};
+    }
+    const out=[];let i=0;
+    while(i<len){
+      const cur=marks[i];
+      if(!cur){i++;continue;}
+      const key=JSON.stringify(cur);
+      let j=i+1;
+      while(j<len&&marks[j]&&JSON.stringify(marks[j])===key)j++;
+      out.push({start:i,end:j,...cur});
+      if(out.length>=256)break;
+      i=j;
+    }
+    return out;
+  }
+  function parseMarkdownInline(input){
+    const src=String(input??'');
+    if(!src||!/[*_~]/.test(src))return {text:src,styles:[]};
+    const isWord=ch=>Boolean(ch)&&/[\p{L}\p{N}]/u.test(ch);
+    const tokens=[];
+    let i=0;
+    while(i<src.length){
+      const ch=src[i];
+      if(ch==='\\'&&i+1<src.length&&(src[i+1]==='*'||src[i+1]==='_'||src[i+1]==='~')){
+        tokens.push({type:'text',text:src[i+1],style:{}});
+        i+=2;continue;
+      }
+      if(ch==='`'){
+        let tickLen=1;
+        while(i+tickLen<src.length&&src[i+tickLen]==='`')tickLen++;
+        let search=i+tickLen,closeIdx=-1;
+        while(search<src.length){
+          if(src[search]==='`'){
+            let k=1;while(search+k<src.length&&src[search+k]==='`')k++;
+            if(k===tickLen){closeIdx=search;break;}
+            search+=k;continue;
+          }
+          search++;
+        }
+        if(closeIdx!==-1){
+          tokens.push({type:'text',text:src.slice(i,closeIdx+tickLen),style:{}});
+          i=closeIdx+tickLen;continue;
+        }
+        tokens.push({type:'text',text:src.slice(i,i+tickLen),style:{}});
+        i+=tickLen;continue;
+      }
+      if(ch==='['){
+        let j=i+1,depth=1,validLink=false,endIdx=-1;
+        while(j<src.length&&depth>0){
+          if(src[j]==='\\'){j+=2;continue;}
+          if(src[j]==='`'){
+            let tl=1;while(j+tl<src.length&&src[j+tl]==='`')tl++;
+            let s2=j+tl,found=false;
+            while(s2<src.length){if(src[s2]==='`'){let k=1;while(s2+k<src.length&&src[s2+k]==='`')k++;if(k===tl){j=s2+k;found=true;break;}s2+=k;continue;}s2++;}
+            if(!found)j+=tl;
+            continue;
+          }
+          if(src[j]==='\n')break;
+          if(src[j]==='[')depth++;
+          else if(src[j]===']')depth--;
+          j++;
+        }
+        if(depth===0&&j<src.length&&src[j]==='('){
+          let k=j+1,pDepth=1;
+          while(k<src.length&&pDepth>0){
+            if(src[k]==='\\'){k+=2;continue;}
+            if(src[k]==='\n')break;
+            if(src[k]==='(')pDepth++;
+            else if(src[k]===')')pDepth--;
+            k++;
+          }
+          if(pDepth===0){validLink=true;endIdx=k;}
+        }
+        if(validLink){
+          tokens.push({type:'text',text:src.slice(i,endIdx),style:{}});
+          i=endIdx;continue;
+        }
+      }
+      if(ch==='*'||ch==='_'||ch==='~'){
+        let len=1;
+        while(i+len<src.length&&src[i+len]===ch)len++;
+        const prev=i>0?src[i-1]:'',next=i+len<src.length?src[i+len]:'';
+        let canOpen=false,canClose=false;
+        if(ch==='*'){
+          canOpen=Boolean(next&&!/\s/.test(next));
+          canClose=Boolean(prev&&!/\s/.test(prev));
+        }else if(ch==='_'){
+          canOpen=Boolean((!prev||!isWord(prev))&&next&&!/\s/.test(next));
+          canClose=Boolean(prev&&!/\s/.test(prev)&&(!next||!isWord(next)));
+        }else{
+          canOpen=len===2&&Boolean(next&&!/\s/.test(next));
+          canClose=len===2&&Boolean(prev&&!/\s/.test(prev));
+        }
+        if(canOpen||canClose){
+          tokens.push({type:'delim',ch,len,origLen:len,canOpen,canClose,style:{}});
+        }else{
+          tokens.push({type:'text',text:src.slice(i,i+len),style:{}});
+        }
+        i+=len;continue;
+      }
+      let nextSpecial=i+1;
+      while(nextSpecial<src.length&&!'\\`[*_~'.includes(src[nextSpecial]))nextSpecial++;
+      tokens.push({type:'text',text:src.slice(i,nextSpecial),style:{}});
+      i=nextSpecial;
+    }
+    const openers=[];
+    for(let ci=0;ci<tokens.length;ci++){
+      const closer=tokens[ci];
+      if(closer.type!=='delim')continue;
+      if(closer.canClose){
+        let matched=true;
+        while(closer.len>0&&matched){
+          matched=false;
+          for(let oi=openers.length-1;oi>=0;oi--){
+            const openerIdx=openers[oi],opener=tokens[openerIdx];
+            if(opener.ch!==closer.ch||opener.len<=0)continue;
+            if(closer.ch==='~'&&(opener.len!==2||closer.len!==2))continue;
+            if(((opener.canOpen&&opener.canClose)||(closer.canOpen&&closer.canClose))&&
+              (opener.origLen+closer.origLen)%3===0&&(opener.origLen%3!==0||closer.origLen%3!==0))continue;
+            let hasContent=false;
+            for(let k=openerIdx+1;k<ci;k++){
+              const mid=tokens[k];
+              if((mid.type==='text'&&mid.text.length)||(mid.type==='delim'&&mid.len>0)){hasContent=true;break;}
+            }
+            if(!hasContent)continue;
+            const use=closer.ch==='~'?2:(opener.len>=3&&closer.len>=3?3:opener.len>=2&&closer.len>=2?2:1);
+            for(let k=openerIdx+1;k<ci;k++){
+              const st=tokens[k].style;
+              if(closer.ch==='~'){st.strike=true;}
+              else{if(use===3){st.bold=true;st.italic=true;}else if(use===2)st.bold=true;else st.italic=true;}
+            }
+            opener.len-=use;
+            closer.len-=use;
+            openers.splice(oi+1);
+            if(opener.len===0)openers.splice(oi,1);
+            matched=true;
+            break;
+          }
+        }
+      }
+      if(closer.len>0&&closer.canOpen)openers.push(ci);
+    }
+    let outText='';
+    const rawSpans=[];
+    for(const tok of tokens){
+      const chunk=tok.type==='delim'?(tok.len>0?tok.ch.repeat(tok.len):''):tok.text;
+      if(!chunk)continue;
+      const start=outText.length;
+      outText+=chunk;
+      if(Object.keys(tok.style).length)rawSpans.push({start,end:outText.length,...tok.style});
+    }
+    return {text:outText,styles:sanitizeTextStyles(outText,rawSpans)};
+  }
+  function serializeMarkdownInline(text,styles,nodeStyle=null){
+    const raw=String(text??'');
+    const clean=sanitizeTextStyles(raw,styles);
+    const baseBold=(nodeStyle?.fontWeight||0)>=600,baseItalic=Boolean(nodeStyle?.fontItalic),baseStrike=Boolean(nodeStyle?.fontStrike);
+    if(!clean.length){
+      let out=raw;
+      if(baseStrike)out='~~'+out+'~~';
+      if(baseBold&&baseItalic)out='***'+out+'***';
+      else if(baseBold)out='**'+out+'**';
+      else if(baseItalic)out='*'+out+'*';
+      return out;
+    }
+    const cuts=new Set([0,raw.length]);
+    for(const s of clean){cuts.add(s.start);cuts.add(s.end);}
+    const pts=[...cuts].sort((a,b)=>a-b);
+    let out='';
+    for(let i=0;i<pts.length-1;i++){
+      const start=pts[i],end=pts[i+1];
+      if(end<=start)continue;
+      const span=clean.find(s=>s.start<=start&&s.end>=end);
+      const b=span?.bold!==undefined?span.bold:baseBold;
+      const it=span?.italic!==undefined?span.italic:baseItalic;
+      const st=span?.strike!==undefined?span.strike:baseStrike;
+      let seg=raw.slice(start,end);
+      if(!b&&!it&&!st){out+=seg;continue;}
+      const m=seg.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      if(!m[2]){out+=seg;continue;}
+      let core=m[2];
+      if(st)core='~~'+core+'~~';
+      if(b&&it)core='***'+core+'***';
+      else if(b)core='**'+core+'**';
+      else if(it)core='*'+core+'*';
+      out+=m[1]+core+m[3];
+    }
+    return out;
+  }
   function parseMarkdownOutline(input) {
     const source=String(input).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n');
     if(source.length>1600000)throw Error('Testo troppo grande (max 1,6 MB)');
     const records=[];let fence=null,code=[],codeIndent=0,separated=true;
     const format=raw=>{
-      let text=raw.trim(),fontWeight=null,fontItalic=false;
-      if(/^(\*\*\*|___)([\s\S]+)\1$/.test(text)){text=text.slice(3,-3);fontWeight=700;fontItalic=true;}
-      else if(/^(\*\*|__)([\s\S]+)\1$/.test(text)){text=text.slice(2,-2);fontWeight=700;}
-      else if(/^(\*|_)([^\n]+)\1$/.test(text)){text=text.slice(1,-1);fontItalic=true;}
-      return {text,...(fontWeight?{fontWeight}:{}),...(fontItalic?{fontItalic:true}:{}),children:[]};
+      const parsed=parseMarkdownInline(raw.trim()),styles=parsed.styles;
+      const whole=styles.length===1&&styles[0].start===0&&styles[0].end===parsed.text.length&&
+        !styles[0].color&&!styles[0].highlight&&(styles[0].bold||styles[0].italic||styles[0].underline||styles[0].strike)?styles[0]:null;
+      return {
+        text:parsed.text,
+        ...(whole?.bold?{fontWeight:700}:{}),
+        ...(whole?.italic?{fontItalic:true}:{}),
+        ...(whole?.underline?{fontUnderline:true}:{}),
+        ...(whole?.strike?{fontStrike:true}:{}),
+        ...(!whole&&styles.length?{textStyles:styles}:{}),
+        children:[]
+      };
     };
     for(const line of source.split('\n')){
       const f=line.match(/^\s*(`{3,}|~{3,})(.*)$/);
@@ -303,7 +530,18 @@
       const node=format(h?h[2].replace(/\s+#+\s*$/,''):b?b[1]:raw),kind=h?'heading':b?'bullet':'paragraph';
       if(b&&/^\d+[.)]\s/.test(raw))node.notes=raw;
       const previous=records.at(-1);
-      if(kind==='paragraph'&&!separated&&previous?.kind==='paragraph'&&previous.column===column){previous.node.text+='\n'+node.text;previous.node.notes=previous.node.text;}else records.push({column,heading:h?h[1].length:0,kind,node});
+      if(kind==='paragraph'&&!separated&&previous?.kind==='paragraph'&&previous.column===column){
+        const prevText=previous.node.text,offset=prevText.length+1;
+        previous.node.text=prevText+'\n'+node.text;
+        previous.node.notes=previous.node.text;
+        if(previous.node.textStyles?.length||node.textStyles?.length){
+          const prevSpans=Array.isArray(previous.node.textStyles)?previous.node.textStyles:[];
+          const nextSpans=(Array.isArray(node.textStyles)?node.textStyles:[]).map(s=>({...s,start:s.start+offset,end:s.end+offset}));
+          const merged=sanitizeTextStyles(previous.node.text,[...prevSpans,...nextSpans]);
+          if(merged.length)previous.node.textStyles=merged;
+          else delete previous.node.textStyles;
+        }
+      }else records.push({column,heading:h?h[1].length:0,kind,node});
       separated=false;
       if(records.length>3500)throw Error('Troppi nodi nel testo (max 3500).');
     }
@@ -368,7 +606,7 @@
   function serializeMarkdown(root) {
     // Validate before writing: do not create a Markdown file that cannot be reimported.
     // Iterative traversal avoids call-stack exhaustion on malformed deep trees.
-    const fields=['fontWeight','fontItalic','fontUnderline','fontStrike','fontFamily','fontColor','notes','labelAlign','labelIndent','labelWrapChars'];
+    const fields=['fontWeight','fontItalic','fontUnderline','fontStrike','fontFamily','fontColor','fontHighlight','notes','labelAlign','labelIndent','labelWrapChars','textStyles'];
     const nodes=[], active=new Set(), stack=[{node:root,depth:0,exit:false}];
     let rich=false;
     while(stack.length){
@@ -381,7 +619,7 @@
       if(nodes.length>=3500)throw Error('Markdown troppo grande (max 3500 nodi).');
       if(n.children!=null&&!Array.isArray(n.children))
         throw Error('Figli Markdown non validi.');
-      rich ||= fields.some(k=>n[k]!=null&&n[k]!==false&&n[k]!=='') || !n.text.trim() || n.text!==n.text.trim() || n.text.includes('\r');
+      rich ||= fields.some(k=>k==='textStyles'?Array.isArray(n.textStyles)&&n.textStyles.length>0:n[k]!=null&&n[k]!==false&&n[k]!=='') || !n.text.trim() || n.text!==n.text.trim() || n.text.includes('\r');
       nodes.push(entry);
       active.add(n);
       stack.push({node:n,exit:true});
@@ -391,10 +629,11 @@
     }
     const label=text=>String(text??'').replace(/\\/g,'\\\\').replace(/\r\n?|\n/g,'\\n').trim()||'Nodo';
     const value=n=>{
-      let text=label(n.text);
-      if(rich&&n.fontWeight>=600)text='**'+text+'**';
-      if(rich&&n.fontItalic)text='*'+text+'*';
-      return text+(rich?' <!--NM:'+encodeURIComponent(JSON.stringify(Object.fromEntries(['text',...fields].filter(k=>Object.hasOwn(n,k)).map(k=>[k,n[k]]))))+'-->':'');
+      const cleanStyles=rich&&Array.isArray(n.textStyles)&&n.textStyles.length?sanitizeTextStyles(n.text,n.textStyles):[];
+      let text=cleanStyles.length?label(serializeMarkdownInline(n.text,cleanStyles,n)):label(n.text);
+      if(rich&&!cleanStyles.length&&n.fontWeight>=600)text='**'+text+'**';
+      if(rich&&!cleanStyles.length&&n.fontItalic)text='*'+text+'*';
+      return text+(rich?' <!--NM:'+encodeURIComponent(JSON.stringify(Object.fromEntries(['text',...fields].filter(k=>Object.hasOwn(n,k)&&(k!=='textStyles'||cleanStyles.length)).map(k=>[k,k==='textStyles'?cleanStyles:n[k]]))))+'-->':'');
     };
     const lines=[rich?'<!-- NeuroMap-Markdown-v2 -->':markdownMarker];
     for(const {node,depth} of nodes)
@@ -417,7 +656,12 @@
         if(!m)return {text:decodeMarkdownLabel(raw),children:[]};
         const data=JSON.parse(decodeURIComponent(m[1]));
         if(typeof data.text!=='string')throw Error('Metadati Markdown non validi.');
-        const node={text:data.text,children:[]};for(const key of ['fontWeight','fontItalic','fontUnderline','fontStrike','fontFamily','fontColor','notes','labelAlign','labelIndent','labelWrapChars'])if(Object.hasOwn(data,key))node[key]=data[key];return node;
+        const node={text:data.text,children:[]};
+        for(const key of ['fontWeight','fontItalic','fontUnderline','fontStrike','fontFamily','fontColor','fontHighlight','notes','labelAlign','labelIndent','labelWrapChars'])
+          if(Object.hasOwn(data,key))node[key]=data[key];
+        const cleanStyles=sanitizeTextStyles(node.text,data.textStyles);
+        if(cleanStyles.length)node.textStyles=cleanStyles;
+        return node;
       };
       const root = decode(lines.shift().slice(2));
       const stack = [root];
@@ -435,5 +679,5 @@
     });
   }
   return Object.freeze({findNodesById, splitClockwise, splitFluid, continuationSettings, planContinuation, planAdaptiveContinuation, ADAPTIVE_LIMIT_MIN, ADAPTIVE_LIMIT_MAX, visualOrder, validateWorkspaceTabs,
-    serializeOPML, serializeMarkdown, parseMarkdownExport, decodeMarkdownLabel, parseMarkdownOutline, parseMarkdownDocuments, wrapLabelText});
+    serializeOPML, serializeMarkdown, parseMarkdownExport, decodeMarkdownLabel, sanitizeTextStyles, parseMarkdownInline, serializeMarkdownInline, parseMarkdownOutline, parseMarkdownDocuments, wrapLabelText});
 });

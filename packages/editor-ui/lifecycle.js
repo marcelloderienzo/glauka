@@ -109,7 +109,19 @@
     }else if(answer==='discard'){
      try{await discardRecovery(a);}
      catch(error){
-      a.showToast?.(text('Chiusura annullata: ','Could not discard recovery: ')+String(error?.message||error),'ERRORE');
+      const reason=String(error?.message||error);
+      a.showToast?.(text('Chiusura annullata: ','Could not discard recovery: ')+reason,'ERRORE');
+      if(typeof a.nmAsk==='function'){
+       const force=await a.nmAsk({
+        title:text('Servizio desktop non raggiungibile','Desktop service unreachable'),
+        message:text('Impossibile scartare il recupero su disco ('+reason+'). Puoi restare nell’app ed esportare una copia, oppure uscire comunque.','Could not discard the on-disk recovery copy ('+reason+'). Stay in the app to export a backup, or quit anyway.'),
+        choices:[
+         {value:'cancel',text:text('Annulla','Cancel'),primary:true},
+         {value:'exit',text:text('Esci comunque','Quit anyway'),danger:true}
+        ]
+       });
+       if(force==='exit'){discardedNativeExit=true;approvedNativeExit=true;return true;}
+      }
       return false;
      }
      discardedNativeExit=true;
@@ -237,7 +249,16 @@
    });
    window.addEventListener('pagehide',()=>{if(!approvedNativeExit&&!discardedNativeExit)flush();});
    document.addEventListener('visibilitychange',()=>{if(document.hidden&&!approvedNativeExit&&!discardedNativeExit)flush();});
-   document.getElementById('inline-editor-input')?.addEventListener('input',()=>this.scheduleSave());
+   const inlineInput=document.getElementById('inline-editor-input');
+   if(inlineInput){
+    let draftSaveTimer=null;
+    const clearDraftSave=()=>{if(draftSaveTimer){clearTimeout(draftSaveTimer);draftSaveTimer=null;}};
+    inlineInput.addEventListener('input',()=>{
+     clearDraftSave();
+     draftSaveTimer=setTimeout(()=>{draftSaveTimer=null;if(this.editorNodeId)this.scheduleSave();},2000);
+    });
+    inlineInput.addEventListener('blur',clearDraftSave);
+   }
    return result;
   };
   const save=IO.prototype.saveProjectFile,exportJSON=IO.prototype.exportJSON;

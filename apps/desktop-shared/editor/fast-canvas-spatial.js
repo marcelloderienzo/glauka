@@ -154,6 +154,8 @@
     }
     const handle=app.imageHandleHit(clientX,clientY);
     if(handle)return handle;
+    const mark=global.GlaukaNodeLinks?.hit?.(app,clientX,clientY);
+    if(mark)return mark;
     const point=app.renderer.screenToWorld(clientX,clientY);
     const images=app.state.images||[];
     for(let i=images.length-1;i>=0;i--){

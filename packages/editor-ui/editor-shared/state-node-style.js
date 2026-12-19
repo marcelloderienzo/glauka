@@ -1,10 +1,38 @@
       updateNodeText(nodeId, newText) {
         const node = this.findNode(nodeId);
         if (!node) return false;
+        const prevText = String(node.text || '');
         const trimmed = (newText || '').trim();
-        if (!trimmed || trimmed === node.text) return false;
+        if (!trimmed || trimmed === prevText) return false;
 
         this.pushHistory();
+        if (Array.isArray(node.textStyles) && node.textStyles.length) {
+          let prefix = 0;
+          const minLen = Math.min(prevText.length, trimmed.length);
+          while (prefix < minLen && prevText[prefix] === trimmed[prefix]) prefix++;
+          let suffix = 0;
+          while (suffix < minLen - prefix && prevText[prevText.length - 1 - suffix] === trimmed[trimmed.length - 1 - suffix]) suffix++;
+          const oldCutEnd = prevText.length - suffix;
+          const insertedLen = trimmed.length - prefix - suffix;
+          const delta = insertedLen - (oldCutEnd - prefix);
+          const shifted = [];
+          for (const span of node.textStyles) {
+            if (!span || !Number.isFinite(span.start) || !Number.isFinite(span.end)) continue;
+            const s = Math.max(0, Math.min(prevText.length, span.start));
+            const e = Math.max(s, Math.min(prevText.length, span.end));
+            if (e <= s) continue;
+            const ns = s <= prefix ? s : s >= oldCutEnd ? s + delta : prefix;
+            const ne = e <= prefix ? e : e >= oldCutEnd ? e + delta : prefix + insertedLen;
+            const fs = Math.max(0, Math.min(trimmed.length, ns));
+            const fe = Math.max(fs, Math.min(trimmed.length, ne));
+            if (fe > fs) shifted.push({ ...span, start: fs, end: fe });
+          }
+          const clean = globalThis.GlaukaNodeText?.sanitizeStyles?.(trimmed, shifted)
+            ?? globalThis.NeuroMapCore?.sanitizeTextStyles?.(trimmed, shifted)
+            ?? shifted;
+          if (clean.length) node.textStyles = clean;
+          else delete node.textStyles;
+        }
         node.text = trimmed;
         return true;
       }

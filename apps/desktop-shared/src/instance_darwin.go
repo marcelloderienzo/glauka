@@ -31,3 +31,11 @@ func acquireAppInstance(dir string, developer bool) (bool, func(), error) {
 // Finder dispatch is handled by Cocoa/LaunchServices; the Go instance never
 // invokes a different user's window or guesses a running application's PID.
 func focusExistingGlaukaWindow(developer bool) {}
+
+func macHostProcessAlive(pid int) bool {
+	if pid <= 1 {
+		return false
+	}
+	err := syscall.Kill(pid, 0)
+	return err == nil || errors.Is(err, syscall.EPERM)
+}

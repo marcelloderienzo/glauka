@@ -145,9 +145,33 @@
       'px '+(globalThis.GlaukaNodeText?.cssFamily(node)||'Inter,system-ui,sans-serif');
     ctx.fillStyle='#f3f7ff';
     const lines=renderer.isEditingLabel?.(node,ctx)?[]:hidden?['••••']:g.lines;
-    lines.forEach((line,i)=>ctx.fillText(line,m.x,
-      g.labelY+6+g.labelHeight/2+(i-(lines.length-1)/2)*g.lineHeight-6,
-      Math.max(16,g.labelWidth-12)));
+    const styledRuns=!hidden&&lines.length&&Array.isArray(node.textStyles)&&node.textStyles.length&&
+      globalThis.GlaukaNodeText?.styleRunsForLines&&globalThis.GlaukaNodeText?.paintStyledLine
+      ?globalThis.GlaukaNodeText.styleRunsForLines(node,lines,{
+        fontWeight:m.fontWeight||500,
+        fontItalic:Boolean(node.fontItalic),
+        fontUnderline:Boolean(node.fontUnderline),
+        fontStrike:Boolean(node.fontStrike),
+        color:'#f3f7ff',
+        highlight:node.fontHighlight,
+      }):null;
+    const hairline=typeof renderer.deviceLen==='function'
+      ?renderer.deviceLen(Math.max(1,(m.fontSize||16)/16)):Math.max(1,(m.fontSize||16)/16);
+    lines.forEach((line,i)=>{
+      const rawY=g.labelY+6+g.labelHeight/2+(i-(lines.length-1)/2)*g.lineHeight-6;
+      if(styledRuns&&line){
+        globalThis.GlaukaNodeText.paintStyledLine(ctx,node,styledRuns[i],m.x,rawY,{
+          align:'center',
+          fontSize:m.fontSize||16,
+          lineH:g.lineHeight,
+          hairline,
+          defaultColor:'#f3f7ff',
+          fallbackFamily:'Inter,system-ui,sans-serif',
+        });
+        return;
+      }
+      ctx.fillText(line,m.x,rawY,Math.max(16,g.labelWidth-12));
+    });
     ctx.restore();
     return true;
   }

@@ -250,7 +250,8 @@
             ? `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${m.width}" height="${m.height}" rx="${m.height/2}" fill="url(#nodeRootGradient)" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" />`
             : nmMapShapeSVG(node,x,y,m.width,m.height-3));
           const iconSize=node.illustration?.svg ? m.iconSize : 0, iconGap=iconSize?m.iconGap:0;
-          const left=m.x-(m.textWidth+iconSize+iconGap)/2;
+          const marksReserve=m.marksWidth?(m.marksWidth+(m.marksGap||8)):0;
+          const left=m.x-(m.textWidth+iconSize+iconGap+marksReserve)/2;
           const textX=left+iconSize+iconGap+m.textWidth/2;
           const lines=m.lines||[node.text],lineH=m.lineHeight||20;
           if(iconSize){
@@ -262,28 +263,49 @@
           const labelLeft=left+iconSize+iconGap;
           const labelX=labelLeft+(labelAlign==='left'?0:labelAlign==='right'?m.textWidth:m.textWidth/2);
           const anchor=labelAlign==='left'?'start':labelAlign==='right'?'end':'middle';
+          const baseFill=globalThis.GlaukaNodeText?.color(node)||(isRoot?'#fff':NeuroMapGraphics.light()?'#152139':'#f1f5f9');
+          const svgFam=globalThis.GlaukaNodeText?.svgFamily(node)||'Inter, -apple-system, sans-serif';
+          const svgRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&globalThis.GlaukaNodeText?.styleRunsForLines?GlaukaNodeText.styleRunsForLines(node,lines,{fontWeight:m.fontWeight??node.fontWeight??400,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:baseFill,highlight:node.fontHighlight}):null;
           lines.forEach((line,i)=>{
+            const tx=labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0);
+            const yy=m.y+(isRoot?0:-2)+(i-(lines.length-1)/2)*lineH;
+            if(svgRuns&&line){
+              const runs=svgRuns[i];
+              const widths=runs.map(r=>app?.layout?.measureCtx?GlaukaNodeText.measureLineRuns(app.layout.measureCtx,node,[r],m.fontSize||18):r.text.length*(m.fontSize||18)*(r.bold?0.62:0.56));
+              const totalW=widths.reduce((a,b)=>a+b,0);
+              let rx=tx-(labelAlign==='right'?totalW:labelAlign==='center'?totalW/2:0);
+              runs.forEach((r,ri)=>{
+                const rw=widths[ri];
+                if(r.highlight&&r.text){
+                  const padL=ri>0&&runs[ri-1].highlight?0:2;
+                  const padR=ri+1<runs.length&&runs[ri+1].highlight?0:2;
+                  nodeElements.push('<rect x="'+(rx-padL).toFixed(2)+'" y="'+(yy-lineH*.45).toFixed(2)+'" width="'+(rw+padL+padR).toFixed(2)+'" height="'+(lineH*.94).toFixed(2)+'" rx="3" fill="'+r.highlight+'" fill-opacity=".54"/>');
+                }
+                rx+=rw;
+              });
+              const tspans=runs.map(r=>`<tspan fill="${r.color||baseFill}" font-weight="${r.weight}" font-style="${r.italic?'italic':'normal'}" text-decoration="${[r.underline?'underline':'',r.strike?'line-through':''].filter(Boolean).join(' ')||'none'}">${escapeXml(r.text)}</tspan>`).join('');
+              nodeElements.push(`<text x="${tx.toFixed(2)}" y="${yy.toFixed(2)}" dominant-baseline="central" font-family="${svgFam}" font-size="${m.fontSize||18}" text-anchor="${anchor}">${tspans}</text>`);
+              return;
+            }
             const highlight=/^#[0-9a-f]{6}$/i.test(node.fontHighlight||'')?node.fontHighlight:null;
             if(highlight&&line){
-              const tx=labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0);
               const textWidth=Math.min(m.textWidth||240,String(line).length*(m.fontSize||18)*.65);
               const xx=tx-(labelAlign==='right'?textWidth:labelAlign==='center'?textWidth/2:0);
-              const yy=m.y+(isRoot?0:-2)+(i-(lines.length-1)/2)*lineH;
               nodeElements.push('<rect x="'+(xx-2).toFixed(2)+'" y="'+(yy-lineH*.45).toFixed(2)+'" width="'+(textWidth+4).toFixed(2)+'" height="'+(lineH*.94).toFixed(2)+'" rx="3" fill="'+highlight+'" fill-opacity=".54"/>');
             }
-            nodeElements.push(`<text x="${(labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0)).toFixed(2)}" y="${(m.y+(isRoot?0:-2)+(i-(lines.length-1)/2)*lineH).toFixed(2)}" dominant-baseline="central" fill="${globalThis.GlaukaNodeText?.color(node)||(isRoot?'#fff':NeuroMapGraphics.light()?'#152139':'#f1f5f9')}" font-family="${globalThis.GlaukaNodeText?.svgFamily(node)||'Inter, -apple-system, sans-serif'}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-decoration="${[node.fontUnderline?'underline':'',node.fontStrike?'line-through':''].filter(Boolean).join(' ')||'none'}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
+            nodeElements.push(`<text x="${tx.toFixed(2)}" y="${yy.toFixed(2)}" dominant-baseline="central" fill="${baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-decoration="${[node.fontUnderline?'underline':'',node.fontStrike?'line-through':''].filter(Boolean).join(' ')||'none'}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
           });
-          const linkMarks=globalThis.GlaukaNodeLinks?.svgMarks?.(node,m);
-          if(linkMarks)nodeElements.push(linkMarks);
 
           }
+          const linkMarks=globalThis.GlaukaNodeLinks?.svgMarks?.(node,m);
+          if(linkMarks)nodeElements.push(linkMarks);
 
           if (!node.collapsed && node.children) {
             node.children.forEach(collectNodesRecursive);
           }
         };
 
-        for(const floater of rootNode.children.filter(c=>c.isFloating&&!c.collapsed)){const children=(floater.children||[]).filter(c=>!c.isSummary);children.forEach((c,i)=>collectBranchesRecursive(floater,c,i,children.length));}
+        for(const floater of rootNode.children.filter(c=>c.isFloating&&!c.collapsed)){const children=(floater.children||[]).filter(c=>!c.isSummary);const rights=children.filter(c=>c.side!=='left'),lefts=children.filter(c=>c.side==='left');rights.forEach((c,i)=>collectBranchesRecursive(floater,c,i,rights.length));lefts.forEach((c,i)=>collectBranchesRecursive(floater,c,i,lefts.length));}
         collectNodesRecursive(rootNode);
         // Reuse one SVG image definition per catalogue item instead of
         // embedding the same data URI inside every decorated node.
@@ -345,10 +367,15 @@
         const lines = [];
         const walk = (n, lvl) => {
           if (!n || lvl > 100) return;
-          let lbl = String(n.text ?? '').replace(/[\r\n]+/g, ' ').trim() || 'Nodo';
-          if ((n.fontWeight || 0) >= 600 && n.fontItalic) lbl = '***' + lbl + '***';
-          else if ((n.fontWeight || 0) >= 600) lbl = '**' + lbl + '**';
-          else if (n.fontItalic) lbl = '*' + lbl + '*';
+          let lbl;
+          if (Array.isArray(n.textStyles) && n.textStyles.length && globalThis.NeuroMapCore?.serializeMarkdownInline) {
+            lbl = NeuroMapCore.serializeMarkdownInline(n.text, n.textStyles, n).replace(/[\r\n]+/g, ' ').trim() || 'Nodo';
+          } else {
+            lbl = String(n.text ?? '').replace(/[\r\n]+/g, ' ').trim() || 'Nodo';
+            if ((n.fontWeight || 0) >= 600 && n.fontItalic) lbl = '***' + lbl + '***';
+            else if ((n.fontWeight || 0) >= 600) lbl = '**' + lbl + '**';
+            else if (n.fontItalic) lbl = '*' + lbl + '*';
+          }
           if (lvl === 0) lines.push('# ' + lbl);
           else if (lvl === 1) lines.push('', '## ' + lbl);
           else if (lvl === 2) lines.push('', '### ' + lbl);

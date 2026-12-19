@@ -5,6 +5,7 @@
 3. Per una funzione comune valutare Windows, Mac e Android. Aggiornare la [matrice](docs/PLATFORM_PARITY.md), indicando eventuali differenze.
 4. Eseguire i test pertinenti e le build coinvolte. Per layout, importazioni e persistenza usare regressioni funzionali, non solo controlli di sintassi.
 5. Aggiornare `versions.json` e i metadati delle app quando si cambia versione. Aprire una PR descrivendo comportamento, validazione e limiti.
+6. **Graphify e skill obbligatorie**: prima di interventi architetturali o su moduli condivisi usare **Graphify** (`.agents/rules/graphify.md`, `graphify update .`) e rispettare le skill/verifiche obbligatorie definite in [`AGENTS.md`](AGENTS.md#strumenti-graphify-e-skill-obbligatori-per-tutti-i-collaboratori-must).
 
 Tenere l'edizione Android Free separata dall'attivazione Developer. Non inserire segreti, chiavi di firma, profili utente o output di compilazione. Gli archivi originali restano privati; la loro presenza non autorizza una distribuzione pubblica.
 

@@ -22557,18 +22557,20 @@
     },
     "m9e96564152e0": {
       "it": "Inserisci sotto",
-      "en": "Inserisci sotto",
-      "known": false,
+      "en": "Insert after",
+      "known": true,
       "origins": [
-        "packages/editor-ui/drag-preview.js"
+        "packages/editor-ui/drag-preview.js",
+        "packages\\editor-ui\\drag-preview-preview.js"
       ]
     },
     "m63a7aec0099a": {
       "it": "Inserisci sopra",
-      "en": "Inserisci sopra",
-      "known": false,
+      "en": "Insert before",
+      "known": true,
       "origins": [
-        "packages/editor-ui/drag-preview.js"
+        "packages/editor-ui/drag-preview.js",
+        "packages\\editor-ui\\drag-preview-preview.js"
       ]
     },
     "m2b71c6a11df1": {
@@ -60803,6 +60805,134 @@
       "origins": [
         "packages\\editor-ui\\export-hub-ui.js"
       ]
+    },
+    "mfa7c9fc67293": {
+      "it": "Servizio desktop non raggiungibile",
+      "en": "Servizio desktop non raggiungibile",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\lifecycle.js"
+      ]
+    },
+    "mb7b9cff33b32": {
+      "it": "Desktop service unreachable",
+      "en": "Desktop service unreachable",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\lifecycle.js"
+      ]
+    },
+    "m054beb8a3822": {
+      "it": "Impossibile scartare il recupero su disco (",
+      "en": "Impossibile scartare il recupero su disco (",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\lifecycle.js"
+      ]
+    },
+    "ma6c9503f85af": {
+      "it": "). Puoi restare nell’app ed esportare una copia, oppure uscire comunque.",
+      "en": "). Puoi restare nell’app ed esportare una copia, oppure uscire comunque.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\lifecycle.js"
+      ]
+    },
+    "m470d986cd7cc": {
+      "it": "Could not discard the on-disk recovery copy (",
+      "en": "Could not discard the on-disk recovery copy (",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\lifecycle.js"
+      ]
+    },
+    "m515bf5117bd9": {
+      "it": "). Stay in the app to export a backup, or quit anyway.",
+      "en": "). Stay in the app to export a backup, or quit anyway.",
+      "known": false,
+      "origins": [
+        "packages\\editor-ui\\lifecycle.js"
+      ]
+    },
+    "m9234e22a0670": {
+      "it": "Comandi rapidi: ⌘+Maiusc+P",
+      "en": "Command deck: ⌘+Shift+P",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\orbit-workspace.js"
+      ]
+    },
+    "m1d8efb7fc281": {
+      "it": "Trova un comando · ⌘+Maiusc+P",
+      "en": "Find a command · ⌘+Shift+P",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\orbit-workspace.js"
+      ]
+    },
+    "m9b589f5c7f03": {
+      "it": "Non puoi spostare un ramo dentro se stesso",
+      "en": "Cannot move a branch into itself",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\drag-preview-preview.js"
+      ]
+    },
+    "mae82783e113a": {
+      "it": "Spostamento non disponibile",
+      "en": "This move is not available",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\drag-preview-preview.js"
+      ]
+    },
+    "ma5a202c0a14b": {
+      "it": "A sinistra in",
+      "en": "Left in",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\drag-preview-preview.js"
+      ]
+    },
+    "mb734fd2e3fac": {
+      "it": "A destra in",
+      "en": "Right in",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\drag-preview-preview.js"
+      ]
+    },
+    "m235c1beea263": {
+      "it": "Sposta dentro",
+      "en": "Move inside",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\drag-preview-preview.js"
+      ]
+    },
+    "m0d29a1a9b4a0": {
+      "it": "Indirizzo non consentito. Usa https://, http://, obsidian:// o un file del computer.",
+      "en": "That address is not allowed. Use https://, http://, obsidian://, or a file on this computer.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\node-links.js"
+      ]
+    },
+    "mfbe6ec5aaa0d": {
+      "it": "Accetta link web (https://…), note Obsidian (obsidian://…) o file locali. Sul ramo compare solo l’icona; programmi e script chiedono conferma.",
+      "en": "Accepts web links (https://…), Obsidian URIs (obsidian://…), or local files. The branch shows only the icon; programs and scripts ask for confirmation.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\node-links.js"
+      ]
+    },
+    "m932c5765341b": {
+      "it": "I link ad app esterne e i file del computer si aprono dall’app Desktop.",
+      "en": "External app links and local files open from the desktop app.",
+      "known": true,
+      "origins": [
+        "packages\\editor-ui\\node-links.js"
+      ]
     }
   },
   "aliases": {
@@ -65362,8 +65492,8 @@
     "[data-page]": "mc70e443d149c",
     "Documenti importati": "m8204b0663386",
     "Documento": "mcf4279e00d07",
-    "Insert after": "m4abf0eaaa59c",
-    "Insert before": "m15b65d7a9346",
+    "Insert after": "m9e96564152e0",
+    "Insert before": "m63a7aec0099a",
     "Inserisci sotto": "m9e96564152e0",
     "Inserisci sopra": "m63a7aec0099a",
     "Mappa": "m2b71c6a11df1",
@@ -71803,6 +71933,33 @@
     "Numero esatto": "m11b6ccc27402",
     "Exact number": "m11b6ccc27402",
     "Numero esatto di file": "m852b656bda6f",
-    "Exact number of files": "m852b656bda6f"
+    "Exact number of files": "m852b656bda6f",
+    "Servizio desktop non raggiungibile": "mfa7c9fc67293",
+    "Desktop service unreachable": "mb7b9cff33b32",
+    "Impossibile scartare il recupero su disco (": "m054beb8a3822",
+    "). Puoi restare nell’app ed esportare una copia, oppure uscire comunque.": "ma6c9503f85af",
+    "Could not discard the on-disk recovery copy (": "m470d986cd7cc",
+    "). Stay in the app to export a backup, or quit anyway.": "m515bf5117bd9",
+    "Comandi rapidi: ⌘+Maiusc+P": "m9234e22a0670",
+    "Command deck: ⌘+Shift+P": "m9234e22a0670",
+    "Trova un comando · ⌘+Maiusc+P": "m1d8efb7fc281",
+    "Find a command · ⌘+Shift+P": "m1d8efb7fc281",
+    "Non puoi spostare un ramo dentro se stesso": "m9b589f5c7f03",
+    "Cannot move a branch into itself": "m9b589f5c7f03",
+    "Spostamento non disponibile": "mae82783e113a",
+    "This move is not available": "mae82783e113a",
+    "A sinistra in": "ma5a202c0a14b",
+    "Left in": "ma5a202c0a14b",
+    "A destra in": "mb734fd2e3fac",
+    "Right in": "mb734fd2e3fac",
+    "Sposta dentro": "m235c1beea263",
+    "Move inside": "m235c1beea263",
+    "Indirizzo non consentito. Usa https://, http://, obsidian:// o un file del computer.": "m0d29a1a9b4a0",
+    "That address is not allowed. Use https://, http://, obsidian://, or a file on this computer.": "m0d29a1a9b4a0",
+    "Accetta link web (https://…), note Obsidian (obsidian://…) o file locali. Sul ramo compare solo l’icona; programmi e script chiedono conferma.": "mfbe6ec5aaa0d",
+    "Accepts web links (https://…), Obsidian URIs (obsidian://…), or local files. The branch shows only the icon; programs and scripts ask for confirmation.": "mfbe6ec5aaa0d",
+    "I link ad app esterne e i file del computer si aprono dall’app Desktop.": "m932c5765341b",
+    "External app links and local files open from the desktop app.": "m932c5765341b",
+    "Link or file…": "mf65f748fd098"
   }
 }

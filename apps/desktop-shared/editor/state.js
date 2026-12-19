@@ -100,6 +100,7 @@
           ...(['Inter','Arial','Verdana','Georgia','Times New Roman','Courier New'].includes(node.fontFamily)?{fontFamily:node.fontFamily}:{}),
           ...(/^#[0-9a-f]{6}$/i.test(node.fontColor||'')?{fontColor:node.fontColor}:{}),
           ...(/^#[0-9a-f]{6}$/i.test(node.fontHighlight||'')?{fontHighlight:node.fontHighlight}:{}),
+          ...(()=>{const s=globalThis.GlaukaNodeText?.sanitizeStyles?.(node.text,node.textStyles)??globalThis.NeuroMapCore?.sanitizeTextStyles?.(node.text,node.textStyles)??(Array.isArray(node.textStyles)?node.textStyles.filter(r=>r&&Number.isFinite(r.start)&&Number.isFinite(r.end)&&r.end>r.start&&r.start>=0&&r.end<=String(node.text||'').length):[]);return s.length?{textStyles:s.map(r=>({...r}))}:{};})(),
           nodeShape:['pill','card','outline','hex','circuit','glass'].includes(node.nodeShape)?node.nodeShape:undefined,
           labelWrapChars: Number.isFinite(+node.labelWrapChars) && +node.labelWrapChars>=8 && +node.labelWrapChars<=60 ? +node.labelWrapChars : null,
           labelAlign:['left','center','right'].includes(node.labelAlign)?node.labelAlign:'center',
@@ -588,7 +589,7 @@
         this.pushHistory();
         parent.collapsed = false;
 
-        const isRootParent = parent.side === 'root';
+        const isRootParent = parent.side === 'root' || parent.isFloating;
         let side = parent.side;
         let color = parent.color;
         let colorIndex = parent.colorIndex ?? 0;
@@ -634,8 +635,8 @@
         const refNode = this.findNode(referenceNodeId);
         if (!refNode) return null;
 
-        if (refNode.side === 'root' || !refNode.parentId) {
-          return this.addChildNode(this.root.id, layoutEngine, this._labelText('Ramo Principale'));
+        if (refNode.side === 'root' || !refNode.parentId || refNode.isFloating) {
+          return this.addChildNode(refNode.isFloating ? refNode.id : this.root.id, layoutEngine, this._labelText('Ramo Principale'));
         }
 
         const parent = this.findNode(refNode.parentId);
@@ -643,7 +644,7 @@
 
         this.pushHistory();
 
-        const isPrimary = parent.side === 'root';
+        const isPrimary = parent.side === 'root' || parent.isFloating;
         let color = refNode.color;
         let colorIndex = refNode.colorIndex ?? 0;
 
@@ -664,6 +665,7 @@
           color,
           children: []
         };
+        if (parent.isFloating && refNode.sidePinned) newNode.sidePinned = refNode.sidePinned;
 
         const idx = parent.children.findIndex(c => c.id === refNode.id);
 

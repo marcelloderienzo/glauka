@@ -10,7 +10,7 @@
     target&&state.findNode(target.parentId);
   if(!oldParent||!parent||excluded.has(parent.id)||target&&excluded.has(target.id))return false;
   if(intent.kind==='place'&&
-     (parent.isSummary||parent.isFloating||parent===state.root&&!['left','right'].includes(intent.side)))return false;
+     (parent.isSummary||(parent===state.root||parent.isFloating)&&!['left','right'].includes(intent.side)))return false;
   const oldIndex=oldParent.children.indexOf(source);
   if(oldIndex<0)return false;
   const siblings=parent.children.filter(n=>n.id!==id);
@@ -22,7 +22,7 @@
   }else if(intent.kind==='reorder')index=siblings.indexOf(target)+(intent.after?1:0);
   else index=siblings.length;
   if(index<0)return false;
-  const pinChanged=intent.kind==='place'&&parent===state.root&&source.sidePinned!==intent.side;
+  const pinChanged=intent.kind==='place'&&((parent===state.root&&source.sidePinned!==intent.side)||(parent.isFloating&&(source.sidePinned||'right')!==intent.side));
   const live=app.layout.getLayout?.(id);
   const relocate=intent.kind==='place'&&parent===state.root&&!!live&&
     Number.isFinite(world?.x)&&Number.isFinite(world?.y)&&
@@ -34,14 +34,16 @@
   source.parentId=parent.id;source.manualOffset=null;
   if(intent.kind==='detach'){
     source.isFloating=true;source.floatingPosition={x:world.x,y:world.y};source.sidePinned=null;
+    if(!source.children?.some(c=>c.sidePinned==='left')){const walkR=n=>{const st=[n];while(st.length){const c=st.pop();c.side='right';for(const ch of c.children||[])st.push(ch);}};walkR(source);}
   }else{
     source.isFloating=false;source.floatingPosition=null;
     if(intent.kind==='child')parent.collapsed=false;
-    if(parent===state.root&&intent.kind==='place')source.sidePinned=intent.side;
+    if((parent===state.root||parent.isFloating)&&intent.kind==='place')source.sidePinned=intent.side;
     else if(parent===state.root&&intent.kind==='reorder'&&!app.layout.presentationRoot)source.sidePinned=target.side;
+    else if(parent.isFloating&&intent.kind==='reorder')source.sidePinned=target?.side==='left'?'left':'right';
     else if(parent!==oldParent)source.sidePinned=null;
-    const side=parent===state.root?(intent.kind==='place'?intent.side:
-      target?.side==='left'?'left':'right'):parent.side;
+    const side=(parent===state.root||parent.isFloating)?(intent.kind==='place'?intent.side:
+      target?.side==='left'?'left':'right'):(parent.side||'right');
     const walk=n=>{const pending=[n];while(pending.length){const curr=pending.pop();curr.side=side;
       for(const child of curr.children||[])pending.push(child);}};walk(source);
     if(parent!==oldParent)app.v5SubtreeColors?.(source,parent);
@@ -89,7 +91,7 @@
   const parent=intent.kind==='detach'?state.root:intent.kind==='child'?target:
    intent.kind==='place'?state.findNode(intent.parentId):target&&state.findNode(target.parentId);
   if(!parent||intent.targetId&&!target||excluded.has(parent.id)||target&&excluded.has(target.id)||
-     intent.kind==='place'&&(parent.isSummary||parent.isFloating||parent===state.root&&!['left','right'].includes(intent.side)))return false;
+     intent.kind==='place'&&(parent.isSummary||(parent===state.root||parent.isFloating)&&!['left','right'].includes(intent.side)))return false;
   const oldParents=sources.map(n=>state.findNode(n.parentId));
   if(oldParents.some((p,i)=>!p||!p.children.includes(sources[i])))return false;
   const sourceIds=new Set(sources.map(n=>n.id)),siblings=parent.children.filter(n=>!sourceIds.has(n.id));
@@ -104,21 +106,23 @@
   const next=[...siblings.slice(0,index),...sources,...siblings.slice(index)];
   if(intent.kind!=='detach'&&!relocate&&oldParents.every(p=>p===parent)&&
      next.every((n,i)=>parent.children[i]===n)&&sources.every(n=>!n.manualOffset&&!n.isFloating&&
-      !(intent.kind==='place'&&parent===state.root&&n.sidePinned!==intent.side)))return false;
+      !((parent===state.root&&intent.kind==='place'&&n.sidePinned!==intent.side)||(parent.isFloating&&intent.kind==='place'&&(n.sidePinned||'right')!==intent.side))))return false;
   const oldPositions=sources.map(n=>app.layout.getLayout(n.id));
   if(record)state.pushHistory();
   for(const p of new Set(oldParents))p.children=p.children.filter(n=>!sourceIds.has(n.id));
   parent.children=next;
-  const side=parent===state.root?(intent.kind==='place'?intent.side:target?.side==='left'?'left':'right'):parent.side;
+  const side=(parent===state.root||parent.isFloating)?(intent.kind==='place'?intent.side:target?.side==='left'?'left':'right'):(parent.side||'right');
   sources.forEach((source,i)=>{
    source.parentId=parent.id;source.manualOffset=null;
    if(intent.kind==='detach'){
     const metric=oldPositions[i];source.isFloating=true;source.sidePinned=null;
     source.floatingPosition={x:world.x+(metric&&anchorMetric?metric.x-anchorMetric.x:0),y:world.y+(metric&&anchorMetric?metric.y-anchorMetric.y:i*60)};
+    if(!source.children?.some(c=>c.sidePinned==='left')){const walkR=n=>{const st=[n];while(st.length){const c=st.pop();c.side='right';for(const ch of c.children||[])st.push(ch);}};walkR(source);}
    }else{
     source.isFloating=false;source.floatingPosition=null;
-    if(parent===state.root&&intent.kind==='place')source.sidePinned=intent.side;
+    if((parent===state.root||parent.isFloating)&&intent.kind==='place')source.sidePinned=intent.side;
     else if(parent===state.root&&intent.kind==='reorder'&&!app.layout.presentationRoot)source.sidePinned=target.side;
+    else if(parent.isFloating&&intent.kind==='reorder')source.sidePinned=target?.side==='left'?'left':'right';
     else if(parent!==oldParents[i])source.sidePinned=null;
     const pending=[source];while(pending.length){const n=pending.pop();n.side=side;pending.push(...(n.children||[]));}
     if(parent!==oldParents[i])app.v5SubtreeColors?.(source,parent);

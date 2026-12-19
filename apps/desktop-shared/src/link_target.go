@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"unicode"
 )
 
 // Executable and script suffixes never open from a map load. A click must
@@ -27,6 +28,40 @@ func linkExecutableName(name string) bool {
 	return linkExecutableExt[strings.ToLower(filepath.Ext(name))]
 }
 
+func isValidObsidianURI(text string) bool {
+	if text == "" || len(text) > 2048 {
+		return false
+	}
+	for _, r := range text {
+		if r <= 0x1F || r == 0x7F || unicode.IsSpace(r) {
+			return false
+		}
+	}
+	const prefix = "obsidian://"
+	if len(text) <= len(prefix) || !strings.EqualFold(text[:len(prefix)], prefix) {
+		return false
+	}
+	after := text[len(prefix):]
+	authority := after
+	if idx := strings.IndexAny(after, "/?#"); idx >= 0 {
+		authority = after[:idx]
+	}
+	if authority == "" {
+		return false
+	}
+	for i := 0; i < len(authority); i++ {
+		c := authority[i]
+		if !((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-') {
+			return false
+		}
+	}
+	parsed, err := url.Parse(text)
+	if err != nil || parsed.Scheme != "obsidian" || parsed.User != nil || parsed.Opaque != "" || parsed.Host != authority {
+		return false
+	}
+	return true
+}
+
 func classifyLinkTarget(raw string) (linkChoice, error) {
 	text := strings.TrimSpace(raw)
 	if text == "" || len(text) > 2048 || strings.ContainsRune(text, 0) {
@@ -44,6 +79,12 @@ func classifyLinkTarget(raw string) (linkChoice, error) {
 			return linkChoice{}, errors.New("Indirizzo web non valido")
 		}
 		return linkChoice{Kind: "web", Value: parsed.String()}, nil
+	}
+	if strings.HasPrefix(lower, "obsidian://") {
+		if !isValidObsidianURI(text) {
+			return linkChoice{}, errors.New("Indirizzo Obsidian non valido")
+		}
+		return linkChoice{Kind: "app", Value: text, Executable: false}, nil
 	}
 	if strings.HasPrefix(lower, "file://") {
 		parsed, err := url.Parse(text)
@@ -84,9 +125,7 @@ func classifyLinkTarget(raw string) (linkChoice, error) {
 
 func openLinkedTarget(choice linkChoice) error {
 	switch choice.Kind {
-	case "web":
-		return openExternalAddress(choice.Value)
-	case "file":
+	case "web", "app", "file":
 		return openExternalAddress(choice.Value)
 	default:
 		return errors.New("Collegamento non valido")

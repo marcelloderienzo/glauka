@@ -42,7 +42,7 @@
 
     function render() {
       if (typeof app.requestRender === "function") app.requestRender();
-      if (typeof app.positionEditor === "function") app.positionEditor();
+      if (typeof app.positionEditor === "function") app.positionEditor(true);
     }
 
     function clampZoom(value) {
@@ -191,9 +191,17 @@
       stopLoop();
     }
 
+    function updatePinch(next, anchor) {
+      if (!finiteCamera()) return false;
+      cancel("pinch");
+      placeZoom(next, anchor);
+      render();
+      return true;
+    }
+
     return {
       beginPan, updatePan, endPan, onWheel,
-      beginPinch: cancel, updatePinch() {}, endPinch: cancel,
+      beginPinch: cancel, updatePinch, endPinch: cancel,
       animateTo, cancel, setReducedMotion(enabled) { reduced = !!enabled; if (reduced) cancel("reduced"); },
       dispose: cancel,
       inspect() { return { active, mode, reduced, minZoom, maxZoom, velocity: { x: velocity.x, y: velocity.y } }; },
@@ -215,19 +223,56 @@
         if (canvas && !canvas._nmDynamicsBound) {
           canvas._nmDynamicsBound = true;
           let panning = false;
-          canvas.addEventListener("wheel", (event) => {
-            if (!(event.ctrlKey || event.metaKey)) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            const trackpad = event.deltaMode === 0 && Math.abs(event.deltaY) < 40;
+          let nativeGesture = null;
+          const pinchAnchor = (event) => {
             const prefs = root.NeuroMapAppSettings?.zoom?.() || { cursor: true };
             const box = canvas.getBoundingClientRect();
-            const anchor = prefs.cursor
-              ? { x: event.clientX, y: event.clientY }
-              : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-            dynamics.onWheel({ kind: "zoom", deltaY: event.deltaY, trackpad }, anchor);
-          }, { capture: true, passive: false });
+            if (prefs.cursor && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
+              return { x: event.clientX, y: event.clientY };
+            }
+            return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+          };
+          const bindZoomSurface = (surface) => {
+            if (!surface || surface._nmZoomSurfaceBound) return;
+            surface._nmZoomSurfaceBound = true;
+            surface.addEventListener("gesturestart", (event) => {
+              const cam = this.renderer && this.renderer.camera;
+              if (!cam || !Number.isFinite(cam.zoom) || cam.zoom <= 0) return;
+              event.preventDefault();
+              dynamics.cancel("pinch");
+              nativeGesture = { startZoom: cam.zoom };
+            }, { passive: false });
+            surface.addEventListener("gesturechange", (event) => {
+              if (!nativeGesture) return;
+              event.preventDefault();
+              if (!Number.isFinite(event.scale) || event.scale <= 0) return;
+              dynamics.updatePinch(nativeGesture.startZoom * event.scale, pinchAnchor(event));
+            }, { passive: false });
+            surface.addEventListener("gestureend", (event) => {
+              if (!nativeGesture) return;
+              nativeGesture = null;
+              event.preventDefault();
+              if (typeof this.updateStatus === "function") this.updateStatus();
+            }, { passive: false });
+            surface.addEventListener("wheel", (event) => {
+              if (!(event.ctrlKey || event.metaKey)) return;
+              event.preventDefault();
+              event.stopImmediatePropagation();
+              if (nativeGesture) return;
+              const trackpad = event.deltaMode === 0 && Math.abs(event.deltaY) < 40;
+              const prefs = root.NeuroMapAppSettings?.zoom?.() || { cursor: true };
+              const box = canvas.getBoundingClientRect();
+              const anchor = prefs.cursor
+                ? { x: event.clientX, y: event.clientY }
+                : { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+              dynamics.onWheel({ kind: "zoom", deltaY: event.deltaY, trackpad }, anchor);
+            }, { capture: true, passive: false });
+          };
+          bindZoomSurface(canvas);
+          bindZoomSurface(root.document?.getElementById?.("inline-editor-container"));
+          root.addEventListener?.("blur", () => { nativeGesture = null; });
           canvas.addEventListener("pointerdown", (event) => {
+            nativeGesture = null;
             dynamics.cancel("pointer");
             if (event.button !== 0 && event.button !== 1) return;
             panning = true;

@@ -49,6 +49,95 @@
     }
     return out.join("\n") + "\n";
   }
+  function exportRunStyles(node, baseOverride = null) {
+    if (globalThis.GlaukaNodeText?.styleRuns) {
+      return globalThis.GlaukaNodeText.styleRuns(node, baseOverride);
+    }
+    const text = String(node?.text ?? "");
+    const baseBold = baseOverride?.fontWeight !== undefined
+      ? baseOverride.fontWeight >= 600
+      : baseOverride?.bold !== undefined
+        ? Boolean(baseOverride.bold)
+        : (node?.fontWeight || 0) >= 600;
+    const baseItalic = Boolean(node?.fontItalic);
+    const baseUnderline = Boolean(node?.fontUnderline);
+    const baseStrike = Boolean(node?.fontStrike);
+    const hex = (v) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v.toLowerCase() : null);
+    const baseColor = hex(node?.fontColor);
+    const baseHighlight = hex(node?.fontHighlight);
+    const rawSpans = Array.isArray(node?.textStyles) ? node.textStyles : [];
+    const spans = rawSpans
+      .map((s) => {
+        if (!s || typeof s !== "object") return null;
+        const start = Math.max(0, Math.min(text.length, Math.trunc(Number(s.start) || 0)));
+        const end = Math.max(0, Math.min(text.length, Math.trunc(Number(s.end) || 0)));
+        if (end <= start) return null;
+        return {
+          start,
+          end,
+          ...(typeof s.bold === "boolean" ? { bold: s.bold } : {}),
+          ...(typeof s.italic === "boolean" ? { italic: s.italic } : {}),
+          ...(typeof s.underline === "boolean" ? { underline: s.underline } : {}),
+          ...(typeof s.strike === "boolean" ? { strike: s.strike } : {}),
+          ...(hex(s.color) ? { color: hex(s.color) } : {}),
+          ...(hex(s.highlight) ? { highlight: hex(s.highlight) } : {}),
+        };
+      })
+      .filter(Boolean);
+    if (!spans.length) {
+      return text
+        ? [{ text, bold: baseBold, italic: baseItalic, underline: baseUnderline, strike: baseStrike, color: baseColor, highlight: baseHighlight }]
+        : [];
+    }
+    const cuts = new Set([0, text.length]);
+    for (const s of spans) { cuts.add(s.start); cuts.add(s.end); }
+    const pts = [...cuts].sort((a, b) => a - b);
+    const runs = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const start = pts[i], end = pts[i + 1];
+      if (end <= start) continue;
+      let merged = null;
+      for (const s of spans) {
+        if (s.start <= start && s.end >= end) merged = merged ? { ...merged, ...s } : { ...s };
+      }
+      runs.push({
+        text: text.slice(start, end),
+        bold: merged?.bold !== undefined ? merged.bold : baseBold,
+        italic: merged?.italic !== undefined ? merged.italic : baseItalic,
+        underline: merged?.underline !== undefined ? merged.underline : baseUnderline,
+        strike: merged?.strike !== undefined ? merged.strike : baseStrike,
+        color: merged?.color || baseColor,
+        highlight: merged?.highlight || baseHighlight,
+      });
+    }
+    return runs;
+  }
+
+  function formatInlineMdFromRuns(node) {
+    if (globalThis.NeuroMapCore?.serializeMarkdownInline) {
+      return globalThis.NeuroMapCore.serializeMarkdownInline(node.text, node.textStyles, node)
+        .replace(/[\r\n]+/g, " ")
+        .trim() || "Nodo";
+    }
+    const runs = exportRunStyles(node);
+    const out = runs
+      .map((r) => {
+        if (!r.bold && !r.italic && !r.strike) return r.text;
+        const m = r.text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+        if (!m[2]) return r.text;
+        let core = m[2];
+        if (r.strike) core = "~~" + core + "~~";
+        if (r.bold && r.italic) core = "***" + core + "***";
+        else if (r.bold) core = "**" + core + "**";
+        else if (r.italic) core = "*" + core + "*";
+        return m[1] + core + m[3];
+      })
+      .join("")
+      .replace(/[\r\n]+/g, " ")
+      .trim();
+    return out || "Nodo";
+  }
+
   function markdownChunk(chunk) {
     const trees = chunkTrees(chunk);
     if (trees.length > 1)
@@ -71,10 +160,15 @@
     }
     const root = chunk?.nodes_tree || chunk;
     for (const { node, level } of collect(root)) {
-      let label = String(node.text ?? "").replace(/[\r\n]+/g, " ").trim() || "Nodo";
-      if ((node.fontWeight || 0) >= 600 && node.fontItalic) label = "***" + label + "***";
-      else if ((node.fontWeight || 0) >= 600) label = "**" + label + "**";
-      else if (node.fontItalic) label = "*" + label + "*";
+      let label;
+      if (Array.isArray(node.textStyles) && node.textStyles.length) {
+        label = formatInlineMdFromRuns(node);
+      } else {
+        label = String(node.text ?? "").replace(/[\r\n]+/g, " ").trim() || "Nodo";
+        if ((node.fontWeight || 0) >= 600 && node.fontItalic) label = "***" + label + "***";
+        else if ((node.fontWeight || 0) >= 600) label = "**" + label + "**";
+        else if (node.fontItalic) label = "*" + label + "*";
+      }
       const href = safeHref(node?.linkUrl);
       if (href) label += " (" + href + ")";
       if (level === 0) lines.push("# " + label);
@@ -255,11 +349,29 @@
     return '<section class="map" id="map-' + index + '">' + headerHtml + body + "</section>";
   }
   function formatHtmlLabel(node) {
-    let label = esc(node?.text ?? "");
-    if (node?.fontUnderline) label = "<u>" + label + "</u>";
-    if (node?.fontStrike) label = "<s>" + label + "</s>";
-    if (node?.fontItalic) label = "<em>" + label + "</em>";
-    if ((node?.fontWeight || 0) >= 600) label = "<strong>" + label + "</strong>";
+    let label = "";
+    if (Array.isArray(node?.textStyles) && node.textStyles.length) {
+      label = exportRunStyles(node)
+        .map((run) => {
+          let part = esc(run.text);
+          if (run.underline) part = "<u>" + part + "</u>";
+          if (run.strike) part = "<s>" + part + "</s>";
+          if (run.italic) part = "<em>" + part + "</em>";
+          if (run.bold) part = "<strong>" + part + "</strong>";
+          const css = [];
+          if (run.color) css.push("color:" + run.color);
+          if (run.highlight) css.push("background-color:" + run.highlight);
+          if (css.length) part = '<span style="' + css.join(";") + '">' + part + "</span>";
+          return part;
+        })
+        .join("");
+    } else {
+      label = esc(node?.text ?? "");
+      if (node?.fontUnderline) label = "<u>" + label + "</u>";
+      if (node?.fontStrike) label = "<s>" + label + "</s>";
+      if (node?.fontItalic) label = "<em>" + label + "</em>";
+      if ((node?.fontWeight || 0) >= 600) label = "<strong>" + label + "</strong>";
+    }
     const href = safeHref(node?.linkUrl);
     if (href)
       label +=
@@ -443,9 +555,12 @@
         : "";
       const ink = opts.color || docxInkColor(style?.fontColor, opts.allowLight !== false);
       const size = opts.sz || (Number.isFinite(style?.fontSize) && style.fontSize >= 9 && style.fontSize <= 48 ? Math.round(style.fontSize * 2) : 0);
+      const shd = /^#[0-9a-f]{6}$/i.test(style?.fontHighlight || "")
+        ? style.fontHighlight.slice(1).toUpperCase()
+        : "";
       const hasRPr =
-        fontFamily || bold || italic || style?.fontStrike || ink || size || underline;
-      // ECMA-376 CT_RPr requires rFonts -> b -> i -> strike -> color -> sz -> u order.
+        fontFamily || bold || italic || style?.fontStrike || ink || size || underline || shd;
+      // ECMA-376 CT_RPr requires rFonts -> b -> i -> strike -> color -> sz -> u -> shd order.
       const format = hasRPr
         ? "<w:rPr>" +
           (fontFamily ? '<w:rFonts w:ascii="' + esc(fontFamily) + '" w:hAnsi="' + esc(fontFamily) + '"/>' : "") +
@@ -455,6 +570,7 @@
           (ink ? '<w:color w:val="' + ink + '"/>' : "") +
           (size ? '<w:sz w:val="' + size + '"/>' : "") +
           (underline ? '<w:u w:val="single"/>' : "") +
+          (shd ? '<w:shd w:val="clear" w:color="auto" w:fill="' + shd + '"/>' : "") +
           "</w:rPr>"
         : "";
       const chunks = String(text ?? "")
@@ -489,9 +605,38 @@
           );
         }
       }
+      const wordRunsForNode = (node, defaultBold, opts = {}, prefix = "") => {
+        if (!Array.isArray(node?.textStyles) || !node.textStyles.length) {
+          return wordRun(prefix + String(node?.text ?? ""), defaultBold, !!node?.fontItalic, !!node?.fontUnderline, node, opts);
+        }
+        const prefixRun = prefix
+          ? wordRun(prefix, defaultBold, !!node.fontItalic, !!node.fontUnderline, node, opts)
+          : "";
+        return (
+          prefixRun +
+          exportRunStyles(node, { fontWeight: defaultBold ? 700 : 400 })
+            .map((run) =>
+              wordRun(
+                run.text,
+                run.bold,
+                run.italic,
+                run.underline,
+                {
+                  fontFamily: node.fontFamily,
+                  fontSize: node.fontSize,
+                  fontStrike: run.strike,
+                  fontColor: run.color,
+                  fontHighlight: run.highlight,
+                },
+                opts,
+              ),
+            )
+            .join("")
+        );
+      };
       blocks.push(
         '<w:p><w:pPr><w:pStyle w:val="Heading1"/></w:pPr>' +
-          wordRun(root.text, true, !!root.fontItalic, !!root.fontUnderline, root, { allowLight: false }) +
+          wordRunsForNode(root, true, { allowLight: false }) +
           "</w:p>",
       );
       if (root.notes)
@@ -504,20 +649,14 @@
         const indent = Math.min(12000, Math.max(0, level - 1) * 400);
         const heading =
           level === 1 ? "Heading2" : level === 2 ? "Heading3" : null;
-        const label = structured && level >= 3 ? "• " + String(node.text ?? "") : node.text;
+        const prefix = structured && level >= 3 ? "• " : "";
         blocks.push(
           "<w:p><w:pPr>" +
             (heading ? '<w:pStyle w:val="' + heading + '"/>' : "") +
             '<w:ind w:left="' +
             indent +
             '"/></w:pPr>' +
-            wordRun(
-              label,
-              (node.fontWeight || 0) >= 600,
-              !!node.fontItalic,
-              !!node.fontUnderline,
-              node,
-            ) +
+            wordRunsForNode(node, (node.fontWeight || 0) >= 600, {}, prefix) +
             "</w:p>",
         );
         if (node.notes)

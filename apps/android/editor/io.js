@@ -253,7 +253,8 @@
             ? `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${m.width}" height="${m.height}" rx="${m.height/2}" fill="url(#nodeRootGradient)" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" />`
             : nmAndroidShapeSVG());
           const iconSize=node.illustration?.svg ? m.iconSize : 0, iconGap=iconSize?m.iconGap:0;
-          const left=m.x-(m.textWidth+iconSize+iconGap)/2;
+          const marksReserve=m.marksWidth?(m.marksWidth+(m.marksGap||8)):0;
+          const left=m.x-(m.textWidth+iconSize+iconGap+marksReserve)/2;
           const textX=left+iconSize+iconGap+m.textWidth/2;
           const lines=m.lines||[node.text],lineH=m.lineHeight||20;
           if(iconSize){
@@ -276,17 +277,17 @@
             }
             nodeElements.push(`<text x="${(labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0)).toFixed(2)}" y="${(m.y+(isRoot?0:-2)+(i-(lines.length-1)/2)*lineH).toFixed(2)}" dominant-baseline="central" fill="${globalThis.GlaukaNodeText?.color(node)||(isRoot?'#fff':NeuroMapGraphics.light()?'#152139':'#f1f5f9')}" font-family="${globalThis.GlaukaNodeText?.svgFamily(node)||'Inter, -apple-system, sans-serif'}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-decoration="${[node.fontUnderline?'underline':'',node.fontStrike?'line-through':''].filter(Boolean).join(' ')||'none'}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
           });
-          const linkMarks=globalThis.GlaukaNodeLinks?.svgMarks?.(node,m);
-          if(linkMarks)nodeElements.push(linkMarks);
 
           }
+          const linkMarks=globalThis.GlaukaNodeLinks?.svgMarks?.(node,m);
+          if(linkMarks)nodeElements.push(linkMarks);
 
           if (!node.collapsed && node.children) {
             node.children.forEach(collectNodesRecursive);
           }
         };
 
-        for(const floater of rootNode.children.filter(c=>c.isFloating&&!c.collapsed)){const children=(floater.children||[]).filter(c=>!c.isSummary);children.forEach((c,i)=>collectBranchesRecursive(floater,c,i,children.length));}
+        for(const floater of rootNode.children.filter(c=>c.isFloating&&!c.collapsed)){const children=(floater.children||[]).filter(c=>!c.isSummary);const rights=children.filter(c=>c.side!=='left'),lefts=children.filter(c=>c.side==='left');rights.forEach((c,i)=>collectBranchesRecursive(floater,c,i,rights.length));lefts.forEach((c,i)=>collectBranchesRecursive(floater,c,i,lefts.length));}
         collectNodesRecursive(rootNode);
         // Reuse one SVG image definition per catalogue item instead of
         // embedding the same data URI inside every decorated node.

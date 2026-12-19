@@ -40,6 +40,8 @@ type service struct {
 	active                  map[string]*activeAIRequest
 	shutdownOnce            sync.Once
 	shutdownCh              chan struct{}
+	macStdinOnce            sync.Once
+	macStdinDone            chan struct{}
 	workspaceMu             sync.Mutex
 	projectSaveMu           sync.Mutex
 	lastHeartbeat           atomic.Int64
@@ -1062,6 +1064,14 @@ func (s *service) routes() *http.ServeMux {
 		responseJSON(w, 200, response{Saved: true})
 	})
 	s.registerLanPairingRoutes(mux)
+	// Fail closed for every unregistered /__desktop/* path: unauthenticated or
+	// cross-origin probes receive 403/405 instead of leaking endpoint existence.
+	mux.HandleFunc("/__desktop/", func(w http.ResponseWriter, r *http.Request) {
+		if !s.secure(w, r) {
+			return
+		}
+		http.NotFound(w, r)
+	})
 	return mux
 }
 
@@ -1107,7 +1117,7 @@ func run() error {
 		}
 	}
 	s := &service{secret: randomToken(), ipcToken: randomToken(), cspNonce: randomToken(),
-		configDir: dir, active: map[string]*activeAIRequest{}, shutdownCh: make(chan struct{})}
+		configDir: dir, active: map[string]*activeAIRequest{}, shutdownCh: make(chan struct{}), macStdinDone: make(chan struct{})}
 	s.loadPaths()
 	noteStoreMigration(s.configDir)
 	s.externalQueue = append(s.externalQueue,forwardedPaths(os.Args)...)
@@ -1154,7 +1164,15 @@ func run() error {
 		if os.Args[1] == "--mac-server" {
 			// Finder-selected documents arrive exclusively through the native
 			// launcher's private stdin pipe and reuse the authenticated UI queue.
+			isMacNativeHost := os.Getenv("GLAUKA_MAC_NATIVE_HOST") == "1"
+			isPipe := macNativeHostPipe(os.Stdin)
 			go s.readMacNativeOpens(os.Stdin)
+			if isMacNativeHost {
+				if !isPipe {
+					log.Print("mac-host mode active without named pipe stdin")
+				}
+				return s.waitForMacHostExit(s.macStdinDone, nil)
+			}
 			return s.waitForWindowExit(nil)
 		}
 		select {}

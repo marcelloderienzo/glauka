@@ -2,10 +2,21 @@ package main
 
 import (
 	"io"
+	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
+
+var windowLiveKeepAliveInterval = 25 * time.Second
+var macHostPollInterval = time.Second
+var macHostAliveCheck = macHostProcessAlive
+var macHostPIDProvider = resolveMacHostPID
 
 // Each document has its own lease: a reload must not close the replacement page,
 // and a late heartbeat from an unloading page must not resurrect its lease.
@@ -134,6 +145,66 @@ func (s *service) windowClosedRoute(w http.ResponseWriter, r *http.Request) {
 	responseJSON(w, 200, response{OK: true})
 }
 
+func sleepJumpDetected(prev, now time.Time, threshold time.Duration) bool {
+	return now.Sub(prev) > threshold || now.Round(0).Sub(prev.Round(0)) > threshold
+}
+
+func macNativeHostPipe(f *os.File) bool {
+	if os.Getenv("GLAUKA_MAC_NATIVE_HOST") != "1" || f == nil {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeNamedPipe != 0
+}
+
+func resolveMacHostPID() int {
+	if raw := strings.TrimSpace(os.Getenv("GLAUKA_MAC_HOST_PID")); raw != "" {
+		if pid, err := strconv.Atoi(raw); err == nil && pid > 1 {
+			return pid
+		}
+	}
+	if ppid := os.Getppid(); ppid > 1 {
+		return ppid
+	}
+	return 0
+}
+
+func (s *service) waitForMacHostExit(stdinDone <-chan struct{}, signals <-chan os.Signal) error {
+	if signals == nil {
+		ch := make(chan os.Signal, 2)
+		signal.Notify(ch, os.Interrupt, syscall.SIGTERM)
+		defer signal.Stop(ch)
+		signals = ch
+	}
+	select {
+	case <-stdinDone:
+		hostPID := macHostPIDProvider()
+		if hostPID <= 1 || !macHostAliveCheck(hostPID) {
+			log.Printf("mac-host exit: stdin-eof (hostPID=%d)", hostPID)
+			return nil
+		}
+		log.Printf("mac-host stdin EOF while parent pid=%d still alive; staying up", hostPID)
+		hasExplicitHostPID := strings.TrimSpace(os.Getenv("GLAUKA_MAC_HOST_PID")) != ""
+		ticker := time.NewTicker(macHostPollInterval)
+		defer ticker.Stop()
+		for {
+			select {
+			case sig := <-signals:
+				log.Printf("mac-host exit: signal=%v", sig)
+				return nil
+			case <-ticker.C:
+				if (!hasExplicitHostPID && os.Getppid() == 1) || !macHostAliveCheck(hostPID) {
+					log.Printf("mac-host exit: parent-dead (hostPID=%d)", hostPID)
+					return nil
+				}
+			}
+		}
+	case sig := <-signals:
+		log.Printf("mac-host exit: signal=%v", sig)
+		return nil
+	}
+}
+
 // Launcher exit alone is not closure: Edge can hand the window to another PID.
 func (s *service) waitForWindowExit(finished <-chan struct{}) error {
 	ticker := time.NewTicker(time.Second)
@@ -144,12 +215,13 @@ func (s *service) waitForWindowExit(finished <-chan struct{}) error {
 		case <-finished:
 			finished = nil
 		case now := <-ticker.C:
-			if now.Sub(lastTick) > 30*time.Second {
+			if sleepJumpDetected(lastTick, now, 30*time.Second) {
 				s.windows.resume(now)
 				s.lastHeartbeat.Store(now.Unix())
 			}
 			lastTick = now
 			if s.windows.stopped(now, time.Unix(s.lastHeartbeat.Load(), 0)) {
+				log.Print("window-lifecycle exit: stopped")
 				return nil
 			}
 		}
@@ -249,6 +321,8 @@ func (s *service) windowLiveRoute(w http.ResponseWriter, r *http.Request) {
 	}
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
+	keepAlive := time.NewTicker(windowLiveKeepAliveInterval)
+	defer keepAlive.Stop()
 	// Wake immediately on window close or backend shutdown instead of waiting for tick.
 	for {
 		if s.windows.pageClosed(q.WindowID) {
@@ -261,6 +335,13 @@ func (s *service) windowLiveRoute(w http.ResponseWriter, r *http.Request) {
 		case <-s.shutdownCh:
 			return
 		case <-wake:
+		case <-keepAlive.C:
+			if _, err := io.WriteString(w, ": keepalive\n\n"); err != nil {
+				return
+			}
+			if err := controller.Flush(); err != nil {
+				return
+			}
 		case <-tick.C:
 		}
 	}

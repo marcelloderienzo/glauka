@@ -13,7 +13,7 @@
           Math.min(text.length, Math.floor(Number(span?.end) || 0)),
         );
       const value = style(span);
-      for (let i = from; i < to; i++) marks[i] = value;
+      for (let i = from; i < to; i++) marks[i] = style({ ...marks[i], ...value });
     }
     return marks;
   }
@@ -72,17 +72,24 @@
     }
     return replace(doc, from, end, text.slice(from, nextEnd));
   }
-  function apply(doc, start, end, patch) {
+  function apply(doc, start, end, patch, options = null) {
     const clean = sanitize(doc.text, doc.spans),
       marks = unpack(clean.text, clean.spans);
     start = Math.max(0, Math.min(clean.text.length, start));
     end = Math.max(start, Math.min(clean.text.length, end));
+    const preserveFalse = Boolean(options?.preserveFalse);
     for (let i = start; i < end; i++) {
       const next = { ...marks[i] };
-      for (const k of ["bold", "italic", "underline", "color"])
+      for (const k of ["bold", "italic", "underline", "strike", "color", "highlight"])
         if (k in patch) {
-          if (patch[k] === false || patch[k] === null) delete next[k];
-          else next[k] = patch[k];
+          if (patch[k] === false) {
+            if (preserveFalse && k !== "color" && k !== "highlight") next[k] = false;
+            else delete next[k];
+          } else if (patch[k] === null || patch[k] === undefined) {
+            delete next[k];
+          } else {
+            next[k] = patch[k];
+          }
         }
       marks[i] = style(next);
     }
@@ -93,8 +100,8 @@
       part = marks.slice(start, end);
     if (!part.length) return {};
     const out = {};
-    for (const k of ["bold", "italic", "underline", "color"])
-      if (part[0]?.[k] && part.every((s) => s[k] === part[0][k]))
+    for (const k of ["bold", "italic", "underline", "strike", "color", "highlight"])
+      if (part[0]?.[k] !== undefined && part.every((s) => s[k] === part[0][k]))
         out[k] = part[0][k];
     return out;
   }

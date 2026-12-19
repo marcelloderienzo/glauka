@@ -137,23 +137,73 @@
         apply("fontSize", value);
       else refresh();
     });
-    color.addEventListener("change", () => apply("fontColor", color.value));
+    for (const target of [colorLabel, color]) {
+      for (const evType of ["pointerdown", "mousedown"]) {
+        target.addEventListener(evType, () => {
+          if (app.editorNodeId) app.nmHoldInlineEditor?.(0);
+        });
+      }
+    }
+    color.addEventListener("blur", () => {
+      if (app._inlineStyleDraft?.keepOpen) {
+        setTimeout(() => {
+          if (app._inlineStyleDraft?.keepOpen && document.activeElement !== color) {
+            app.nmReleaseInlineEditorHold?.();
+          }
+        }, 120);
+      }
+    });
+    for (const btn of [strike, resetColor, clear]) {
+      for (const evType of ["pointerdown", "mousedown"]) {
+        btn.addEventListener(evType, (e) => {
+          if (app.editorNodeId) {
+            app.nmHoldInlineEditor?.();
+            e.preventDefault();
+          }
+        });
+      }
+    }
+    color.addEventListener("change", () => {
+      if (app.nmApplyInlineTextStyle?.("color", color.value)) {
+        refresh();
+        return;
+      }
+      app.nmReleaseInlineEditorHold?.();
+      apply("fontColor", color.value);
+    });
     strike.addEventListener("click", () => {
+      if (app.nmApplyInlineTextStyle?.("strike")) {
+        refresh();
+        return;
+      }
+      app.nmReleaseInlineEditorHold?.();
       apply("fontStrike", !selected().every((n) => n.fontStrike));
     });
     resetColor.addEventListener("click", () => {
+      if (app.nmApplyInlineTextStyle?.("color", null)) {
+        refresh();
+        return;
+      }
+      app.nmReleaseInlineEditorHold?.();
       apply("fontColor", null);
     });
     clear.addEventListener("click", () => {
+      if (app.nmApplyInlineTextStyle?.("clear")) {
+        refresh();
+        return;
+      }
+      app.nmReleaseInlineEditorHold?.();
       const wipe = (n) => {
         for (const key of [
           "fontFamily",
           "fontSize",
           "fontColor",
+          "fontHighlight",
           "fontWeight",
           "fontItalic",
           "fontUnderline",
           "fontStrike",
+          "textStyles",
         ])
           delete n[key];
       };
@@ -264,6 +314,17 @@
       const mixedSize = nodes.some((x) => (x.fontSize ?? "") !== firstSize);
       size.value = mixedSize ? "" : firstSize;
       size.placeholder = mixedSize ? (globalThis.GlaukaI18n?.pair("Misto", "Mixed") || (document.documentElement.lang === "en" ? "Mixed" : "Misto")) : "Auto";
+      const inlineStyle = app.nmInlineSelectionStyle?.();
+      if (inlineStyle) {
+        color.value = inlineStyle.color || "#6441df";
+        colorLabel.style.setProperty(
+          "--glauka-text-color",
+          inlineStyle.color || "var(--nm-theme-focus)",
+        );
+        strike.setAttribute("aria-pressed", String(Boolean(inlineStyle.strike)));
+        automaticListCheck.checked = root.NeuroMapCaption.automaticListsEnabled();
+        return;
+      }
       const firstColor = root.GlaukaNodeText.color(n);
       const mixedColor = nodes.some((x) => root.GlaukaNodeText.color(x) !== firstColor);
       color.value = (!mixedColor && firstColor) || "#6441df";

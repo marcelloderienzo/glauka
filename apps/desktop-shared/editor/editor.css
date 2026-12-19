@@ -896,7 +896,7 @@
     /* Inline Node & Relationship Text Editor */
     #inline-editor-container {
       position: fixed;
-      z-index: 75;
+      z-index: 10;
       pointer-events: auto;
     }
 

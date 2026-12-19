@@ -185,6 +185,7 @@
    const floating=(logical.children||[]).filter(n=>n.isFloating);
    if(floating.length){const tree={...logical,layoutDistribution:null,children:floating};compute.call(this,tree,...args);for(const [id,m]of this.nodeLayoutMap)if(id!==logical.id)combined.set(id,m);const copy=n=>({...n,children:(n.children||[]).map(copy)});presentation.children.push(...floating.map(copy));}
    this.nodeLayoutMap=combined;this.presentationRoot=presentation;this.continuationPlan=plan;this.continuationGroups=groups;
+   root.NeuroMapGraphics?.separateFloatingIslands?.(this,presentation);
    plan.aliases.set(logical.id,presentation.id);
    const record=(n,parent)=>{
     const pending=[{node:n,parent}];
@@ -242,7 +243,7 @@
   const bounds=p.nm612Bounds;p.nm612Bounds=function(id,...args){return this.layout.presentationRoot?root.NeuroMapGraphics.bounds(this,id):bounds.call(this,id,...args);};
   const hit=p.findHit;p.findHit=function(x,y){
    if(!this.layout.presentationRoot)return hit.call(this,x,y);
-   const initial=hit.call(this,x,y);if(initial?.type==='image'||initial?.type==='image-handle')return initial;
+   const initial=hit.call(this,x,y);if(initial?.type==='image'||initial?.type==='image-handle'||initial?.type==='note'||initial?.type==='link'||initial?.type==='badge')return initial;
    const point=this.renderer.screenToWorld(x,y);
    for(const [id,view]of [...this.layout.viewNodes].reverse()){
     const m=this.layout.nodeLayoutMap.get(id);if(!m)continue;

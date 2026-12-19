@@ -71,9 +71,55 @@ private enum GlaukaMacEditScript {
     return 'ignored';
   }
 
+  function zoom(app, name, doc) {
+    var el = doc && doc.activeElement;
+    if (isBlocked(doc, el)) return 'ignored';
+    if (isEditingField(el) && el.id !== 'inline-editor-input') return 'ignored';
+    if (el && typeof el.closest === 'function' && el.closest('select')) return 'ignored';
+    var overlay = doc && typeof doc.getElementById === 'function' ? doc.getElementById('nm-view-overlay') : null;
+    if (overlay && !overlay.hidden) {
+      var dual = doc.getElementById('nm-dual-pane');
+      var inDual = !!(dual && !dual.hidden && el && typeof dual.contains === 'function' && dual.contains(el));
+      if (inDual) {
+        if (name === 'zoomIn') { var di = doc.getElementById('nm-dual-zoom-in'); if (di) di.click(); return name; }
+        if (name === 'zoomOut') { var doBtn = doc.getElementById('nm-dual-zoom-out'); if (doBtn) doBtn.click(); return name; }
+        if (name === 'fitMap') { var df = doc.getElementById('nm-dual-fit'); if (df) df.click(); return name; }
+        if (name === 'zoomReset') {
+          var target = doc.getElementById('nm-dual-scroller') || dual;
+          if (target && typeof root.KeyboardEvent === 'function' && typeof target.dispatchEvent === 'function') {
+            target.dispatchEvent(new root.KeyboardEvent('keydown', { key: '0', metaKey: true, bubbles: true, cancelable: true }));
+          }
+          return name;
+        }
+      }
+      var inOverlay = !!(el && typeof overlay.contains === 'function' && overlay.contains(el));
+      var viewMode = app && app.state && app.state.root && app.state.root.viewMode;
+      if (inOverlay || (viewMode && viewMode !== 'mindmap')) {
+        var map = { zoomIn: 'nm-view-zoom-in', zoomOut: 'nm-view-zoom-out', zoomReset: 'nm-view-zoom-reset', fitMap: 'nm-view-zoom-fit' };
+        var btn = doc.getElementById(map[name]);
+        if (btn) btn.click();
+        return name;
+      }
+    }
+    if (!app) return 'ignored';
+    if (app._nmCameraDynamics && typeof app._nmCameraDynamics.cancel === 'function') app._nmCameraDynamics.cancel('zoom');
+    if (name === 'zoomIn' && typeof app.zoomAt === 'function') { app.zoomAt(1.16); return name; }
+    if (name === 'zoomOut' && typeof app.zoomAt === 'function') { app.zoomAt(1 / 1.16); return name; }
+    if (name === 'zoomReset' && typeof app.zoomAt === 'function' && app.renderer && app.renderer.camera && app.renderer.camera.zoom > 0) {
+      app.zoomAt(1 / app.renderer.camera.zoom);
+      return name;
+    }
+    if (name === 'fitMap') {
+      var fit = app.fitWholeMap || app.fitToScreen;
+      if (typeof fit === 'function') { fit.call(app); return name; }
+    }
+    return 'ignored';
+  }
+
   function command(app, request, doc) {
     var el = doc && doc.activeElement;
     var name = String(request && request.name || '');
+    if (name === 'zoomIn' || name === 'zoomOut' || name === 'zoomReset' || name === 'fitMap') return zoom(app, name, doc);
     // Focus can move after the native side last heard about it. Tell the
     // Mac host to use the real text responder instead of dropping the key.
     if (isEditingField(el)) return 'editing';
@@ -149,7 +195,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var closeInProgress = false
     var pendingQuit = false
     private var trustedOrigin: URL?
+    private var backendInputPipe: Pipe?
     private var backendInput: FileHandle?
+    private let diagnosticsQueue = DispatchQueue(label: "it.glauka.macos.diagnostics", qos: .utility)
+    private var backendDiagnosticsBytesWritten = 0
     private var pendingDocumentPaths: [String] = []
     private var documentRequestIDs: [String: String] = [:]
     private var activeDocumentID: String?
@@ -291,34 +340,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             documentDeliveryFailed(id: id, reason: reason)
         }
     }
-    private func beginBackendDiagnostics(_ errors: Pipe) {
-        // Bounded, owner-only diagnostics. Read stderr continuously even after
-        // the log reaches its cap, so a chatty service never blocks on a full pipe.
+    private func backendDiagnosticsLogURL() -> URL? {
         let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         let subpath = Bundle.main.bundleIdentifier?.hasSuffix(".developer") == true
             ? "NeuroMap Architect/Developer/diagnostics"
             : "NeuroMap Architect/diagnostics"
-        let logfile = directory?.appendingPathComponent(subpath).appendingPathComponent("backend.stderr.log")
-        DispatchQueue.global(qos: .utility).async {
-            var sink: FileHandle?
-            if let file = logfile {
-                do {
-                    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
-                        withIntermediateDirectories: true,
-                        attributes: [.posixPermissions: 0o700])
+        return directory?.appendingPathComponent(subpath).appendingPathComponent("backend.stderr.log")
+    }
+    private func resetBackendDiagnosticsLog() {
+        guard let file = backendDiagnosticsLogURL() else { return }
+        diagnosticsQueue.async { [weak self] in
+            guard let self = self else { return }
+            self.backendDiagnosticsBytesWritten = 0
+            do {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
+                    withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700])
+                FileManager.default.createFile(atPath: file.path, contents: nil,
+                    attributes: [.posixPermissions: 0o600])
+                try FileManager.default.setAttributes([.posixPermissions: 0o600],
+                    ofItemAtPath: file.path)
+                let handle = try FileHandle(forWritingTo: file)
+                defer { try? handle.close() }
+                handle.truncateFile(atOffset: 0)
+            } catch {}
+        }
+    }
+    private func appendBackendDiagnosticLine(_ line: String) {
+        guard let file = backendDiagnosticsLogURL(),
+              let data = (line + "\n").data(using: .utf8) else { return }
+        diagnosticsQueue.async { [weak self] in
+            guard let self = self else { return }
+            let maxBytes = 64 * 1024
+            if self.backendDiagnosticsBytesWritten + data.count > maxBytes { return }
+            do {
+                try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
+                    withIntermediateDirectories: true,
+                    attributes: [.posixPermissions: 0o700])
+                if !FileManager.default.fileExists(atPath: file.path) {
                     FileManager.default.createFile(atPath: file.path, contents: nil,
                         attributes: [.posixPermissions: 0o600])
-                    try FileManager.default.setAttributes([.posixPermissions: 0o600],
-                        ofItemAtPath: file.path)
-                    sink = try FileHandle(forWritingTo: file)
-                    sink?.truncateFile(atOffset: 0)
-                } catch { sink = nil }
-            }
-            defer { sink?.closeFile() }
+                }
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+                let handle = try FileHandle(forWritingTo: file)
+                defer { try? handle.close() }
+                let size = handle.seekToEndOfFile()
+                if size + UInt64(data.count) <= UInt64(maxBytes) {
+                    handle.write(data)
+                    self.backendDiagnosticsBytesWritten = Int(size) + data.count
+                }
+            } catch {}
+        }
+    }
+    private func recordBackendExitDiagnostic(reason: String, status: Int32) {
+        appendBackendDiagnosticLine("neuromap-server terminated unexpectedly (reason=\(reason), status=\(status))")
+    }
+    private func beginBackendDiagnostics(_ errors: Pipe) {
+        // Bounded, owner-only diagnostics. Read stderr continuously even after
+        // the log reaches its cap, so a chatty service never blocks on a full pipe.
+        resetBackendDiagnosticsLog()
+        DispatchQueue.global(qos: .utility).async { [weak self] in
             var buffer = Data()
-            var written = 0
             func recordLine(_ bytes: Data) {
-                guard written < 64 * 1024, let line = String(data: bytes, encoding: .utf8) else { return }
+                guard let line = String(data: bytes, encoding: .utf8) else { return }
                 let lowered = line.lowercased()
                 let secretHints = ["token", "password", "secret", "authorization",
                                    "bearer", "api-key", "apikey", "launch=",
@@ -326,11 +410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 let clean = secretHints.contains(where: { lowered.contains($0) })
                     ? "[sensitive backend output omitted]"
                     : String(line.prefix(300))
-                if let record = (clean + "\n").data(using: .utf8),
-                   written + record.count <= 64 * 1024 {
-                    sink?.write(record)
-                    written += record.count
-                }
+                self?.appendBackendDiagnosticLine(clean)
             }
             while true {
                 let chunk = errors.fileHandleForReading.readData(ofLength: 4096)
@@ -416,6 +496,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         proc.arguments = ["--mac-server"]
         var environment = ProcessInfo.processInfo.environment
         environment["GLAUKA_SYSTEM_LANGUAGE"] = GlaukaNativeLanguage.system
+        environment["GLAUKA_MAC_NATIVE_HOST"] = "1"
+        environment["GLAUKA_MAC_HOST_PID"] = String(ProcessInfo.processInfo.processIdentifier)
         proc.environment = environment
         let pipe = Pipe()
         let commands = Pipe()
@@ -423,11 +505,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         proc.standardInput = commands
         let backendErrors = Pipe()
         proc.standardError = backendErrors
+        proc.terminationHandler = { [weak self] terminated in
+            let reason = terminated.terminationReason == .uncaughtSignal ? "signal" : "exit"
+            let status = terminated.terminationStatus
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, self.backend === terminated, self.startupComplete, !self.closeAllowed else { return }
+                self.recordBackendExitDiagnostic(reason: reason, status: status)
+            }
+        }
         do { try proc.run() } catch { NSAlert(error: error).runModal(); NSApp.terminate(nil); return }
         // Start after successful launch; a failed Process.run must not leave
         // behind a blocked diagnostics reader on an unopened pipe.
         beginBackendDiagnostics(backendErrors)
         backend = proc
+        backendInputPipe = commands
         backendInput = commands.fileHandleForWriting
         flushPendingDocuments()
         // The Go service must print its localhost address within a bounded time.
@@ -549,6 +640,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         main.addItem(editItem)
         editItem.submenu = edit
 
+        let viewItem = NSMenuItem()
+        let view = NSMenu(title: GlaukaNativeLanguage.text("viewMenu"))
+        addViewItem(view, "zoomIn", #selector(glaukaZoomIn(_:)), "+")
+        addViewItem(view, "zoomOut", #selector(glaukaZoomOut(_:)), "-")
+        addViewItem(view, "actualSize", #selector(glaukaZoomReset(_:)), "0")
+        view.addItem(.separator())
+        addViewItem(view, "fitToWindow", #selector(glaukaFitMap(_:)), "0", modifiers: [.command, .option])
+        main.addItem(viewItem)
+        viewItem.submenu = view
+
         let windowItem = NSMenuItem()
         let windows = NSMenu(title: GlaukaNativeLanguage.text("windowMenu"))
         windows.addItem(NSMenuItem(title: GlaukaNativeLanguage.text("minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
@@ -563,6 +664,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if shift { item.keyEquivalentModifierMask = [.command, .shift] }
         menu.addItem(item)
     }
+    private func addViewItem(_ menu: NSMenu, _ title: String, _ action: Selector, _ key: String, modifiers: NSEvent.ModifierFlags = [.command]) {
+        let item = NSMenuItem(title: GlaukaNativeLanguage.text(title), action: action, keyEquivalent: key)
+        item.target = self
+        item.keyEquivalentModifierMask = modifiers
+        menu.addItem(item)
+    }
     private func nativeTextFocused() -> Bool { window?.firstResponder is NSText }
     @objc private func glaukaUndo(_ sender: Any?) { routeEdit(editCommand(name: "undo", shift: false)) }
     @objc private func glaukaRedo(_ sender: Any?) { routeEdit(editCommand(name: "undo", shift: true)) }
@@ -570,6 +677,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc private func glaukaCopy(_ sender: Any?) { routeEdit(editCommand(name: "copy", shift: false)) }
     @objc private func glaukaPaste(_ sender: Any?) { routeEdit(editCommand(name: "paste", shift: false)) }
     @objc private func glaukaSelectAll(_ sender: Any?) { routeEdit(editCommand(name: "selectAll", shift: false)) }
+    @objc private func glaukaZoomIn(_ sender: Any?) { routeViewZoom("zoomIn") }
+    @objc private func glaukaZoomOut(_ sender: Any?) { routeViewZoom("zoomOut") }
+    @objc private func glaukaZoomReset(_ sender: Any?) { routeViewZoom("zoomReset") }
+    @objc private func glaukaFitMap(_ sender: Any?) { routeViewZoom("fitMap") }
+    private func routeViewZoom(_ name: String) {
+        if nativeTextFocused() || pageShortcutBlocked { return }
+        guard let web = web, trustedPage(web.url) else { return }
+        guard let data = try? JSONSerialization.data(withJSONObject: ["name": name]),
+              let json = String(data: data, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.GlaukaMacEdit&&GlaukaMacEdit.command(" + json + ")", completionHandler: nil)
+    }
     private func editCommand(name: String, shift: Bool) -> (name: String, shift: Bool, selector: Selector) {
         switch name {
         case "copy": return ("copy", false, Selector(("copy:")))
@@ -699,6 +817,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         config.userContentController.add(self, name: "neuromapOpenURL")
         config.userContentController.add(self, name: "neuromapEditState")
         web = WKWebView(frame: .zero, configuration: config)
+        web.allowsMagnification = false
         web.navigationDelegate = self
         web.uiDelegate = self
         web.underPageBackgroundColor = NSColor.windowBackgroundColor
@@ -919,7 +1038,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         completionHandler(alert.runModal() == .alertFirstButtonReturn ? input.stringValue : nil)
     }
     func windowWillClose(_ notification: Notification) { closeAllowed = true; NSApp.terminate(nil) }
-    func applicationWillTerminate(_ notification: Notification) { if backend?.isRunning == true { backend?.terminate() } }
+    func applicationWillTerminate(_ notification: Notification) {
+        try? backendInput?.close()
+        backendInput = nil
+        backendInputPipe = nil
+        if backend?.isRunning == true { backend?.terminate() }
+    }
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.regular)

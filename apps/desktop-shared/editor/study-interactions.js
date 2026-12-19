@@ -844,7 +844,7 @@
               d.hoverId=hoverId;d.hoverSince=Date.now();d.hoverX=e.clientX;d.hoverY=e.clientY;
             }
             d.dropIntent=this.nm612ResolveDrop(d.nodeId,e.clientX,e.clientY,{
-              nodeIds:d.nodeIds,altKey:e.altKey,childIntent:!!hoverId&&Date.now()-d.hoverSince>=600
+              nodeIds:d.nodeIds,altKey:e.altKey,childIntent:!!hoverId&&Date.now()-d.hoverSince>=380
             });
             d.targetId=d.dropIntent?.targetId||null;
             this.nm612DropIndicator(d.dropIntent,e.clientX,e.clientY);
@@ -866,7 +866,7 @@
         const releaseHit=this.findHit(e.clientX,e.clientY);
         const releaseId=releaseHit?.type==='node'?releaseHit.item.id:null;
         const intent=this.nm612ResolveDrop(d.nodeId,e.clientX,e.clientY,{
-          nodeIds:d.nodeIds,altKey:e.altKey,childIntent:!!releaseId&&releaseId===d.hoverId&&Date.now()-d.hoverSince>=600
+          nodeIds:d.nodeIds,altKey:e.altKey,childIntent:!!releaseId&&releaseId===d.hoverId&&Date.now()-d.hoverSince>=380
         });
         const success=this.nmDragCommit(d.nodeId,intent,e.clientX,e.clientY,d.nodeIds);
         if(success)this.showToast('Ramo '+(intent.kind==='detach'?'sganciato':'spostato')+' · Ctrl+Z annulla','RAMI');

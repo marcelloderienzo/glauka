@@ -9,3 +9,5 @@ func acquireAppInstance(dir string, developer bool)(bool,func(),error){
 }
 
 func focusExistingGlaukaWindow(developer bool){}
+
+func macHostProcessAlive(pid int) bool { return false }

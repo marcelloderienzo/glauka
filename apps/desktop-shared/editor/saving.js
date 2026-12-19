@@ -257,7 +257,7 @@ function nm614MountBatchSave(){
   label.setAttribute('data-glauka-ui-pair','');
   label.textContent=globalThis.GlaukaI18n?.pair?.(label.dataset.it,label.dataset.en)||label.dataset.it;
   button.append(label);
-  button.addEventListener('click',()=>window.neuroMapApp?.saveAllInOneFile?.());
+  button.addEventListener('click',()=>{window.neuroMapApp?.hideMenus?.();window.neuroMapApp?.saveAllInOneFile?.();});
   anchor.after(button);
 }
 function nm614ScheduleBatchSave(){

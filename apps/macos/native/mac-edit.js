@@ -65,9 +65,55 @@
     return 'ignored';
   }
 
+  function zoom(app, name, doc) {
+    var el = doc && doc.activeElement;
+    if (isBlocked(doc, el)) return 'ignored';
+    if (isEditingField(el) && el.id !== 'inline-editor-input') return 'ignored';
+    if (el && typeof el.closest === 'function' && el.closest('select')) return 'ignored';
+    var overlay = doc && typeof doc.getElementById === 'function' ? doc.getElementById('nm-view-overlay') : null;
+    if (overlay && !overlay.hidden) {
+      var dual = doc.getElementById('nm-dual-pane');
+      var inDual = !!(dual && !dual.hidden && el && typeof dual.contains === 'function' && dual.contains(el));
+      if (inDual) {
+        if (name === 'zoomIn') { var di = doc.getElementById('nm-dual-zoom-in'); if (di) di.click(); return name; }
+        if (name === 'zoomOut') { var doBtn = doc.getElementById('nm-dual-zoom-out'); if (doBtn) doBtn.click(); return name; }
+        if (name === 'fitMap') { var df = doc.getElementById('nm-dual-fit'); if (df) df.click(); return name; }
+        if (name === 'zoomReset') {
+          var target = doc.getElementById('nm-dual-scroller') || dual;
+          if (target && typeof root.KeyboardEvent === 'function' && typeof target.dispatchEvent === 'function') {
+            target.dispatchEvent(new root.KeyboardEvent('keydown', { key: '0', metaKey: true, bubbles: true, cancelable: true }));
+          }
+          return name;
+        }
+      }
+      var inOverlay = !!(el && typeof overlay.contains === 'function' && overlay.contains(el));
+      var viewMode = app && app.state && app.state.root && app.state.root.viewMode;
+      if (inOverlay || (viewMode && viewMode !== 'mindmap')) {
+        var map = { zoomIn: 'nm-view-zoom-in', zoomOut: 'nm-view-zoom-out', zoomReset: 'nm-view-zoom-reset', fitMap: 'nm-view-zoom-fit' };
+        var btn = doc.getElementById(map[name]);
+        if (btn) btn.click();
+        return name;
+      }
+    }
+    if (!app) return 'ignored';
+    if (app._nmCameraDynamics && typeof app._nmCameraDynamics.cancel === 'function') app._nmCameraDynamics.cancel('zoom');
+    if (name === 'zoomIn' && typeof app.zoomAt === 'function') { app.zoomAt(1.16); return name; }
+    if (name === 'zoomOut' && typeof app.zoomAt === 'function') { app.zoomAt(1 / 1.16); return name; }
+    if (name === 'zoomReset' && typeof app.zoomAt === 'function' && app.renderer && app.renderer.camera && app.renderer.camera.zoom > 0) {
+      app.zoomAt(1 / app.renderer.camera.zoom);
+      return name;
+    }
+    if (name === 'fitMap') {
+      var fit = app.fitWholeMap || app.fitToScreen;
+      if (typeof fit === 'function') { fit.call(app); return name; }
+    }
+    return 'ignored';
+  }
+
   function command(app, request, doc) {
     var el = doc && doc.activeElement;
     var name = String(request && request.name || '');
+    if (name === 'zoomIn' || name === 'zoomOut' || name === 'zoomReset' || name === 'fitMap') return zoom(app, name, doc);
     // Focus can move after the native side last heard about it. Tell the
     // Mac host to use the real text responder instead of dropping the key.
     if (isEditingField(el)) return 'editing';

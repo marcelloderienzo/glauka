@@ -33,8 +33,18 @@ func (s *service) readMacNativeOpens(input io.Reader) {
     s.readMacNativeOpensWithReplies(input, os.Stdout)
 }
 
+func (s *service) markMacStdinClosed() {
+	if s.macStdinDone == nil {
+		return
+	}
+	s.macStdinOnce.Do(func() {
+		close(s.macStdinDone)
+	})
+}
+
 func (s *service) readMacNativeOpensWithReplies(input io.Reader, replies io.Writer) {
-    scanner := bufio.NewScanner(input)
+	defer s.markMacStdinClosed()
+	scanner := bufio.NewScanner(input)
     scanner.Buffer(make([]byte, 0, 1024), 16*1024)
     // Accepted request IDs remain idempotent even after the browser has
     // removed the document from its queue. A lost acknowledgement may be

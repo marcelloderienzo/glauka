@@ -394,11 +394,13 @@
           (root.document.documentElement.lang === "en" ? en : it);
         make("nm-area-box", label("Selezione rettangolare", "Rectangle selection"))
           .addEventListener("click", () => {
+            this.hideMenus && this.hideMenus();
             controller.setMode(controller.snapshot().mode === "box" ? "off" : "box");
             syncButtons();
           });
         make("nm-area-lasso", label("Selezione libera", "Free selection"))
           .addEventListener("click", () => {
+            this.hideMenus && this.hideMenus();
             controller.setMode(controller.snapshot().mode === "lasso" ? "off" : "lasso");
             syncButtons();
           });

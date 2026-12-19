@@ -46,19 +46,23 @@
         const text=this.editingLabel && this.editingLabel.id===(node.logicalId||node.id)?this.editingLabel.text:node.text;
         const lines = this.wrapNodeText(text, charLimit);
         const indent=Math.max(0,Math.min(45,Number(node.labelIndent)||0));
-        const textWidth = Math.max(20,...lines.map((line,i)=>this.measureCtx.measureText(line).width+(i?indent:0)));
+        const lineRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&text===node.text&&globalThis.GlaukaNodeText?.styleRunsForLines?GlaukaNodeText.styleRunsForLines(node,lines,{text,fontWeight,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:GlaukaNodeText.color(node),highlight:node.fontHighlight}):null;
+        const textWidth = Math.max(20,...lines.map((line,i)=>(lineRuns?GlaukaNodeText.measureLineRuns(this.measureCtx,node,lineRuns[i],fontSize):this.measureCtx.measureText(line).width)+(i?indent:0)));
         const art=globalThis.NeuroMapCreativeCore?.objectArt(node.objectArt);
         const objectArtSize=art?.size||0;
         const iconSize = !art && node.illustration?.svg ? Math.max(26,Math.min(37,Math.round(fontSize*1.9))) : 0;
         const iconGap = iconSize ? 9 : 0;
+        const marksSpec = !art ? (globalThis.GlaukaNodeLinks?.reserve?.(node) || { width: 0, gap: 0 }) : { width: 0, gap: 0 };
+        const marksWidth = marksSpec.width || 0;
+        const marksGap = marksSpec.gap || 0;
         const padX = isRoot ? 34 : (depth === 1 ? 22 : 16);
         const lineHeight = Math.ceil(fontSize*1.24);
         const height = objectArtSize
           ? Math.max(isRoot ? 54 : 38,objectArtSize+lines.length*lineHeight+24)
           : Math.max(isRoot ? 54 : (depth === 1 ? 38 : 32),lines.length*lineHeight+15);
         const width = Math.max(isRoot ? 165 : 92,
-          Math.ceil(textWidth+iconSize+iconGap+padX*2),objectArtSize?objectArtSize+18:0);
-        return {width,height,textWidth,fontSize,fontWeight,lines,lineHeight,iconSize,iconGap,objectArtSize};
+          Math.ceil(textWidth+iconSize+iconGap+marksGap+marksWidth+padX*2),objectArtSize?objectArtSize+18:0);
+        return {width,height,textWidth,fontSize,fontWeight,lines,lineHeight,iconSize,iconGap,marksWidth,marksGap,objectArtSize};
       }
 
       computeSubtreeHeight(node, depth = 0) {
@@ -171,13 +175,14 @@
         this.layoutSideBranches(root, leftBranches, 'left', splitMetrics.H_L);
         // Detached floating topics are independent islands with their own subtrees.
         for (const floatNode of root.children.filter(n=>n.isFloating)) {
-          this.computeSubtreeHeight(floatNode,1);
-          const pos=floatNode.floatingPosition||{x:320,y:-220};
-          this.positionSubtreeRecursive(floatNode,Number(pos.x)||0,Number(pos.y)||0,1,1);
+          this.layoutFloatingIsland(floatNode);
         }
         // Radial layout is optional: default horizontal layout remains unchanged.
         if (this.branchStyle === 'radial') this.layoutRadialOrganic(root);
         if (typeof this.applyManualOffsets === 'function') this.applyManualOffsets(root);
+        if (typeof globalThis.NeuroMapGraphics?.separateFloatingIslands === 'function') {
+          globalThis.NeuroMapGraphics.separateFloatingIslands(this, root);
+        }
 
         return splitMetrics;
       }
@@ -340,6 +345,45 @@
             cursorY -= (bMetrics.subtreeHeight + this.primaryGroupGap);
           });
         }
+      }
+
+      layoutFloatingIsland(floatNode) {
+        this.computeSubtreeHeight(floatNode, 1);
+        const pos = floatNode.floatingPosition || { x: 320, y: -220 };
+        const fx = Number(pos.x) || 0, fy = Number(pos.y) || 0;
+        const regular = floatNode.collapsed ? [] : (floatNode.children || []).filter(c => !c.isSummary);
+        const leftBranches = regular.filter(c => c.sidePinned === 'left');
+        const rightBranches = regular.filter(c => c.sidePinned !== 'left');
+        for (const c of rightBranches) this.propagateSubtreeSide(c, 'right');
+        for (const c of leftBranches) this.propagateSubtreeSide(c, 'left');
+        if (!leftBranches.length) {
+          this.positionSubtreeRecursive(floatNode, fx, fy, 1, 1);
+          return;
+        }
+        const fm = this.nodeLayoutMap.get(floatNode.id);
+        if (!fm) return;
+        const y = fy + (fm._nmImageShift || 0);
+        fm.x = fx; fm.y = y;
+        const offset = fm.height / 2 - 2;
+        fm.attachInX = fx - fm.width / 2; fm.attachInY = y + offset;
+        fm.attachOutX = fx + fm.width / 2; fm.attachOutY = y + offset;
+        const placeGroup = (branches, dir) => {
+          if (!branches.length) return;
+          const total = branches.reduce((s, c, i) => s + (this.nodeLayoutMap.get(c.id)?.subtreeHeight || 0) + (i < branches.length - 1 ? this.verticalGap : 0), 0);
+          let cursor = y - total / 2;
+          for (const child of branches) {
+            const cm = this.nodeLayoutMap.get(child.id);
+            if (!cm) continue;
+            const cy = cursor + cm.subtreeHeight / 2;
+            const occP = (dir === 1 ? fm._nmOccupiedRight : fm._nmOccupiedLeft) ?? fm.width / 2;
+            const occC = (dir === 1 ? cm._nmOccupiedLeft : cm._nmOccupiedRight) ?? cm.width / 2;
+            const cx = fx + dir * (occP + this.levelGapX + occC);
+            this.positionSubtreeRecursive(child, cx, cy, dir, 2);
+            cursor += cm.subtreeHeight + this.verticalGap;
+          }
+        };
+        placeGroup(rightBranches, 1);
+        placeGroup(leftBranches, -1);
       }
 
       positionSubtreeRecursive(node, centerX, centerY, dir, depth) {

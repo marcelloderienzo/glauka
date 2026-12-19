@@ -76,3 +76,5 @@ func focusExistingGlaukaWindow(developer bool) {
 	})
 	appEnumWindows.Call(callback, 0)
 }
+
+func macHostProcessAlive(pid int) bool { return false }

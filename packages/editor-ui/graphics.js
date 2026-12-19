@@ -2,5 +2,5 @@
 (function(root){'use strict';
 /* @neuromap-graphics-helpers */
 /* @neuromap-graphics-install */
- root.NeuroMapGraphics={exportPlan,walkVisible,installMeasurements,copyMeasurements,viewport,fit,bounds,subtreeBounds,svgLayers,background,light,ribbonPath,ribbonShape,separateSubtrees,install};
+ root.NeuroMapGraphics={exportPlan,walkVisible,installMeasurements,copyMeasurements,viewport,fit,bounds,subtreeBounds,svgLayers,background,light,ribbonPath,ribbonShape,separateSubtrees,separateFloatingIslands,install};
 })(typeof globalThis==='object'?globalThis:this);

@@ -214,6 +214,9 @@
             ? pLayout.x + dir * (pLayout.width * 0.5 + rootGap)
             : pLayout.x + dir * (pLayout.width * 0.36);
           startY = pLayout.y + fanFactor * Math.min(pLayout.height * (rootGap > 0 ? 0.36 : 0.42), rootGap > 0 ? 18 : 22);
+        } else if (parent.isFloating) {
+          startX = pLayout.x + dir * (pLayout.width * 0.5);
+          startY = pLayout.y + pLayout.height / 2 - 2;
         } else {
           startX = pLayout.attachOutX;
           startY = pLayout.attachOutY;
@@ -747,7 +750,8 @@
         const lines=m.lines||[node.text];const lineH=m.lineHeight||Math.ceil((m.fontSize||16)*1.2);
         const size=node.illustration?.svg ? (m.iconSize||31):0;
         const gap=size?(m.iconGap||9):0;
-        const contentWidth=(m.textWidth||30)+size+gap;
+        const marksReserve=m.marksWidth?(m.marksWidth+(m.marksGap||8)):0;
+        const contentWidth=(m.textWidth||30)+size+gap+marksReserve;
         const left=m.x-contentWidth/2;
         const areaLeft=left+size+gap;
         const align=['left','center','right'].includes(node.labelAlign)?node.labelAlign:'center';
@@ -768,10 +772,17 @@
           }
         }
         if(this.isEditingLabel(node,ctx))return;
+        const lineRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&globalThis.GlaukaNodeText?.styleRunsForLines?GlaukaNodeText.styleRunsForLines(node,lines,{fontWeight:m.fontWeight??node.fontWeight??400,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:customColor||ctx.fillStyle,highlight:node.fontHighlight}):null;
+        const defaultColor=ctx.fillStyle;
         lines.forEach((text,i)=>{
           const rawX=textX+(i?indent*(align==='right'?-1:align==='left'?1:0.5):0),rawY=y0+i*lineH;
           const placed=this.devicePoint(rawX,rawY);
           const x=placed.x,y=placed.y;
+          const hairline=this.deviceLen(Math.max(1,(m.fontSize||16)/16));
+          if(lineRuns&&text){
+            GlaukaNodeText.paintStyledLine(ctx,node,lineRuns[i],x,y,{align,fontSize:m.fontSize||16,lineH,hairline,defaultColor});
+            return;
+          }
           if(/^#[0-9a-f]{6}$/i.test(node.fontHighlight||'')&&text){
             const tw=ctx.measureText(text).width;
             const hx=x-(align==='right'?tw:align==='center'?tw/2:0);
@@ -779,7 +790,6 @@
             ctx.fillRect(hx-2,y-lineH*.45,tw+4,lineH*.94);ctx.restore();
           }
           ctx.fillText(text,x,y);
-          const hairline=this.deviceLen(Math.max(1,(m.fontSize||16)/16));
           if(node.fontStrike&&text){const w=ctx.measureText(text).width,l=x-(align==='right'?w:align==='center'?w/2:0);ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=hairline;ctx.beginPath();ctx.moveTo(l,y);ctx.lineTo(l+w,y);ctx.stroke();ctx.restore()}
           if(node.fontUnderline&&text){const w=ctx.measureText(text).width,left=x-(align==='right'?w:align==='center'?w/2:0);ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=hairline;ctx.beginPath();ctx.moveTo(left,y+(m.fontSize||16)*.43);ctx.lineTo(left+w,y+(m.fontSize||16)*.43);ctx.stroke();ctx.restore()}
         });
@@ -1105,7 +1115,9 @@
         for (const floater of (this.state.root.children||[]).filter(n=>n.isFloating)) {
           if (!floater.collapsed) {
             const children=floater.children.filter(c=>!c.isSummary);
-            children.forEach((child,i)=>this.drawTaperingBranch(floater,child,i,children.length));
+            const rights=children.filter(c=>c.side!=='left'),lefts=children.filter(c=>c.side==='left');
+            rights.forEach((child,i)=>this.drawTaperingBranch(floater,child,i,rights.length));
+            lefts.forEach((child,i)=>this.drawTaperingBranch(floater,child,i,lefts.length));
           }
         }
         this.drawSummariesRecursive(this.state.root);

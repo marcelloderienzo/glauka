@@ -168,13 +168,17 @@ function mount(){
     gBtn.addEventListener('click',e=>{
       e.stopPropagation();
       const willOpen=gMenu.hidden;
+      if(willOpen)window.neuroMapApp?.hideMenus?.();
       gMenu.hidden=!willOpen;
       gBtn.setAttribute('aria-expanded',String(willOpen));
       if(willOpen){const tip=document.getElementById('nm-help-tooltip');if(tip){tip.hidden=true;try{if(tip.matches?.(':popover-open'))tip.hidePopover()}catch(_){}}}
     });
-    document.addEventListener('click',e=>{
-      if(!gMenu.hidden&&!gMenu.contains(e.target)&&e.target!==gBtn&&!gBtn.contains(e.target)){gMenu.hidden=true;gBtn.setAttribute('aria-expanded','false');}
-    });
+    if(!gMenu.dataset.nmOutsideBound){
+      gMenu.dataset.nmOutsideBound='1';
+      document.addEventListener('pointerdown',e=>{
+        if(!gMenu.hidden&&!gMenu.contains(e.target)&&e.target!==gBtn&&!gBtn.contains(e.target)){gMenu.hidden=true;gBtn.setAttribute('aria-expanded','false');}
+      },true);
+    }
     gMenuDrive.addEventListener('click',()=>{
       gMenu.hidden=true;gBtn.setAttribute('aria-expanded','false');
       openerToRestore=gBtn;opener.click();

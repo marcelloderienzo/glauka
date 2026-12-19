@@ -97,8 +97,11 @@
     // Key focus can remain on the main toolbar after a view switch.
     // Capture native page-zoom keys for the active linked view everywhere except editors.
     document.addEventListener('keydown',event=>{
+      const zoomIn=event.key==='+'||event.key==='='||event.code==='NumpadAdd';
+      const zoomOut=event.key==='-'||event.key==='_'||event.code==='NumpadSubtract';
+      const zoomReset=(event.key==='0'||event.code==='Numpad0')&&!event.shiftKey;
       if(overlay.hidden||!(event.ctrlKey||event.metaKey)||event.altKey||
-         !['+','=','-','_','0'].includes(event.key))return;
+         !(zoomIn||zoomOut||zoomReset))return;
       const editingOrModal=event.target.closest?.('input,textarea,select,[contenteditable="true"],.nm6-shade:not(.hidden),.nm-creative-shade,#nm-decision-overlay:not(.hidden)');
       // Keep native WebView page zoom disabled without stealing Ctrl/Cmd
       // shortcuts from other tool panels or zooming the wrong canvas.
@@ -106,7 +109,7 @@
       if(editingOrModal||!overlay.contains(event.target))return;
       event.stopImmediatePropagation();
       const targetDual=!dualPane.hidden&&dualPane.contains(event.target);
-      const scale=event.key==='0'?0:((event.key==='-'||event.key==='_')?1/1.2:1.2);
+      const scale=zoomReset?0:(zoomOut?1/1.2:1.2);
       if(targetDual){
         const cam=getCamera(app,sideMode.get(app.state),true);
         zoomDual(app,scale===0?1/cam.zoom:scale);

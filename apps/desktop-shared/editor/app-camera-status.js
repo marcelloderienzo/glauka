@@ -1,7 +1,18 @@
       requestRender() {
         if (this.renderQueued) return;
         this.renderQueued = true;
-        requestAnimationFrame(() => { this.renderQueued = false; this.renderer.render(); });
+        requestAnimationFrame(() => {
+          this.renderQueued = false;
+          this.renderer.render();
+          if (this.editorNodeId && this._inlineEditState) {
+            const c = this.renderer.camera;
+            const camKey = `${c.x}|${c.y}|${c.zoom}`;
+            if (this._inlineEditState.camKey !== camKey) {
+              this._inlineEditState.camKey = camKey;
+              this.positionEditor(true);
+            }
+          }
+        });
       }
       recalculateAndRender(changed = false, { layout = true } = {}) {
         // Only explicit paint-only edits may reuse geometry; all other callers recompute.

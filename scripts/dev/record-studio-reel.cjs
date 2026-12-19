@@ -1,10 +1,6 @@
-/* Record Glauka Studio Reel (Option 2 · 30fps Studio 3D Stage Showcase).
- * Consistent bright White / Prisma light theme throughout across 5 real features:
- *   1. Bussola (`Segue` direct without dimming) & Spotlight fast search
- *   2. AI · Spiega & etimologia on zoomed node + save to node notes
- *   3. AI · Espandi / Completa ramo with editable AI Preview (1 Undo)
- *   4. Studio attivo · Flashcard & Spaced Repetition grading
- *   5. Libreria creativa SVG & Linked Views (Mind map, Org chart, Concept tree, Kanban)
+/* Record the Glauka site film from the real desktop editor.
+ * One map, four chapters: explore, review a suggestion, study and change view,
+ * then listen and export to a single file. AI answers are fixed local samples.
  *
  * Usage: start `python scripts/dev/serve.py macos --port 5174` then run:
  *   node scripts/dev/record-studio-reel.cjs
@@ -29,54 +25,44 @@ const APP_H = 854;
 
 const CHAPTERS = [
   {
-    id: "compass",
+    id: "map",
     start: 0,
-    seconds: 10,
-    tag: "01 / 05 · BUSSOLA & SPOTLIGHT",
-    it: "Bussola e ricerca rapida",
-    en: "Compass & Spotlight search",
-    subIt: "Scorri i rami con Segue senza oscurare la mappa e salta su qualsiasi concetto",
-    subEn: "Step across branches with Next keeping every branch bright, and jump anywhere with Spotlight"
+    seconds: 15,
+    tag: "01 / 04 · LA MAPPA",
+    it: "Una mappa, tutta la materia",
+    en: "One map, the whole subject",
+    subIt: "Metti in ordine quello che stai studiando, poi salta dove ti serve",
+    subEn: "Lay out what you are studying, then jump straight to the concept you need"
   },
   {
-    id: "explain",
-    start: 10,
-    seconds: 10,
-    tag: "02 / 05 · AI · SPIEGA & ETIMOLOGIA",
-    it: "Spiega ed etimologia AI sul nodo",
-    en: "AI Explain & etymology",
-    subIt: "Zooma sul concetto, chiedi etimologia ed esempio pratico e salva nelle note",
-    subEn: "Zoom onto a node, ask for etymology and a practical example, and save to notes"
+    id: "decide",
+    start: 15,
+    seconds: 15,
+    tag: "02 / 04 · TU DECIDI",
+    it: "La proposta si legge prima",
+    en: "Read the suggestion first",
+    subIt: "La spiegazione e i rami nuovi restano una proposta, finché non li tieni",
+    subEn: "The explanation and the new branches stay a suggestion until you keep them"
   },
   {
-    id: "expand",
-    start: 20,
-    seconds: 10,
-    tag: "03 / 05 · AI · COMPLETA IL RAMO",
-    it: "Espandi il ramo con anteprima",
-    en: "Expand branch with preview",
-    subIt: "L’AI propone i nuovi sotto-rami in anteprima modificabile · 1 solo Undo",
-    subEn: "AI suggests child branches in an editable preview before applying with 1 Undo"
-  },
-  {
-    id: "flashcards",
+    id: "study",
     start: 30,
-    seconds: 9,
-    tag: "04 / 05 · STUDIO ATTIVO",
-    it: "Flashcard e ripasso spaziato",
-    en: "Flashcards & active recall",
-    subIt: "Genera sessioni di studio dai rami della mappa e valuta ciò che consolidi",
-    subEn: "Turn map branches into active-recall flashcards and rate spaced repetition offline"
+    seconds: 15,
+    tag: "03 / 04 · STUDIA E RIVEDI",
+    it: "Ripassa, poi cambia vista",
+    en: "Review, then change the view",
+    subIt: "Prova a rispondere. Poi guarda la stessa mappa come schema, albero o bacheca",
+    subEn: "Try to answer. Then see the same map as a chart, a tree or a board"
   },
   {
-    id: "views",
-    start: 39,
-    seconds: 11,
-    tag: "05 / 05 · GRAFICA & 7 VISTE",
-    it: "Libreria SVG e sette viste collegate",
-    en: "SVG Library & seven linked views",
-    subIt: "Illustra con la libreria vettoriale e passa da Mappa a Organigramma, Albero e Kanban",
-    subEn: "Enrich branches with the SVG library and switch from Mind map to Org chart, Tree and Kanban"
+    id: "carry",
+    start: 45,
+    seconds: 15,
+    tag: "04 / 04 · ASCOLTA ED ESPORTA",
+    it: "Ascoltala o portala fuori",
+    en: "Listen, or take it with you",
+    subIt: "Il testo è pronto da ascoltare. Poi tutte le schede escono in un unico file",
+    subEn: "The text is ready to hear. Then every sheet leaves in a single file"
   }
 ];
 
@@ -265,6 +251,27 @@ function studioHostHtml() {
     border-color: #7c3aed;
     background: rgba(124, 58, 237, 0.16);
   }
+  .studio-card {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f7f8fd;
+    color: #1e1b4b;
+    font-size: 92px;
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    pointer-events: none;
+  }
+  #studio-end {
+    color: #4338ca;
+    font-size: 54px;
+    letter-spacing: -0.03em;
+    opacity: 0;
+    visibility: hidden;
+  }
 </style>
 </head>
 <body>
@@ -292,6 +299,8 @@ function studioHostHtml() {
       </div>
     </div>
   </div>
+  <div class="studio-card" id="studio-open">Glauka</div>
+  <div class="studio-card" id="studio-end">glauka.it</div>
 </body>
 </html>`;
 }
@@ -493,22 +502,45 @@ async function main() {
       await page.waitForTimeout(180);
     }
 
+    async function fadeOverlay(id, from, to, count) {
+      const n = DRY_RUN ? 2 : count;
+      for (let i = 1; i <= n; i++) {
+        const opacity = from + (to - from) * easeInOutCubic(i / n);
+        await page.evaluate(([oid, value]) => {
+          const el = document.getElementById(oid);
+          el.style.opacity = String(value);
+          el.style.visibility = value > 0.02 ? "visible" : "hidden";
+        }, [id, opacity]);
+        await snapFrame();
+      }
+    }
+
+    async function hideFloating() {
+      await page.evaluate(() => {
+        const doc = document.getElementById("glauka").contentDocument;
+        const win = document.getElementById("glauka").contentWindow;
+        win.neuroMapApp.hideMenus?.();
+        doc.getElementById("ai-explain-panel")?.classList.add("hidden");
+        doc.getElementById("nm-ai-studio")?.classList.add("hidden");
+        doc.getElementById("flash-modal")?.classList.add("hidden");
+        doc.getElementById("find-overlay")?.classList.add("hidden");
+        doc.getElementById("v6-hide-layout")?.click();
+        const shade = doc.querySelector(".nm-export-shade");
+        if (shade) shade.hidden = true;
+        doc.getElementById("nm-creative-library-hub")?.remove();
+      });
+    }
+
     // =========================================================================
-    // SCENE 1 (0..10s, ~300f): BUSSOLA SEGUE + SPOTLIGHT SEARCH
+    // SCENE 1: the whole map, then compass, then jump to a concept
     // =========================================================================
     await setHeader(CHAPTERS[0]);
     await loadProjectInApp("docs/examples/website/nervous-it.glauka.json", "sistema-nervoso.glauka.json");
     await setCursor(720, 460);
+    await holdFrames(70);
+    await fadeOverlay("studio-open", 1, 0, 28);
+    await holdFrames(36);
 
-    // 3D hero reveal push-in (18f) + hold (22f)
-    for (let i = 0; i <= 18; i++) {
-      const e = easeOutCubic(i / 18);
-      await setStageTransform({ scale: 0.93 + 0.07 * e, rx: 3.4 * (1 - e), ry: -2.6 * (1 - e), opacity: 0.35 + 0.65 * e });
-      await snapFrame();
-    }
-    await holdFrames(18);
-
-    // Open Bussola and highlight branch 1 -> Segue directly (zero Isola ramo!)
     await clickSmooth("#nm614-open-navigation", { moveFrames: 12 });
     await page.frameLocator("#glauka").locator("#nm614-navigation-flyout").waitFor({ state: "visible" });
     await page.evaluate(() => {
@@ -516,48 +548,49 @@ async function main() {
       win.neuroMapApp.selectNode("nervous-01");
       win.neuroMapApp.requestRender();
     });
-    await holdFrames(18);
-
-    // Segue -> Neuroni e sinapsi (capture crisp studio poster frame!)
+    await holdFrames(16);
     await clickSmooth("#nm67-next-main", { moveFrames: 10 });
-    await glideTo(curX + 60, curY - 40, 8);
-    await holdFrames(6);
+    await holdFrames(8);
     if (!DRY_RUN) await page.screenshot({ path: posterPng, animations: "disabled" });
-    await holdFrames(28);
-
-    // Segue -> Sistema autonomo
+    await holdFrames(18);
     await clickSmooth("#nm67-next-main", { moveFrames: 8 });
-    await holdFrames(24);
-
-    // Close Bussola and open Spotlight to jump directly to "Assone e mielina"
+    await holdFrames(16);
     await clickSmooth("#nm614-open-navigation", { moveFrames: 8 });
     await clickSmooth("#btn-spotlight", { moveFrames: 10 });
     const searchInput = page.frameLocator("#glauka").locator("#find-query");
     await searchInput.waitFor({ state: "visible" });
-    const term = "mielina";
+    const term = "sinapsi";
     for (let i = 1; i <= term.length; i++) {
       await searchInput.fill(term.slice(0, i));
-      await holdFrames(3);
+      await holdFrames(2);
     }
-    await holdFrames(10);
+    await holdFrames(20);
     await searchInput.press("Enter");
-    // Capture smooth Spotlight teleport animation (18f) + radar pulse hold (30f)
-    await holdFrames(45);
+    await holdFrames(40);
+    await page.evaluate(() => {
+      document.getElementById("glauka").contentDocument.getElementById("find-overlay")?.classList.add("hidden");
+    });
 
     // =========================================================================
-    // SCENE 2 (10..20s, ~300f): AI · SPIEGA & ETIMOLOGIA ON ZOOMED NODE
+    // SCENE 2: explanation, then a branch suggestion the viewer can refuse
     // =========================================================================
     await sceneTransition(async () => {
-      await loadProjectInApp("docs/examples/website/anatomia.glauka.json", "anatomia.glauka.json");
+      await hideFloating();
+      await page.evaluate(() => {
+        const win = document.getElementById("glauka").contentWindow;
+        const app = win.neuroMapApp;
+        const target = app.state.getAllNodesIncludingCollapsed().find((n) => /sinapsi/i.test(n.text));
+        if (target) app.selectNode(target.id);
+        app.fitToScreen();
+      });
     }, CHAPTERS[1]);
-    await holdFrames(18);
+    await holdFrames(10);
 
-    // 30fps smooth zoom to "Nodo atrioventricolare"
     const camTarget = await page.evaluate(() => {
       const win = document.getElementById("glauka").contentWindow;
       const app = win.neuroMapApp;
       const all = app.state.getAllNodesIncludingCollapsed();
-      const target = all.find((n) => /atrioventricolare/i.test(n.text)) || all[2];
+      const target = all.find((n) => /sinapsi/i.test(n.text)) || all[2];
       app.selectNode(target.id);
       const lay = app.layout.getLayout(target.id);
       const startZoom = app.renderer.camera.zoom;
@@ -618,10 +651,10 @@ async function main() {
       win.nmProduct.guard = () => true;
       win.neuroMapApp.hideMenus();
       win.neuroMapApp.aiClient.chat = async () =>
-        "## Etimologia\n\nDal latino *atrium* (atrio) e *ventriculus* (ventricolo): sede di raccordo tra camere superiori e inferiori.\n\n" +
-        "## Definizione tecnica\n\nIl nodo atrioventricolare rallenta l’impulso elettrico dagli atri ai ventricoli.\n\n" +
-        "## Spiegazione semplice\n\nConsente agli atri di completare lo svuotamento prima della sistole ventricolare.\n\n" +
-        "## Esempio pratico\n\nNell’ECG questo ritardo fisiologico corrisponde al tratto dell’intervallo PR.";
+        "## Etimologia\n\nDal greco *synapsis*: punto di contatto.\n\n" +
+        "## Definizione tecnica\n\nLa sinapsi è il punto in cui un neurone passa il segnale al successivo.\n\n" +
+        "## Spiegazione semplice\n\nIl messaggio salta da una cellula all’altra, senza che i due neuroni si tocchino sempre.\n\n" +
+        "## Esempio pratico\n\nNel muscolo, la sinapsi dice alla fibra quando contrarsi.";
       win.neuroMapApp.aiExplainNode();
     });
     await page.frameLocator("#glauka").locator("#ai-explain-panel").waitFor({ state: "visible" });
@@ -629,7 +662,7 @@ async function main() {
       const doc = document.getElementById("glauka").contentDocument;
       return /Etimologia/i.test(doc.getElementById("ai-explain-text")?.innerText || "");
     }, { timeout: 5000 });
-    await holdFrames(88);
+    await holdFrames(36);
 
     // Click "Salva nelle note del nodo" -> opens AI Studio review -> close cleanly
     await clickSmooth("#ai-explain-save", { moveFrames: 12 });
@@ -645,25 +678,13 @@ async function main() {
       doc.getElementById("nm-ai-studio")?.classList.add("hidden");
     });
 
-    // =========================================================================
-    // SCENE 3 (20..30s, ~300f): AI · COMPLETA / ESPANDI RAMO CON ANTEPRIMA
-    // =========================================================================
-    await sceneTransition(async () => {
-      await loadProjectInApp("docs/examples/website/nervous-it.glauka.json", "sistema-nervoso.glauka.json");
-      await page.evaluate(() => {
-        const win = document.getElementById("glauka").contentWindow;
-        const app = win.neuroMapApp;
-        const target = app.state.getAllNodesIncludingCollapsed().find((n) => /Impulso elettrico/i.test(n.text)) || app.state.root.children[1];
-        app.selectNode(target.id);
-        const lay = app.layout.getLayout(target.id);
-        const z = 1.25;
-        app.renderer.camera.zoom = z;
-        app.renderer.camera.x = 1440 * 0.42 - lay.x * z;
-        app.renderer.camera.y = 854 * 0.48 - lay.y * z;
-        app.requestRender();
-      });
-    }, CHAPTERS[2]);
-    await holdFrames(18);
+    await page.evaluate(() => {
+      const win = document.getElementById("glauka").contentWindow;
+      const app = win.neuroMapApp;
+      const target = app.state.getAllNodesIncludingCollapsed().find((n) => /sinapsi/i.test(n.text));
+      if (target) app.selectNode(target.id);
+    });
+    await holdFrames(8);
 
     const expandPt = await page.evaluate(() => {
       const win = document.getElementById("glauka").contentWindow;
@@ -696,11 +717,25 @@ async function main() {
       win.nmProduct.guard = () => true;
       win.neuroMapApp.hideMenus();
       win.neuroMapApp.aiClient.chat = async () =>
-        "- Soglia (-55 mV)\n- Depolarizzazione\n  - Ingresso rapido di Na+\n- Ripolarizzazione\n  - Uscita di K+\n- Periodo refrattario";
+        "- Trasmettitore\n- Recettore\n- Fessura sinaptica";
       win.neuroMapApp.aiExpandBranch();
     });
     await page.frameLocator("#glauka").locator("#nm-ai-proposal").waitFor({ state: "visible", timeout: 8000 });
-    await holdFrames(75);
+    await page.evaluate(() => {
+      const doc = document.getElementById("glauka").contentDocument;
+      const box = doc.getElementById("nm-ai-proposal");
+      box?.scrollIntoView({ block: "center" });
+      const scroller = doc.querySelector("#nm-ai-studio .nm-ai-body");
+      if (scroller && box) scroller.scrollTop = Math.max(0, box.offsetTop - 12);
+    });
+    await holdFrames(42);
+    await page.evaluate(() => {
+      const doc = document.getElementById("glauka").contentDocument;
+      const boxes = [...doc.querySelectorAll("#nm-ai-proposal input[type='checkbox']")];
+      const last = boxes[boxes.length - 1];
+      if (boxes.length > 1 && last?.checked) last.click();
+    });
+    await holdFrames(16);
 
     // Click "Applica alla mappa" in AI Studio review -> adds branches with 1 Undo!
     await clickSmooth("#nm-ai-apply", { moveFrames: 12 });
@@ -712,10 +747,10 @@ async function main() {
       app.renderer.camera.zoom = Math.max(0.92, app.renderer.camera.zoom * 0.84);
       app.requestRender();
     });
-    await holdFrames(68);
+    await holdFrames(40);
 
     // =========================================================================
-    // SCENE 4 (30..39s, ~270f): STUDIO ATTIVO · FLASHCARD E RIPASSO SPAZIATO
+    // SCENE 3: one flashcard, then three real views of the same map
     // =========================================================================
     await sceneTransition(async () => {
       await page.evaluate(() => {
@@ -762,78 +797,85 @@ async function main() {
           }
         ];
       });
-    }, CHAPTERS[3]);
-    await holdFrames(10);
-
-    await clickSmooth("#btn-menu-tools", { moveFrames: 10 });
-    await page.frameLocator("#glauka").locator("#nm-tools-study > summary").waitFor({ state: "visible", timeout: 5000 });
-    await clickSmooth("#nm-tools-study > summary", { moveFrames: 8 });
-    await page.frameLocator("#glauka").locator("#btn-flashcards").waitFor({ state: "visible", timeout: 5000 });
-    await page.frameLocator("#glauka").locator("#btn-flashcards").scrollIntoViewIfNeeded();
-    await clickSmooth("#btn-flashcards", { moveFrames: 10 });
-    await page.frameLocator("#glauka").locator("#flash-modal").waitFor({ state: "visible" });
-    await holdFrames(42);
-
-    await clickSmooth("#flash-reveal", { moveFrames: 12 });
-    await holdFrames(54);
-
-    await clickSmooth("#flash-rate-3", { moveFrames: 12 });
-    await holdFrames(36);
-
-    await clickSmooth("#flash-reveal", { moveFrames: 10 });
-    await holdFrames(28);
-
-    await clickSmooth("#flash-close", { moveFrames: 10 });
+    }, CHAPTERS[2]);
     await holdFrames(8);
 
-    // =========================================================================
-    // SCENE 5 (39..50s, ~330f): LIBRERIA SVG CREATIVA & SETTE VISTE COLLEGATE
-    // =========================================================================
-    await sceneTransition(async () => {
-      await loadProjectInApp("docs/examples/website/nervous-it.glauka.json", "sistema-nervoso.glauka.json");
-    }, CHAPTERS[4]);
+    await clickSmooth("#btn-menu-tools", { moveFrames: 8 });
+    await page.frameLocator("#glauka").locator("#dropdown-tools").waitFor({ state: "visible", timeout: 5000 });
+    const studySummary = page.frameLocator("#glauka").locator("#nm-tools-study > summary");
+    if (await studySummary.count()) await studySummary.click().catch(() => {});
+    await page.frameLocator("#glauka").locator("#btn-flashcards").scrollIntoViewIfNeeded();
+    await clickSmooth("#btn-flashcards", { moveFrames: 8 });
+    await page.frameLocator("#glauka").locator("#flash-modal").waitFor({ state: "visible" });
+    await holdFrames(24);
+    await clickSmooth("#flash-reveal", { moveFrames: 10 });
+    await holdFrames(28);
+    await clickSmooth("#flash-rate-3", { moveFrames: 10 });
+    await holdFrames(18);
+    await clickSmooth("#flash-close", { moveFrames: 8 });
+    await holdFrames(8);
 
-    // Open offline Creative Library (SVG / Symbols / Shapes)
-    await page.evaluate(() => {
-      const win = document.getElementById("glauka").contentWindow;
-      win.NeuroMapCreative?.libraryHub?.(win.neuroMapApp, "symbols");
-    });
-    await page.frameLocator("#glauka").locator("#nm-creative-library-hub").waitFor({ state: "visible", timeout: 5000 }).catch(() => {});
-    await holdFrames(48);
-
-    // Switch tab inside Creative Library to "Illustrazioni" SVG tab
-    const iconTab = await elementCenter("#nm-creative-library-tabs [role='tab']:nth-child(4)");
-    if (iconTab) {
-      await clickSmooth("#nm-creative-library-tabs [role='tab']:nth-child(4)", { moveFrames: 10 });
-      await holdFrames(42);
-    }
-    await page.evaluate(() => {
-      const doc = document.getElementById("glauka").contentDocument;
-      doc.querySelector("#nm-creative-library-hub button[aria-label='Chiudi'], #nm-creative-library-hub .nm-close")?.click();
-      doc.getElementById("nm-creative-library-hub")?.remove();
-    });
-    await holdFrames(12);
-
-    // Smoothly cycle real Linked Views
-    for (const [mode, hold] of [
-      ["mindmap", 36],
-      ["orgchart", 48],
-      ["concept-tree", 48],
-      ["kanban", 58]
-    ]) {
+    for (const [mode, label] of [["orgchart", "Organigramma"], ["concept-tree", "Albero"], ["kanban", "Kanban"]]) {
       await page.evaluate((m) => {
         const win = document.getElementById("glauka").contentWindow;
         win.NeuroMapLinkedViews.setMode(win.neuroMapApp, m);
       }, mode);
-      await page.waitForTimeout(140);
-      // Slight gentle 3D settle on view change
-      for (let i = 1; i <= 8; i++) {
-        const e = easeOutCubic(i / 8);
-        await setStageTransform({ scale: 0.97 + 0.03 * e, rx: 1.5 * (1 - e), ry: 0, opacity: 0.65 + 0.35 * e });
+      await page.waitForFunction((word) => {
+        const doc = document.getElementById("glauka").contentDocument;
+        return (doc?.body?.innerText || "").includes(word);
+      }, label, { timeout: 5000 });
+      for (let i = 1; i <= 6; i++) {
+        const e = easeOutCubic(i / 6);
+        await setStageTransform({ scale: 0.985 + 0.015 * e, opacity: 0.82 + 0.18 * e });
         await snapFrame();
       }
-      await holdFrames(hold);
+      await holdFrames(34);
     }
+
+    // =========================================================================
+    // SCENE 4: listen panel, then export every sheet as one file
+    // =========================================================================
+    await sceneTransition(async () => {
+      await page.evaluate(() => {
+        const win = document.getElementById("glauka").contentWindow;
+        win.NeuroMapLinkedViews.setMode(win.neuroMapApp, "mindmap");
+        win.document.getElementById("v6-hide-layout")?.click();
+        win.neuroMapApp.fitToScreen();
+      });
+    }, CHAPTERS[3]);
+    await holdFrames(8);
+    await page.evaluate(() => {
+      const win = document.getElementById("glauka").contentWindow;
+      win.neuroMapApp.openAIStudio();
+      win.neuroMapApp.aiStudio.chooseTask("listen");
+    });
+    await page.frameLocator("#glauka").locator("#nm-ai-listen").waitFor({ state: "visible", timeout: 8000 });
+    await page.frameLocator("#glauka").locator("#nm-ai-listen-script").scrollIntoViewIfNeeded();
+    await holdFrames(48);
+    await hideFloating();
+    await holdFrames(8);
+
+    await clickSmooth("#btn-menu-file", { moveFrames: 10 });
+    await page.frameLocator("#glauka").locator("#nm-export-launch").waitFor({ state: "visible", timeout: 5000 });
+    await clickSmooth("#nm-export-launch", { moveFrames: 8 });
+    await page.frameLocator("#glauka").locator("#nm-export-title").waitFor({ state: "visible", timeout: 5000 });
+    await page.evaluate(() => {
+      const doc = document.getElementById("glauka").contentDocument;
+      const all = [...doc.querySelectorAll(".nm-export-segments button")].find((b) => b.textContent.trim() === "Tutte");
+      all?.click();
+    });
+    await page.frameLocator("#glauka").locator("[data-pack='one']").scrollIntoViewIfNeeded();
+    await holdFrames(12);
+    await clickSmooth("[data-pack='one']", { moveFrames: 8 });
+    await holdFrames(42);
+    await hideFloating();
+    await page.evaluate(() => {
+      const win = document.getElementById("glauka").contentWindow;
+      win.neuroMapApp.fitToScreen();
+    });
+    await holdFrames(16);
+    await fadeOverlay("studio-end", 0, 1, 18);
+    await holdFrames(20);
 
     // Recompute exact chapter durations from actual recorded frame counts
     for (let i = 0; i < CHAPTERS.length; i++) {
@@ -842,7 +884,7 @@ async function main() {
     }
 
     if (DRY_RUN) {
-      console.log("DRY_RUN PASSED ALL 5 SCENES! Frames simulated:", frames, CHAPTERS.map(c => `${c.id}@${c.start}s`));
+      console.log("DRY_RUN PASSED", frames, CHAPTERS.map(c => `${c.id}@${c.start}s`).join(" "));
       return;
     }
     encoder.stdin.end();
@@ -856,7 +898,7 @@ async function main() {
     const proof = {
       source: "Real Glauka desktop editor hosted inside Studio 3D stage on loopback",
       theme: "Consistent bright White / Prisma light UI throughout",
-      ai: "Declared deterministic offline sample fixtures (Spiega & Espandi ramo), NOT a live provider call",
+      ai: "Fixed local samples for the explanation and the three suggested branches. No live provider call. The listen panel is the real one, without playing audio.",
       fps: FPS,
       width: STAGE_W,
       height: STAGE_H,

@@ -196,8 +196,10 @@ body.nm7-clear-topbar .nm7-advanced-navigation :is(.nm69-nav-level,.nm612-nav-or
    const body=document.createElement('div');body.className='gl-chrome-more-menu';
    more.append(summary,body);
    more.addEventListener('keydown',e=>{if(e.key==='Escape'){more.open=false;summary.focus()}});
-   if(typeof document.addEventListener==='function')
-    document.addEventListener('click',e=>{if(more.open&&!more.contains(e.target))more.open=false});
+   if(typeof document.addEventListener==='function'&&!more.dataset.nmOutsideBound){
+    more.dataset.nmOutsideBound='1';
+    document.addEventListener('pointerdown',e=>{if(more.open&&!more.contains(e.target))more.open=false},true);
+   }
    utilities.append(more);
   }else if(more.parentElement!==utilities)utilities.append(more);
   const plan=find('nm6-plan-button');

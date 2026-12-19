@@ -19,7 +19,25 @@
       }
       hideMenus() {
         document.querySelectorAll('.dropdown-panel').forEach(x=>x.classList.add('hidden'));
-        document.getElementById('context-menu').classList.add('hidden');
+        document.getElementById('context-menu')?.classList.add('hidden');
+        const chromeMore=document.getElementById('gl-chrome-more');
+        if(chromeMore)chromeMore.open=false;
+        const googleMenu=document.getElementById('gl-google-account-menu');
+        if(googleMenu){
+          googleMenu.hidden=true;
+          document.getElementById('gl-google-account-quick')?.setAttribute('aria-expanded','false');
+        }
+        const presetMenu=document.getElementById('v6-preset-menu');
+        if(presetMenu){
+          presetMenu.classList.add('hidden');
+          document.getElementById('v6-preset-trigger')?.setAttribute('aria-expanded','false');
+        }
+        const navDisclosure=document.getElementById('nm616-nav-disclosure');
+        if(navDisclosure&&!navDisclosure.closest?.('#nm614-navigation-flyout'))navDisclosure.open=false;
+        const highlightPicker=document.getElementById('nm-text-highlight-picker');
+        if(highlightPicker)highlightPicker.open=false;
+        const branchPicker=document.getElementById('nm54-branch-picker');
+        if(branchPicker)branchPicker.open=false;
       }
       openFind() {
         this.closeEditor(true);

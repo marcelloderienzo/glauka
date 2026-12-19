@@ -5,8 +5,11 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -183,5 +186,227 @@ func TestWindowStreamClearsReadDeadlineAndEndsOnConfirmedClose(t *testing.T) {
 		}
 	case <-time.After(3 * time.Second):
 		t.Fatal("live stream did not finish")
+	}
+}
+
+func TestMacHostExitsOnStdinEOFAndIgnoresWindowHeartbeatTimeout(t *testing.T) {
+	pr, pw, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pr.Close()
+	defer pw.Close()
+
+	t.Setenv("GLAUKA_MAC_NATIVE_HOST", "")
+	if macNativeHostPipe(pr) {
+		t.Fatal("macNativeHostPipe must stay false when GLAUKA_MAC_NATIVE_HOST is unset")
+	}
+	t.Setenv("GLAUKA_MAC_NATIVE_HOST", "1")
+	if !macNativeHostPipe(pr) {
+		t.Fatal("expected named pipe stdin with GLAUKA_MAC_NATIVE_HOST=1 to be recognized")
+	}
+
+	prevAlive := macHostAliveCheck
+	prevPID := macHostPIDProvider
+	macHostPIDProvider = func() int { return 42424 }
+	macHostAliveCheck = func(int) bool { return false }
+	defer func() {
+		macHostAliveCheck = prevAlive
+		macHostPIDProvider = prevPID
+	}()
+
+	s := &service{macStdinDone: make(chan struct{})}
+	s.windows.update("a", "open", false, time.Now().Add(-2*time.Minute), 1)
+	s.windows.update("a", "closed", false, time.Now().Add(-time.Minute), 2)
+	if !s.windows.stopped(time.Now(), time.Now().Add(-time.Minute)) {
+		t.Fatal("expected test setup window state to appear expired under heartbeat rules")
+	}
+
+	go s.readMacNativeOpens(pr)
+	done := make(chan error, 1)
+	go func() { done <- s.waitForMacHostExit(s.macStdinDone, nil) }()
+
+	select {
+	case err := <-done:
+		t.Fatalf("mac host exited before stdin pipe closed: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	_ = pw.Close()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("unexpected error after stdin EOF: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("mac host did not exit after stdin EOF")
+	}
+}
+
+func TestMacHostExitsOnSignal(t *testing.T) {
+	s := &service{macStdinDone: make(chan struct{})}
+	sigCh := make(chan os.Signal, 1)
+	done := make(chan error, 1)
+	go func() { done <- s.waitForMacHostExit(s.macStdinDone, sigCh) }()
+
+	sigCh <- syscall.SIGTERM
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("unexpected error after signal: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("mac host did not exit after signal")
+	}
+}
+
+func TestMacHostStaysAliveOnStdinEOFWhileParentAliveAndExitsWhenParentDies(t *testing.T) {
+	prevInterval := macHostPollInterval
+	prevAlive := macHostAliveCheck
+	prevPID := macHostPIDProvider
+	macHostPollInterval = 15 * time.Millisecond
+	macHostPIDProvider = func() int { return 42424 }
+	var alive atomic.Bool
+	alive.Store(true)
+	macHostAliveCheck = func(pid int) bool {
+		return pid == 42424 && alive.Load()
+	}
+	defer func() {
+		macHostPollInterval = prevInterval
+		macHostAliveCheck = prevAlive
+		macHostPIDProvider = prevPID
+	}()
+
+	s := &service{macStdinDone: make(chan struct{})}
+	close(s.macStdinDone)
+	done := make(chan error, 1)
+	go func() { done <- s.waitForMacHostExit(s.macStdinDone, make(chan os.Signal, 1)) }()
+
+	select {
+	case err := <-done:
+		t.Fatalf("mac host exited on stdin EOF while parent still alive: %v", err)
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	alive.Store(false)
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("unexpected error after parent died: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("mac host did not exit after parent died")
+	}
+}
+
+func TestMacHostExitsOnSignalAfterStdinEOFWhileParentAlive(t *testing.T) {
+	prevInterval := macHostPollInterval
+	prevAlive := macHostAliveCheck
+	prevPID := macHostPIDProvider
+	macHostPollInterval = 15 * time.Millisecond
+	macHostPIDProvider = func() int { return 42424 }
+	macHostAliveCheck = func(int) bool { return true }
+	defer func() {
+		macHostPollInterval = prevInterval
+		macHostAliveCheck = prevAlive
+		macHostPIDProvider = prevPID
+	}()
+
+	s := &service{macStdinDone: make(chan struct{})}
+	sigCh := make(chan os.Signal, 1)
+	close(s.macStdinDone)
+	done := make(chan error, 1)
+	go func() { done <- s.waitForMacHostExit(s.macStdinDone, sigCh) }()
+
+	time.Sleep(50 * time.Millisecond)
+	sigCh <- syscall.SIGTERM
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatalf("unexpected error after signal: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("mac host did not exit after signal while parent alive")
+	}
+}
+
+func TestWindowLiveStreamEmitsPeriodicKeepAlive(t *testing.T) {
+	prev := windowLiveKeepAliveInterval
+	windowLiveKeepAliveInterval = 20 * time.Millisecond
+	defer func() { windowLiveKeepAliveInterval = prev }()
+
+	s := &service{secret: "keepalive-test", configDir: t.TempDir(), shutdownCh: make(chan struct{})}
+	server := httptest.NewServer(s.routes())
+	defer func() {
+		s.beginShutdown()
+		server.Close()
+	}()
+
+	req, _ := http.NewRequest(http.MethodPost, server.URL+"/__desktop/window/live", strings.NewReader(`{"windowId":"ka","sequence":1}`))
+	req.Header.Set("X-NeuroMap-Session", s.secret)
+	response, err := server.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != 200 {
+		t.Fatalf("unexpected status %d", response.StatusCode)
+	}
+
+	lineCh := make(chan string, 8)
+	go func() {
+		reader := bufio.NewReader(response.Body)
+		for {
+			line, readErr := reader.ReadString('\n')
+			if readErr != nil {
+				close(lineCh)
+				return
+			}
+			trimmed := strings.TrimSpace(line)
+			if trimmed != "" {
+				lineCh <- trimmed
+			}
+		}
+	}()
+
+	gotConnect := false
+	gotKeepAlive := false
+	timeout := time.After(2 * time.Second)
+	for !(gotConnect && gotKeepAlive) {
+		select {
+		case line, ok := <-lineCh:
+			if !ok {
+				t.Fatalf("stream closed early (connect=%v, keepAlive=%v)", gotConnect, gotKeepAlive)
+			}
+			if line == ": NeuroMap window connected" {
+				gotConnect = true
+			} else if line == ": keepalive" {
+				gotKeepAlive = true
+			}
+		case <-timeout:
+			t.Fatalf("timed out waiting for SSE keepalive (connect=%v, keepAlive=%v)", gotConnect, gotKeepAlive)
+		}
+	}
+
+	closeReq, _ := http.NewRequest(http.MethodPost, server.URL+"/__desktop/window/closed", strings.NewReader(`{"windowId":"ka","sequence":2}`))
+	closeReq.Header.Set("X-NeuroMap-Session", s.secret)
+	closed, err := server.Client().Do(closeReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	closed.Body.Close()
+}
+
+func TestSleepJumpDetectedHandlesMonotonicAndWallClockJumps(t *testing.T) {
+	base := time.Now()
+	if sleepJumpDetected(base, base.Add(time.Second), 30*time.Second) {
+		t.Fatal("normal 1s tick triggered sleep jump")
+	}
+	if !sleepJumpDetected(base, base.Add(45*time.Second), 30*time.Second) {
+		t.Fatal("expected monotonic jump > 30s to trigger sleep detection")
+	}
+	wallOnlyLater := base.Round(0).Add(45 * time.Second)
+	if !sleepJumpDetected(base, wallOnlyLater, 30*time.Second) {
+		t.Fatal("expected wall-clock jump > 30s after macOS S3 standby to trigger sleep detection")
 	}
 }

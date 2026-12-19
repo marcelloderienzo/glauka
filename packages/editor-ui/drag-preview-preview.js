@@ -3,28 +3,45 @@
   app._nmDragStatus?.remove();app._nmDragStatus=null;app._nmDragInvalid?.remove();app._nmDragInvalid=null;app._v5Ghost?.remove();app._v5Ring?.remove();app._v5Ghost=null;app._v5Ring=null;
   const old=document.getElementById('nm612-drop-indicator');if(old)old.style.display='none';
  }
- function markInvalid(app,x,y){clear(app);if(typeof document==='undefined'||!document.body?.append)return;
+ function markInvalid(app,x,y,reason){clear(app);if(typeof document==='undefined'||!document.body?.append)return;
   const en=document.documentElement?.lang==='en',el=document.createElement('div');
   el.id='nm-drag-invalid';el.className='nm6-skiptranslate';el.setAttribute('role','status');el.dataset.drop='invalid';
-  el.textContent=en?'This move is not available':'Spostamento non disponibile';
+  el.textContent=reason==='self'?(globalThis.GlaukaI18n?.pair("Non puoi spostare un ramo dentro se stesso","Cannot move a branch into itself")??(en?'Cannot move a branch into itself':'Non puoi spostare un ramo dentro se stesso')):(globalThis.GlaukaI18n?.pair("Spostamento non disponibile","This move is not available")??(en?'This move is not available':'Spostamento non disponibile'));
   const color=globalThis.NeuroMapCanvasPremium?.colors?.().dropInvalid||'#ad2039';
-  el.style.cssText='position:fixed;pointer-events:none;z-index:44;max-width:240px;padding:6px 9px;border-radius:8px;border:1px solid '+color+';background:rgba(20,16,24,.92);color:#f8e8ea;font:600 12px/1.35 system-ui;';
+  el.style.cssText='position:fixed;pointer-events:none;z-index:44;max-width:260px;padding:6px 10px;border-radius:8px;border:1px solid '+color+';background:rgba(20,16,24,.94);color:#f8e8ea;font:600 12px/1.35 system-ui;';
   const width=globalThis.innerWidth||800,height=globalThis.innerHeight||600;
-  el.style.left=Math.max(8,Math.min(width-248,x+14))+'px';el.style.top=Math.max(8,Math.min(height-48,y+16))+'px';
+  el.style.left=Math.max(8,Math.min(width-268,x+14))+'px';el.style.top=Math.max(8,Math.min(height-48,y+16))+'px';
   document.body.append(el);app._nmDragInvalid=el;
  }
+ function clipText(text,max=24){const s=String(text||'').trim();return s.length>max?s.slice(0,max-1)+'…':s;}
+ function rrect(ctx,x,y,w,h,r){
+  const rad=Math.max(0,Math.min(r,w/2,h/2));
+  ctx.beginPath();ctx.moveTo(x+rad,y);ctx.lineTo(x+w-rad,y);ctx.quadraticCurveTo(x+w,y,x+w,y+rad);
+  ctx.lineTo(x+w,y+h-rad);ctx.quadraticCurveTo(x+w,y+h,x+w-rad,y+h);ctx.lineTo(x+rad,y+h);
+  ctx.quadraticCurveTo(x,y+h,x,y+h-rad);ctx.lineTo(x,y+rad);ctx.quadraticCurveTo(x,y,x+rad,y);ctx.closePath();
+ }
  function label(app,intent){
-  const en=document.documentElement.lang==='en',name=intent.targetId&&app.state.findNode(intent.targetId)?.text;
-  if(intent.kind==='child')return ((globalThis.GlaukaI18n?.pair("Sotto-ramo di ","Child of ")??(en?'Child of ':'Sotto-ramo di ')))+name;
-  if(intent.kind==='place')return intent.parentId===app.state.root.id?((globalThis.GlaukaI18n?.pair("Sposta a ","Move to ")??(en?'Move to ':'Sposta a ')))+(intent.side==='left'?(en?'left':'sinistra'):(en?'right':'destra')):((globalThis.GlaukaI18n?.pair("Riordina tra i rami dello stesso livello","Reorder among siblings")??(en?'Reorder among siblings':'Riordina tra i rami dello stesso livello')));
+  const en=document.documentElement.lang==='en',target=intent.targetId&&app.state.findNode(intent.targetId),name=target?.text||'';
+  if(intent.kind==='child')return ((globalThis.GlaukaI18n?.pair("Sotto-ramo di ","Child of ")??(en?'Child of ':'Sotto-ramo di ')))+clipText(name,36);
+  const parent=intent.parentId&&app.state.findNode(intent.parentId);
+  if(intent.kind==='place'){
+   if(parent?.isFloating){
+    const dirLabel=intent.side==='left'?(globalThis.GlaukaI18n?.pair("A sinistra in ","Left in ")??(en?'Left in ':'A sinistra in ')):(globalThis.GlaukaI18n?.pair("A destra in ","Right in ")??(en?'Right in ':'A destra in '));
+    return dirLabel+'"'+clipText(parent.text,20)+'"';
+   }
+   if(intent.parentId===app.state.root.id)return ((globalThis.GlaukaI18n?.pair("Sposta a ","Move to ")??(en?'Move to ':'Sposta a ')))+(intent.side==='left'?(en?'left':'sinistra'):(en?'right':'destra'));
+   if(parent)return ((globalThis.GlaukaI18n?.pair("Sposta dentro ","Move inside ")??(en?'Move inside ':'Sposta dentro ')))+'"'+clipText(parent.text,22)+'"';
+   return (globalThis.GlaukaI18n?.pair("Riordina tra i rami dello stesso livello","Reorder among siblings")??(en?'Reorder among siblings':'Riordina tra i rami dello stesso livello'));
+  }
   if(intent.kind==='reorder'){
-   const target=app.state.findNode(intent.targetId),reversed=(app.layout.presentationRoot||target?.parentId===app.state.root.id)&&(intent.side||target?.side)==='left'&&app.state.branchStyle!=='radial';
-   return (en?(intent.after!==reversed?'Insert after ':'Insert before '):(intent.after!==reversed?'Inserisci sotto ':'Inserisci sopra '))+name;
+   const reversed=(app.layout.presentationRoot||target?.parentId===app.state.root.id||parent?.isFloating)&&(intent.side||target?.side)==='left'&&app.state.branchStyle!=='radial';
+   const base=(intent.after!==reversed?(globalThis.GlaukaI18n?.pair("Inserisci sotto ","Insert after ")??(en?'Insert after ':'Inserisci sotto ')):(globalThis.GlaukaI18n?.pair("Inserisci sopra ","Insert before ")??(en?'Insert before ':'Inserisci sopra ')))+clipText(name,22);
+   return parent&&parent.id!==app.state.root.id?base+' · "'+clipText(parent.text,18)+'"':base;
   }
   return (globalThis.GlaukaI18n?.pair("Ramo indipendente","Independent branch")??(en?'Independent branch':'Ramo indipendente'));
  }
  function preview(app,d,x,y){
-  const nodeIds=d.nodeIds||[d.nodeId],intent=d.dropIntent||resolve(app,d.nodeId,x,y,{nodeIds});if(!intent||!validKinds.has(intent.kind)){markInvalid(app,x,y);return;}
+  const nodeIds=d.nodeIds||[d.nodeId],intent=d.dropIntent||resolve(app,d.nodeId,x,y,{nodeIds});if(!intent||!validKinds.has(intent.kind)){markInvalid(app,x,y,intent?.reason);return;}
   app._nmDragInvalid?.remove();app._nmDragInvalid=null;
   const tone=globalThis.NeuroMapCanvasPremium?.colors?.()||null,validTone=tone?.dropValid||'#5eead4',hintTone=tone?.dropValid||'rgba(125,211,252,.85)';
   const world=app.renderer.screenToWorld(x,y);
@@ -46,7 +63,7 @@
   const {canvas,state,layout}=p,dpr=app.renderer.dpr||1;
   if(canvas.width!==Math.round(innerWidth*dpr)||canvas.height!==Math.round(innerHeight*dpr)){canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);}
   canvas.dataset.sourceIds=JSON.stringify(nodeIds);canvas.dataset.count=String(nodeIds.length);canvas.dataset.intent=intent.kind;canvas.dataset.drop='valid';canvas.dataset.sourceId=d.nodeId;canvas.dataset.targetId=intent.targetId||'';canvas.dataset.parentId=p.parentId;
-  const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(dpr,dpr);ctx.translate(app.renderer.camera.x,app.renderer.camera.y);ctx.scale(app.renderer.camera.zoom,app.renderer.camera.zoom);ctx.globalAlpha=.28;
+  const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(dpr,dpr);ctx.translate(app.renderer.camera.x,app.renderer.camera.y);ctx.scale(app.renderer.camera.zoom,app.renderer.camera.zoom);ctx.globalAlpha=.64;
   // A reorder placeholder sits in the visible insertion gap. The committed
   // layout remains separately available: existing topics reflow only at drop.
   let displayLayout=layout;
@@ -80,32 +97,65 @@
   }
   renderer.drawImagesLayer('front');
   ctx.restore();
-  let snapDistance=0;
-  if(intent.kind==='place'){
-   // Mark where the projected node will ACTUALLY land, not the pointer. Long
-   // branches and collision avoidance may require snapping to free space.
-   let metric=layout.getLayout(d.nodeId);
-   if(!metric&&layout.viewNodes){
-    const alias=[...layout.viewNodes.values()].find(n=>(n.logicalId||n.id)===d.nodeId);
-    if(alias)metric=layout.getLayout(alias.id);
-   }
-   const marker=metric?app.renderer.worldToScreen(metric.x,metric.y):app.renderer.worldToScreen(world.x,world.y);
-   snapDistance=Math.hypot(marker.x-x,marker.y-y);
-   ctx.save();ctx.scale(dpr,dpr);ctx.strokeStyle=validTone;ctx.fillStyle=validTone;ctx.lineWidth=1.75;
-   if(snapDistance>30){
-    ctx.globalAlpha=.7;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(marker.x,marker.y);ctx.stroke();ctx.globalAlpha=1;
-   }
-   ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(marker.x-40,marker.y);ctx.lineTo(marker.x+40,marker.y);ctx.stroke();ctx.setLineDash([]);
-   if(intent.parentId===app.state.root.id&&(intent.side==='left'||intent.side==='right')){const dir=intent.side==='left'?-1:1;ctx.beginPath();ctx.moveTo(marker.x+dir*22,marker.y-16);ctx.lineTo(marker.x+dir*22,marker.y+16);ctx.stroke();}
-   ctx.beginPath();ctx.arc(marker.x,marker.y,4,0,2*Math.PI);ctx.fill();ctx.restore();
+  const z=app.renderer.camera.zoom||1;
+  let metric=displayLayout.getLayout(d.nodeId);
+  if(!metric&&displayLayout.viewNodes){
+   const alias=[...displayLayout.viewNodes.values()].find(n=>(n.logicalId||n.id)===d.nodeId);
+   if(alias)metric=displayLayout.getLayout(alias.id);
   }
-  if(intent.targetId&&intent.kind!=='place'){const m=app.layout.getLayout(intent.viewId||intent.targetId),pt=m&&app.renderer.worldToScreen(m.x,m.y),z=app.renderer.camera.zoom;if(pt){
-   ctx.save();ctx.scale(dpr,dpr);ctx.strokeStyle=hintTone;ctx.lineWidth=1.75;ctx.setLineDash([5,4]);ctx.beginPath();
-   if(intent.kind==='child')ctx.rect(pt.x-m.width*z/2-3,pt.y-m.height*z/2-3,m.width*z+6,m.height*z+6);
-   else {const above=y<pt.y,lineY=pt.y+(above?-1:1)*(m.height*z/2+4);ctx.moveTo(pt.x-m.width*z/2-8,lineY);ctx.lineTo(pt.x+m.width*z/2+8,lineY);}ctx.stroke();
-   if(intent.kind==='child'){const ix=pt.x+m.width*z/2+10,iy=pt.y;ctx.setLineDash([]);ctx.beginPath();ctx.moveTo(ix-4,iy);ctx.lineTo(ix+4,iy);ctx.moveTo(ix,iy-4);ctx.lineTo(ix,iy+4);ctx.stroke();}
+  const marker=metric?app.renderer.worldToScreen(metric.x,metric.y):app.renderer.worldToScreen(world.x,world.y);
+  let snapDistance=0;
+  const destParent=intent.kind!=='detach'&&p.parentId?app.state.findNode(p.parentId):null;
+  const pm=destParent&&app.layout.getLayout(destParent.id),pp=pm&&app.renderer.worldToScreen(pm.x,pm.y);
+  ctx.save();ctx.scale(dpr,dpr);
+  if(pm&&pp&&intent.kind!=='detach'){
+   const pw=pm.width*z,ph=pm.height*z;
+   ctx.save();ctx.strokeStyle=validTone;ctx.fillStyle=validTone;ctx.lineWidth=2;ctx.globalAlpha=.10;
+   rrect(ctx,pp.x-pw/2-4,pp.y-ph/2-4,pw+8,ph+8,10);ctx.fill();ctx.globalAlpha=.85;ctx.stroke();ctx.restore();
+  }
+  if(pp&&metric&&intent.kind!=='detach'){
+   const gx=marker.x,gy=marker.y,dx=gx-pp.x,dy=gy-pp.y,cx1=pp.x+dx*0.45,cx2=gx-dx*0.35;
+   ctx.save();ctx.strokeStyle=validTone;ctx.lineWidth=2.2;ctx.globalAlpha=.75;ctx.setLineDash([6,4]);
+   ctx.beginPath();ctx.moveTo(pp.x,pp.y);ctx.bezierCurveTo(cx1,pp.y,cx2,gy,gx,gy);ctx.stroke();ctx.restore();
+  }
+  if(intent.kind==='place'||intent.kind==='reorder'){
+   snapDistance=Math.hypot(marker.x-x,marker.y-y);
+   const mw=(metric?metric.width*z:96),mh=(metric?metric.height*z:32);
+   ctx.save();ctx.strokeStyle=validTone;ctx.fillStyle=validTone;
+   if(snapDistance>30){
+    ctx.globalAlpha=.65;ctx.lineWidth=1.75;ctx.setLineDash([3,5]);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(marker.x,marker.y);ctx.stroke();ctx.globalAlpha=1;
+   }
+   ctx.lineWidth=1.5;ctx.setLineDash([4,4]);ctx.globalAlpha=.78;rrect(ctx,marker.x-mw/2-3,marker.y-mh/2-3,mw+6,mh+6,8);ctx.stroke();
+   ctx.setLineDash([]);ctx.globalAlpha=.95;ctx.lineWidth=3;
+   const barW=Math.max(46,mw*0.55);ctx.beginPath();ctx.moveTo(marker.x-barW/2,marker.y);ctx.lineTo(marker.x+barW/2,marker.y);ctx.stroke();
+   if(intent.kind==='place'&&(intent.parentId===app.state.root.id||destParent?.isFloating)&&(intent.side==='left'||intent.side==='right')){
+    const dir=intent.side==='left'?-1:1;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(marker.x+dir*24,marker.y-16);ctx.lineTo(marker.x+dir*24,marker.y+16);ctx.stroke();
+   }
+   ctx.beginPath();ctx.arc(marker.x,marker.y,5,0,2*Math.PI);ctx.fill();ctx.restore();
+  }
+  if(intent.kind==='detach'&&metric){
+   const mw=metric.width*z,mh=metric.height*z;
+   ctx.save();ctx.strokeStyle=validTone;ctx.lineWidth=2;ctx.setLineDash([6,4]);ctx.globalAlpha=.85;
+   rrect(ctx,marker.x-mw/2-5,marker.y-mh/2-5,mw+10,mh+10,10);ctx.stroke();ctx.restore();
+  }
+  if(intent.targetId&&intent.kind!=='place'){const m=app.layout.getLayout(intent.viewId||intent.targetId),pt=m&&app.renderer.worldToScreen(m.x,m.y);if(pt){
+   ctx.save();ctx.strokeStyle=hintTone;ctx.fillStyle=hintTone;ctx.lineWidth=2;
+   if(intent.kind==='child'){
+    ctx.setLineDash([]);rrect(ctx,pt.x-m.width*z/2-4,pt.y-m.height*z/2-4,m.width*z+8,m.height*z+8,9);ctx.stroke();
+    const ix=pt.x+m.width*z/2+14,iy=pt.y;
+    ctx.beginPath();ctx.arc(ix,iy,9,0,2*Math.PI);ctx.fill();
+    ctx.strokeStyle='#0f172a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ix-4,iy);ctx.lineTo(ix+4,iy);ctx.moveTo(ix,iy-4);ctx.lineTo(ix,iy+4);ctx.stroke();
+   }else{
+    const above=y<pt.y,lineY=pt.y+(above?-1:1)*(m.height*z/2+4);
+    ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(pt.x-m.width*z/2-10,lineY);ctx.lineTo(pt.x+m.width*z/2+10,lineY);ctx.stroke();
+   }
    ctx.restore();
   }}
+  if(d.hoverId&&d.hoverId!==d.nodeId&&intent.kind!=='child'){
+   const hm=app.layout.getLayout(d.hoverId),hp=hm&&app.renderer.worldToScreen(hm.x,hm.y);
+   if(hm&&hp){ctx.save();ctx.strokeStyle=hintTone;ctx.lineWidth=1.5;ctx.globalAlpha=.55;ctx.setLineDash([3,3]);rrect(ctx,hp.x-hm.width*z/2-4,hp.y-hm.height*z/2-4,hm.width*z+8,hm.height*z+8,9);ctx.stroke();ctx.restore();}
+  }
+  ctx.restore();
   if(!app._nmDragStatus){const status=document.createElement('div');status.id='nm-drag-status';status.className='nm6-skiptranslate';status.setAttribute('role','status');status.style.cssText='position:fixed;pointer-events:none;z-index:44;max-width:240px;padding:6px 9px;border:1px solid #58768f;border-radius:8px;background:linear-gradient(145deg,#102940f2,#132c42ef);color:#e0f4ff;font:600 12px/1.35 system-ui;box-shadow:0 12px 30px #0006;backdrop-filter:blur(12px);';document.body.append(status);app._nmDragStatus=status;}
   const en=document.documentElement.lang==='en';
   app._nmDragStatus.textContent=(nodeIds.length>1?nodeIds.length+(en?' branches · ':' rami · '):'')+label(app,intent)+(snapDistance>60?((globalThis.GlaukaI18n?.pair(" · Adatta allo spazio libero"," · Snaps to free space")??(en?' · Snaps to free space':' · Adatta allo spazio libero'))):'');app._nmDragStatus.style.left=Math.max(8,Math.min(innerWidth-255,x+14))+'px';app._nmDragStatus.style.top=Math.max(8,Math.min(innerHeight-70,y+16))+'px';
@@ -119,7 +169,7 @@
     if(key)this._nmDragDwellTimer=setTimeout(()=>{
      if(this._v5Candidate!==d||d.state!==this.state||d.tabId!==this.activeTabId||!d.moving)return;
      const point=d._nmLastPoint;d.dropIntent=resolve(this,d.nodeId,point.x,point.y,{childIntent:true,nodeIds:d.nodeIds});d.targetId=d.dropIntent?.targetId||null;preview(this,d,point.x,point.y);
-    },Math.max(0,610-(Date.now()-d.hoverSince)));
+    },Math.max(0,390-(Date.now()-d.hoverSince)));
    }
    if(d.nodeIds?.length>1){
     // Coalesce group projections per frame; always draw the latest pointer.

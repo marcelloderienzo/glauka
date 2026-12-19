@@ -14,10 +14,13 @@
   const style = (value) =>
     Object.assign(
       {},
-      ...["bold", "italic", "underline"]
-        .filter((k) => value?.[k] === true)
-        .map((k) => ({ [k]: true })),
+      ...["bold", "italic", "underline", "strike"]
+        .filter((k) => typeof value?.[k] === "boolean")
+        .map((k) => ({ [k]: value[k] })),
       ...(colour(value?.color) ? [{ color: colour(value.color) }] : []),
+      ...(colour(value?.highlight)
+        ? [{ highlight: colour(value.highlight) }]
+        : []),
     );
   const key = (value) => JSON.stringify(style(value));
 /* @neuromap-rich-caption-core-text */

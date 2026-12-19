@@ -33,6 +33,7 @@
    };
    const request=App.prototype.requestRender;
    App.prototype.requestRender=function(...args){
+     if(this._inlineTypingPass)return request.apply(this,args);
      const result=request.apply(this,args);schedule(this);return result;
    };
    const activate=App.prototype.activateTab;

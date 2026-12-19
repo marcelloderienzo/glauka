@@ -46,7 +46,7 @@
    heading.hidden=embedded;options.hidden=true;branchList.hidden=true;bar.append(heading,trail,focus,restore,mapToggle,branchList,options);
    disclosure.append(bar);h.append(disclosure);
    if(embedded)flyout.append(h);else if(root.NeuroMapWorkspaceChrome)root.NeuroMapWorkspaceChrome.mount(h);else document.body.append(h);
-   document.addEventListener('pointerdown',e=>{if(!embedded&&!h.contains(e.target))disclosure.open=false;});
+   document.addEventListener('pointerdown',e=>{if(!embedded&&!h.contains(e.target))disclosure.open=false;},true);
    document.addEventListener('neuromap:ui-theme-change',()=>schedule(app,true));
    disclosure.addEventListener('keydown',e=>{if(!embedded&&e.key==='Escape'&&disclosure.open){e.preventDefault();e.stopPropagation();disclosure.open=false;summary.focus();}});
    const shell=document.createElement('section');shell.id='nm616-minimap-shell';shell.className='nm6-skiptranslate';

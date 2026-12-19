@@ -43,7 +43,7 @@
   const sideOf=n=>visible.get(n.id)?.side||n.sidePinned||n.side||'right';
   const world=app.renderer.screenToWorld(x,y);
   const target=hit?.type==='node'?app.state.findNode(hit.item.logicalId||hit.item.id):null;
-  if(target&&excluded.has(target.id))return {kind:'keep'};
+  if(target&&excluded.has(target.id))return {kind:'keep',reason:'self'};
   const isHotspot=()=>{
     if(!target||excluded.has(target.id))return false;
     const m=visible.get(target.id)?.metric||app.layout.getLayout(hit.viewId||target.id);
@@ -58,8 +58,9 @@
      (options.altKey||options.childIntent)&&
      target.id!==from.parentId)return {kind:'child',targetId:target.id,viewId:hit.viewId};
   // Explicit edge targeting remains available alongside geometric level selection.
-  if(target&&!excluded.has(target.id)&&!isHotspot()&&(options.altKey||options.childIntent)&&target.parentId!==from.parentId){
-   const parent=app.state.findNode(target.parentId);if(parent&&!excluded.has(parent.id)){const metric=app.layout.getLayout(hit.viewId||target.id),point=metric&&app.renderer.worldToScreen(metric.x,metric.y);if(point)return {kind:'reorder',targetId:target.id,after:y>point.y,viewId:hit.viewId};}
+  if(target&&!excluded.has(target.id)&&!isHotspot()&&(options.altKey||options.childIntent)&&(target.isFloating||target.parentId!==from.parentId)){
+   if(target.isFloating){if(target.id!==from.parentId)return {kind:'child',targetId:target.id,viewId:hit.viewId};}
+   else{const parent=app.state.findNode(target.parentId);if(parent&&!excluded.has(parent.id)){const metric=app.layout.getLayout(hit.viewId||target.id),pt=metric&&app.renderer.worldToScreen(metric.x,metric.y);if(pt)return {kind:'reorder',targetId:target.id,after:y>pt.y,viewId:hit.viewId};}}
   }
   if(hit&&hit.type!=='node')return {kind:'keep'};
   if(from.isFloating)return {kind:'detach'};
@@ -69,40 +70,78 @@
   let parent=app.state.findNode(from.parentId);
   if(!parent)return {kind:'keep'};
   const side=x<centre.x?'left':'right';
-  // Candidate lanes belong to the destination tree, including its deeper levels.
+  const floatZoneBounds=floatRoot=>{
+   const fm=visible.get(floatRoot.id)?.metric||app.layout.getLayout(floatRoot.id),fp=point(floatRoot);
+   if(!fm||!fp)return null;
+   const b={minX:fp.x-fm.width*zoom/2,maxX:fp.x+fm.width*zoom/2,minY:fp.y-fm.height*zoom/2,maxY:fp.y+fm.height*zoom/2};
+   const stack=[...(floatRoot.collapsed?[]:floatRoot.children||[])];
+   while(stack.length){
+    const curr=stack.pop();if(!curr||curr.isSummary||excluded.has(curr.id))continue;
+    const cm=visible.get(curr.id)?.metric||app.layout.getLayout(curr.id),cp=point(curr);
+    if(cm&&cp){b.minX=Math.min(b.minX,cp.x-cm.width*zoom/2);b.maxX=Math.max(b.maxX,cp.x+cm.width*zoom/2);b.minY=Math.min(b.minY,cp.y-cm.height*zoom/2);b.maxY=Math.max(b.maxY,cp.y+cm.height*zoom/2);}
+    if(!curr.collapsed)for(const ch of curr.children||[])stack.push(ch);
+   }
+   return b;
+  };
+  const floatRoots=(rootNode.children||[]).filter(n=>n.isFloating&&!excluded.has(n.id)&&!(rootNode.logicalId&&n.logicalId===rootNode.logicalId));
+  let activeFloat=null,activeFloatPoint=null,activeFloatMetric=null;
+  for(const fr of floatRoots){
+   const fb=floatZoneBounds(fr),fp=point(fr),fm=visible.get(fr.id)?.metric||app.layout.getLayout(fr.id);
+   if(fb&&fp&&fm&&x>=fb.minX-85&&x<=fb.maxX+85&&y>=fb.minY-75&&y<=fb.maxY+75){
+    activeFloat=fr;activeFloatPoint=fp;activeFloatMetric=fm;break;
+   }
+  }
+  // Candidate lanes belong to the destination tree (central map or floating island).
   // Compare screen geometry so the same gesture works at every zoom and side.
   const lanes=[];
-  const pending=[{n:rootNode,parent:null}];
-  while(pending.length){
+  const collectIslandLanes=(originNode,originSideFilter,island)=>{
+   const pending=[];
+   if(!originNode.collapsed)for(const child of originNode.children||[])pending.push({n:child,parent:originNode});
+   while(pending.length){
     const {n,parent:candidateParent}=pending.pop();
-    if(excluded.has(n.id)||n.isFloating||n.isSummary)continue;
+    if(!n||excluded.has(n.id)||n.isSummary||(island===rootNode&&n.isFloating))continue;
     if(!n.collapsed)for(const child of n.children||[])pending.push({n:child,parent:n});
-    if(n===rootNode||sideOf(n)!==side)continue;
+    const ns=sideOf(n);
+    if(originSideFilter&&ns!==originSideFilter)continue;
     const p=point(n),m=visible.get(n.id)?.metric||app.layout.getLayout(n.id);
     if(!p||!m)continue;
     if(candidateParent&&!excluded.has(candidateParent.id))
-      lanes.push({parent:candidateParent,score:Math.abs(x-p.x)+Math.abs(y-p.y)*.22});
+      lanes.push({parent:candidateParent,side:ns,island,score:Math.abs(x-p.x)+Math.abs(y-p.y)*.22});
     // An outward drop beyond a topic can create its first child. The parent must
     // also be close vertically; distant empty canvas never captures a leaf.
-    const outward=(side==='left'?-1:1)*(x-p.x);
+    const outward=(ns==='left'?-1:1)*(x-p.x);
     const childDistance=Math.max(12,(m.width/2+70)*zoom);
     if(outward>m.width*zoom/2+Math.max(6,24*zoom)&&Math.abs(y-p.y)<Math.max(16,70*zoom))
-      lanes.push({parent:n,score:Math.abs(outward-childDistance)+Math.abs(y-p.y)*.5+12});
+      lanes.push({parent:n,side:ns,island,score:Math.abs(outward-childDistance)+Math.abs(y-p.y)*.5+12});
+   }
+  };
+  let chosenSide=side;
+  if(activeFloat){
+   if(Math.abs(x-activeFloatPoint.x)<Math.max(20,(activeFloatMetric.width||70)*zoom/2+12)&&Math.abs(y-activeFloatPoint.y)<=Math.max(16,(activeFloatMetric.height||38)*zoom*.65))
+    return {kind:'keep',reason:'center'};
+   const floatSide=x<activeFloatPoint.x?'left':'right';
+   collectIslandLanes(activeFloat,null,activeFloat);
+   lanes.push({parent:activeFloat,side:floatSide,island:activeFloat,score:Math.abs(Math.abs(x-activeFloatPoint.x)-(activeFloatMetric.width/2+60)*zoom)+Math.abs(y-activeFloatPoint.y)*.28+8});
+   lanes.sort((a,b)=>a.score-b.score);
+   parent=lanes[0]?.parent||activeFloat;
+   chosenSide=lanes[0]?.side||floatSide;
+  }else{
+   collectIslandLanes(rootNode,side,rootNode);
+   lanes.sort((a,b)=>a.score-b.score);
+   if(lanes.length){parent=lanes[0].parent;chosenSide=lanes[0].side;}
+   // Root space remains available even when that side has no branches yet.
+   const rootBand=Math.max(20,(rootLayout?.width||70)*zoom/2+45*zoom);
+   if(Math.abs(x-centre.x)<rootBand||!lanes.length){parent=rootNode;chosenSide=side;}
   }
-  lanes.sort((a,b)=>a.score-b.score);
-  if(lanes.length)parent=lanes[0].parent;
-  // Root space remains available even when that side has no branches yet.
-  const rootBand=Math.max(20,(rootLayout?.width||70)*zoom/2+45*zoom);
-  if(Math.abs(x-centre.x)<rootBand||!lanes.length)parent=rootNode;
-  const isPrimary=parent===rootNode;
+  const isPrimary=parent===rootNode||parent.isFloating;
   // Dropping onto the central topic is not a hidden reparenting operation.
-  if(isPrimary&&Math.abs(x-centre.x)<Math.max(20,(rootLayout?.width||70)*zoom/2+12))
-    return {kind:'keep'};
+  if(parent===rootNode&&Math.abs(x-centre.x)<Math.max(20,(rootLayout?.width||70)*zoom/2+12))
+    return {kind:'keep',reason:'center'};
   const candidates=(parent.children||[]).filter(n=>!excluded.has(n.id)&&!n.isSummary&&!n.isFloating&&
-    (!isPrimary||sideOf(n)===side));
+    (!isPrimary||sideOf(n)===chosenSide));
   const positions=candidates.map(n=>({n,p:point(n)})).filter(it=>it.p);
   // Alt+drop in truly empty space is the explicit detach operation.
-  const sign=isPrimary&&side==='left'?-1:1;
+  const sign=parent===rootNode&&chosenSide==='left'?-1:1;
   positions.sort((a,b)=>sign*(a.p.y-b.p.y));
   let slot=positions.findIndex(it=>sign*y<sign*it.p.y);
   if(slot<0)slot=positions.length;
@@ -110,7 +149,7 @@
   const anchor=positions.reduce((best,item)=>!best||Math.abs(item.p.y-y)<Math.abs(best.p.y-y)?item:best,null)?.n;
   // A missing sibling is still a valid landing area: a branch may be the
   // first one moved to an empty side without becoming a floating island.
-  return {kind:'place',parentId:parent.id,side,
+  return {kind:'place',parentId:parent.id,side:chosenSide,
     beforeId:before?.id||null,afterId:after?.id||null,
     targetId:anchor?.id||null};
  }

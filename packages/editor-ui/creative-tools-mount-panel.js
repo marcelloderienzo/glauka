@@ -222,6 +222,7 @@
     app.canvas.addEventListener(
       "click",
       (e) => {
+        if (root.GlaukaNodeLinks?.hit?.(app, e.clientX, e.clientY)) return;
         const hit = app.findHit(e.clientX, e.clientY);
         if (hit?.type === "node" && nodeURL(hit.item)) {
           const p = app.renderer.screenToWorld(e.clientX, e.clientY),
@@ -229,7 +230,8 @@
           if (
             e.ctrlKey ||
             e.metaKey ||
-            (m && p.x > m.x + m.width / 2 - 24 && p.y < m.y - m.height / 2 + 24)
+            (!root.GlaukaNodeLinks?.classify?.(hit.item?.linkUrl)?.ok &&
+              m && p.x > m.x + m.width / 2 - 24 && p.y < m.y - m.height / 2 + 24)
           ) {
             e.preventDefault();
             e.stopImmediatePropagation();

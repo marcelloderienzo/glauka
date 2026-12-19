@@ -50,12 +50,13 @@
     const colorLabel=get('nm-orbit-desktop-accent-label'),densityLabel=get('nm-orbit-desktop-density-label');
     if(colorLabel)colorLabel.textContent=tr('Accento','Accent');
     if(densityLabel)densityLabel.textContent=tr('Spaziatura','Spacing');
+    const mac=typeof navigator!=='undefined'&&/Mac/i.test(navigator.platform||'');
     const shortcut=get('nm-orbit-desktop-shortcut');
-    if(shortcut)shortcut.textContent=tr('Comandi rapidi: Ctrl+Maiusc+P','Command deck: Ctrl+Shift+P');
+    if(shortcut)shortcut.textContent=mac?tr('Comandi rapidi: ⌘+Maiusc+P','Command deck: ⌘+Shift+P'):tr('Comandi rapidi: Ctrl+Maiusc+P','Command deck: Ctrl+Shift+P');
     const opener=get('nm-orbit-command-trigger');
     if(opener){
       opener.textContent=tr('⌘ Comandi','⌘ Commands');
-      opener.title=tr('Trova un comando · Ctrl+Maiusc+P','Find a command · Ctrl+Shift+P');
+      opener.title=mac?tr('Trova un comando · ⌘+Maiusc+P','Find a command · ⌘+Shift+P'):tr('Trova un comando · Ctrl+Maiusc+P','Find a command · Ctrl+Shift+P');
       opener.setAttribute('aria-label',opener.title);
       opener.setAttribute('aria-haspopup','dialog');
     }
@@ -225,7 +226,7 @@
       return;
     }
     if(event.target?.closest?.('#nm-knowledge-panel'))return;
-    if(event.isComposing||event.defaultPrevented||event.altKey||!event.ctrlKey||!event.shiftKey)return;
+    if(event.isComposing||event.defaultPrevented||event.altKey||!(event.ctrlKey||event.metaKey)||!event.shiftKey)return;
     if(String(event.key).toLowerCase()==='p'){
       event.preventDefault();event.stopPropagation();openDeck();
     }

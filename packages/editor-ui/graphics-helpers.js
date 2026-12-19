@@ -203,7 +203,8 @@
     for(let i=children.length-1;i>=0;i--)pending.push({node:children[i],phase:0});
    }else if(frame.phase===1){
     const {box,children}=frame;
-    const groups=node===root?[children.filter(n=>n.side!=='left'),children.filter(n=>n.side==='left').reverse()]:[children];
+    const groups=node===root?[children.filter(n=>n.side!=='left'),children.filter(n=>n.side==='left').reverse()]:
+     node.isFloating?[children.filter(n=>n.side!=='left'),children.filter(n=>n.side==='left')]:[children];
     if(node===root&&root.layoutMode==='columns')groups[1].reverse();
     for(const group of groups){let bottom=-Infinity;
      for(const child of group){const b=boxes.get(child),c=layout.getLayout(child.id);if(!b||!c)continue;
@@ -233,7 +234,81 @@
     }
    }
   }
-
+  separateFloatingIslands(layout,root);
+ }
+ function separateFloatingIslands(layout,root){
+  if(!layout||!root)return;
+  const isRealFloater=n=>!!(n&&n.isFloating&&!(root.logicalId&&n.logicalId===root.logicalId));
+  const floaters=(root.children||[]).filter(isRealFloater);
+  if(!floaters.length)return;
+  const map=layout.nodeLayoutMap,metricOf=id=>map instanceof Map?map.get(id):layout.getLayout?.(id);
+  const images=new Map();
+  for(const image of layout._nmImages||[])if(image&&image.mode==='attached'&&image.attachedNodeId){
+   const list=images.get(image.attachedNodeId)||[];list.push(image);images.set(image.attachedNodeId,list);
+  }
+  const include=(box,b)=>{if(!b)return;box.minX=Math.min(box.minX,b.minX);box.maxX=Math.max(box.maxX,b.maxX);box.minY=Math.min(box.minY,b.minY);box.maxY=Math.max(box.maxY,b.maxY);};
+  const nodeBox=(node,m)=>{
+   const b={minX:m.x-m.width/2,maxX:m.x+m.width/2,minY:m.y-m.height/2,maxY:m.y+m.height/2};
+   if(node.markers?.length){b.maxX+=20+19*(Math.min(3,node.markers.length)-1);b.minY-=5;}
+   for(const im of images.get(node.logicalId||node.id)||[]){
+    const x=m.x+(Number(im.offset?.dx)||0),y=m.y+(Number(im.offset?.dy??-84)||0);
+    include(b,{minX:x-im.width/2,maxX:x+im.width/2,minY:y-im.height/2,maxY:y+im.height/2});
+   }
+   if(node.boundary?.enabled){b.minX-=16;b.maxX+=16;b.minY-=node.boundary.title?41:14;b.maxY+=14;}
+   return b;
+  };
+  const subtreeBox=start=>{
+   let box=null;const stack=[start],seen=new WeakSet();
+   while(stack.length){
+    const curr=stack.pop();if(!curr||seen.has(curr))continue;seen.add(curr);
+    const m=metricOf(curr.id);
+    if(m){const b=nodeBox(curr,m);if(!box)box={...b};else include(box,b);}
+    if(!curr.collapsed)for(let i=(curr.children?.length||0)-1;i>=0;i--)stack.push(curr.children[i]);
+   }
+   return box;
+  };
+  const shiftIsland=(start,dx,dy)=>{
+   const stack=[start],seen=new WeakSet();
+   while(stack.length){
+    const curr=stack.pop();if(!curr||seen.has(curr))continue;seen.add(curr);
+    const m=metricOf(curr.id);
+    if(m){
+     m.x+=dx;m.y+=dy;
+     for(const k of ['attachInX','attachOutX'])if(Number.isFinite(m[k]))m[k]+=dx;
+     for(const k of ['attachInY','attachOutY'])if(Number.isFinite(m[k]))m[k]+=dy;
+     if(m.bracketGeom){for(const k of ['baseX','tipX'])m.bracketGeom[k]+=dx;for(const k of ['minY','maxY','midY'])m.bracketGeom[k]+=dy;}
+    }
+    if(!curr.collapsed)for(let i=(curr.children?.length||0)-1;i>=0;i--)stack.push(curr.children[i]);
+   }
+  };
+  const obstacles=[],rootMetric=metricOf(root.id);
+  if(rootMetric)obstacles.push(nodeBox(root,rootMetric));
+  for(const child of root.children||[]){
+   if(!child||isRealFloater(child))continue;
+   const b=subtreeBox(child);if(b)obstacles.push(b);
+  }
+  const marginX=42,marginY=32;
+  for(const floater of floaters){
+   const fb=subtreeBox(floater);if(!fb)continue;
+   for(let iter=0;iter<16;iter++){
+    const hits=obstacles.filter(o=>!(fb.maxX+marginX<=o.minX||fb.minX-marginX>=o.maxX||fb.maxY+marginY<=o.minY||fb.minY-marginY>=o.maxY));
+    if(!hits.length)break;
+    const u=hits.reduce((acc,o)=>({minX:Math.min(acc.minX,o.minX),maxX:Math.max(acc.maxX,o.maxX),minY:Math.min(acc.minY,o.minY),maxY:Math.max(acc.maxY,o.maxY)}),{minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity});
+    const cx=(fb.minX+fb.maxX)/2,cy=(fb.minY+fb.maxY)/2;
+    const cands=[
+     {dx:(u.maxX+marginX)-fb.minX,dy:0,penalty:cx<0?40:0},
+     {dx:(u.minX-marginX)-fb.maxX,dy:0,penalty:cx>0?40:0},
+     {dx:0,dy:(u.maxY+marginY)-fb.minY,penalty:cy<0?40:0},
+     {dx:0,dy:(u.minY-marginY)-fb.maxY,penalty:cy>0?40:0}
+    ];
+    cands.sort((a,b)=>(Math.abs(a.dx||a.dy)+a.penalty)-(Math.abs(b.dx||b.dy)+b.penalty));
+    const best=cands[0];
+    if(!best||(best.dx===0&&best.dy===0))break;
+    shiftIsland(floater,best.dx,best.dy);
+    fb.minX+=best.dx;fb.maxX+=best.dx;fb.minY+=best.dy;fb.maxY+=best.dy;
+   }
+   obstacles.push(fb);
+  }
  }
 
  // Cache only intrinsic label metrics, before image/continuation decorators.
