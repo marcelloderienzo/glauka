@@ -98,7 +98,7 @@
           const s = this.newState(); this.addTab(s, s.root.text); this.recalculateAndRender(); this.fitToScreen();
         } else if (wasActive) {
           this.activeTabId = null;
-          this.activateTab(this.tabs[Math.min(idx, this.tabs.length - 1)].id, true);
+          this.activateTab(this.tabs[Math.min(idx, this.tabs.length - 1)].id, false);
         }
         this.renderTabBar(); this.scheduleSave();
       }

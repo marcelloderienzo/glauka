@@ -4,11 +4,11 @@
   "private": true,
   "description": "Glauka — Android Free and Windows/macOS workspace",
   "scripts": {
-    "sync:versions": "python3 scripts/release/sync_versions.py",
+    "sync:versions": "node -e \"const{spawnSync}=require('child_process');const p=spawnSync('python3',['--version']).status===0?'python3':'python';process.exit(spawnSync(p,['scripts/release/sync_versions.py'],{stdio:'inherit'}).status??1)\"",
     "test": "node --test packages/map-core/tests/*.test.js packages/editor-ui/tests/*.test.js packages/cloud-sync/tests/*.test.js packages/map-sharing/tests/*.test.js apps/android/tests/*.test.js apps/macos/tests/*.test.js scripts/maintenance/where-to-edit.test.cjs scripts/maintenance/qa-evidence-audit.test.cjs scripts/maintenance/glauka-integrity-preflight.test.cjs",
     "test:structure": "node --test packages/editor-ui/tests/repository-structure-navigation.test.js packages/editor-ui/tests/editor-bundle-assembly-contract-20261031.test.js packages/editor-ui/tests/editor-shared-slices-parity.test.js packages/editor-ui/tests/view-workspace-persistence.test.js packages/editor-ui/tests/layout-feature-slices-20261031.test.js packages/editor-ui/tests/shell-dictionary-structure-20261031.test.js packages/editor-ui/tests/shell-product-locale-structure-20261031.test.js scripts/maintenance/where-to-edit.test.cjs scripts/maintenance/qa-evidence-audit.test.cjs scripts/maintenance/glauka-integrity-preflight.test.cjs packages/editor-ui/tests/saving-version-history-split-20261031.test.js packages/editor-ui/tests/layout-navigation-modules-20261031.test.js packages/editor-ui/tests/opml-platform-deep-parity-20261031.test.js packages/editor-ui/tests/opml-export-compatibility-20261101.test.js",
     "test:browser": "playwright test",
-    "test:build": "python3 -m unittest discover -s scripts/release -p 'test_*.py' -v",
+    "test:build": "node -e \"const{spawnSync}=require('child_process');const p=spawnSync('python3',['--version']).status===0?'python3':'python';process.exit(spawnSync(p,['-m','unittest','discover','-s','scripts/release','-p','test_*.py','-v'],{stdio:'inherit'}).status??1)\"",
     "test:stress": "node scripts/release/stress_v74.js",
     "test:android:stress": "node scripts/release/stress_android74.js",
     "test:android:ui": "playwright test -c playwright.android74.config.js",

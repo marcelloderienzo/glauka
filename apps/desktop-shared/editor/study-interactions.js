@@ -124,8 +124,11 @@
     };
     NeuroMapApp.prototype.v5DeleteCard=function(){
       const c=this.v5CurrentCard();if(!c)return;
-      if(!confirm(globalThis.GlaukaI18n?.translate('Eliminare questa flashcard e la sua cronologia?')||'Eliminare questa flashcard e la sua cronologia?'))return;
-      this.studyCards=this.studyCards.filter(x=>x.id!==c.id);this.scheduleSave();this.restartFlashcards();
+      const msg=globalThis.GlaukaI18n?.translate('Eliminare questa flashcard e la sua cronologia?')||'Eliminare questa flashcard e la sua cronologia?';
+      const tr=(it,en)=>globalThis.GlaukaI18n?.pair(it,en)??it;
+      const apply=()=>{this.studyCards=this.studyCards.filter(x=>x.id!==c.id);this.scheduleSave();this.restartFlashcards();};
+      if(this.nmAsk)return this.nmAsk({title:tr('Elimina flashcard','Delete flashcard'),message:msg,choices:[{value:'cancel',text:tr('Annulla','Cancel')},{value:'delete',text:tr('Elimina','Delete'),danger:true}]}).then(v=>{if(v==='delete')apply();});
+      if(confirm(msg))apply();
     };
     NeuroMapApp.prototype.v5NextReviewLabel=function(card,score){
       const tr=(it,en)=>globalThis.GlaukaI18n?.pair(it,en)??it;
@@ -432,10 +435,11 @@
     };
     NeuroMapApp.prototype.v5AcceptChanged=function(){
       const card=this.v5CurrentCard(),node=card&&this.v5FindStudyNode(card);if(!card||!node)return;
-      if(!confirm(globalThis.GlaukaI18n?.translate('Confermare che questa domanda e risposta sono ancora corrette per il nodo aggiornato?')||'Confermare che questa domanda e risposta sono ancora corrette per il nodo aggiornato?'))return;
-      const tab=this.tabs.find(t=>t.id===card.sourceTabId);card.sourceSignature=this.v5Signature(node,tab?.state);card.srStatus=0;
-      card.sr={dueAt:0,lastReviewedAt:0,intervalDays:0,reviews:0,lapses:0};
-      this.scheduleSave();this.restartFlashcards();
+      const msg=globalThis.GlaukaI18n?.translate('Confermare che questa domanda e risposta sono ancora corrette per il nodo aggiornato?')||'Confermare che questa domanda e risposta sono ancora corrette per il nodo aggiornato?';
+      const tr=(it,en)=>globalThis.GlaukaI18n?.pair(it,en)??it;
+      const apply=()=>{const tab=this.tabs.find(t=>t.id===card.sourceTabId);card.sourceSignature=this.v5Signature(node,tab?.state);card.srStatus=0;card.sr={dueAt:0,lastReviewedAt:0,intervalDays:0,reviews:0,lapses:0};this.scheduleSave();this.restartFlashcards();};
+      if(this.nmAsk)return this.nmAsk({title:tr('Conferma','Confirm'),message:msg,choices:[{value:'cancel',text:tr('Annulla','Cancel')},{value:'ok',text:tr('Conferma','Confirm'),primary:true}]}).then(v=>{if(v==='ok')apply();});
+      if(confirm(msg))apply();
     };
     NeuroMapApp.prototype.v5ExportCards=function(){
       const payload={schema:'NeuroMap-StudyDeck-v1',createdAt:new Date().toISOString(),
@@ -453,7 +457,23 @@
         if(!found)continue;
         const node=found.state.findNode(raw.sourceNodeId);
         if(!node||!raw.question||!raw.answer)continue;
-        mapped.push({...raw,id:v5CardId(),sourceTabId:found.id,question:String(raw.question).slice(0,240),answer:String(raw.answer).slice(0,700)});
+        const rawSr=raw.sr&&typeof raw.sr==='object'?raw.sr:{};
+        const num=v=>Number.isFinite(+v)&&+v>=0?+v:0;
+        const srStatus=Number.isInteger(raw.srStatus)&&raw.srStatus>=0&&raw.srStatus<=3?raw.srStatus:0;
+        mapped.push({
+          id:v5CardId(),
+          sourceTabId:found.id,
+          sourceNodeId:String(raw.sourceNodeId),
+          question:String(raw.question).slice(0,240),
+          answer:String(raw.answer).slice(0,700),
+          breadcrumb:typeof raw.breadcrumb==='string'?raw.breadcrumb.slice(0,200):'',
+          sourceSignature:typeof raw.sourceSignature==='string'?raw.sourceSignature.slice(0,120):this.v5Signature(node,found.state),
+          srStatus,
+          sr:{dueAt:num(rawSr.dueAt),lastReviewedAt:num(rawSr.lastReviewedAt),intervalDays:Math.min(3650,num(rawSr.intervalDays)),reviews:Math.floor(num(rawSr.reviews)),lapses:Math.floor(num(rawSr.lapses))},
+          manual:Boolean(raw.manual),
+          googleAiMode:Boolean(raw.googleAiMode),
+          createdAt:num(raw.createdAt)||Date.now()
+        });
       }
       if(!mapped.length)throw Error('Nessun nodo di origine corrispondente nelle schede aperte. Importa prima le mappe originali.');
       const fingerprints=new Set(this.studyCards.map(c=>c.sourceTabId+'|'+c.sourceNodeId+'|'+c.question.toLocaleLowerCase()));

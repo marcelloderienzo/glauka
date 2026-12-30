@@ -140,6 +140,7 @@
         s.relationships = MindMapStateMachine.cloneRelationships(original.relationships);
         s.thresholdY = original.thresholdY;
         s.balanceBias=original.balanceBias??50;s.compactness=original.compactness??100;
+        s.branchGapX = nm68ClampGap(original.branchGapX);
         s.rootBranchGap = nmClampRootBranchGap(original.rootBranchGap);
         s.strokeScale = original.strokeScale;
         s.activeThemeId = original.activeThemeId;

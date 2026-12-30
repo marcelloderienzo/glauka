@@ -411,6 +411,7 @@
       let archiveSelectMode = false;
       const selectedArchiveIds = new Set();
       let currentArchiveMatches = [];
+      let archiveLimit = 120;
 
       function currentTargetBreadcrumb() {
         const tab = a.tabs?.find?.((t) => t.id === a.activeTabId);
@@ -533,7 +534,7 @@
           libList.append(empty);
           return;
         }
-        for (const card of items.slice(0, 120)) {
+        for (const card of items.slice(0, archiveLimit)) {
           const tab = tabMap.get(card.sourceTabId);
           const node = a.v5FindStudyNode?.(card);
           const isChecked = selectedArchiveIds.has(card.id);
@@ -622,9 +623,19 @@
           delOne.type = "button";
           delOne.title = tr("Elimina flashcard", "Delete flashcard");
           delOne.setAttribute("aria-label", delOne.title);
-          delOne.addEventListener("click", () => {
-            if (!confirm(tr("Eliminare questa flashcard e la sua cronologia?", "Delete this flashcard and its review history?")))
-              return;
+          delOne.addEventListener("click", async () => {
+            const msg = tr("Eliminare questa flashcard e la sua cronologia?", "Delete this flashcard and its review history?");
+            const ok = a.nmAsk
+              ? (await a.nmAsk({
+                  title: tr("Elimina flashcard", "Delete flashcard"),
+                  message: msg,
+                  choices: [
+                    { value: "cancel", text: tr("Annulla", "Cancel") },
+                    { value: "delete", text: tr("Elimina", "Delete"), danger: true },
+                  ],
+                })) === "delete"
+              : confirm(msg);
+            if (!ok) return;
             selectedArchiveIds.delete(card.id);
             a.studyCards = (a.studyCards || []).filter((x) => x.id !== card.id);
             a.scheduleSave();
@@ -641,6 +652,31 @@
           rowActions.append(studyOne, editOne, jumpOne, delOne);
           row.append(top, qText, aText, rowActions);
           libList.append(row);
+        }
+        if (items.length > archiveLimit) {
+          const remaining = items.length - archiveLimit;
+          const moreWrap = el("div", "glauka-lib-more");
+          moreWrap.style.cssText = "display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 0;flex-wrap:wrap;";
+          const moreInfo = el(
+            "small",
+            "glauka-lib-crumb",
+            tr(
+              `Visualizzate ${archiveLimit} di ${items.length} flashcard (altre ${remaining} nascoste).`,
+              `Showing ${archiveLimit} of ${items.length} flashcards (${remaining} more hidden).`,
+            ),
+          );
+          const moreBtn = el(
+            "button",
+            "v4-secondary",
+            tr(`Mostra altre (+${Math.min(120, remaining)})`, `Show more (+${Math.min(120, remaining)})`),
+          );
+          moreBtn.type = "button";
+          moreBtn.addEventListener("click", () => {
+            archiveLimit += 120;
+            renderArchive();
+          });
+          moreWrap.append(moreInfo, moreBtn);
+          libList.append(moreWrap);
         }
       }
 
@@ -1143,8 +1179,14 @@
         setView("study");
       });
 
-      libSearch.addEventListener("input", () => renderArchive());
-      libFilter.addEventListener("change", () => renderArchive());
+      libSearch.addEventListener("input", () => {
+        archiveLimit = 120;
+        renderArchive();
+      });
+      libFilter.addEventListener("change", () => {
+        archiveLimit = 120;
+        renderArchive();
+      });
       libSelectToggleBtn.addEventListener("click", () => {
         archiveSelectMode = !archiveSelectMode;
         if (!archiveSelectMode) selectedArchiveIds.clear();
@@ -1194,7 +1236,7 @@
         const now = Date.now();
         for (const c of chosen) {
           const prev = Number(c.sr?.intervalDays) || 0;
-          const nextDays = Math.max(7, Math.min(3650, Math.round(prev * 2.25) || 7));
+          const nextDays = Math.max(3, Math.min(3650, Math.round(prev * 2.25) || 3));
           c.srStatus = 3;
           c.sr = {
             lastReviewedAt: now,
@@ -1231,14 +1273,24 @@
           "FLASHCARD",
         );
       });
-      libBulkDeleteBtn.addEventListener("click", () => {
+      libBulkDeleteBtn.addEventListener("click", async () => {
         const count = selectedArchiveIds.size;
         if (!count) return;
         const promptText =
           count === (a.studyCards || []).length
             ? tr(`Eliminare TUTTE le ${count} flashcard e la loro cronologia?`, `Delete ALL ${count} flashcards and their review history?`)
             : tr(`Eliminare le ${count} flashcard selezionate e la loro cronologia?`, `Delete ${count} selected flashcards and their review history?`);
-        if (!confirm(promptText)) return;
+        const ok = a.nmAsk
+          ? (await a.nmAsk({
+              title: tr("Elimina flashcard", "Delete flashcard"),
+              message: promptText,
+              choices: [
+                { value: "cancel", text: tr("Annulla", "Cancel") },
+                { value: "delete", text: tr("Elimina", "Delete"), danger: true },
+              ],
+            })) === "delete"
+          : confirm(promptText);
+        if (!ok) return;
         a.studyCards = (a.studyCards || []).filter((c) => !selectedArchiveIds.has(c.id));
         selectedArchiveIds.clear();
         archiveSelectMode = false;

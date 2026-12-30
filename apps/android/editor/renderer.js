@@ -176,14 +176,16 @@
         ctx.fillStyle = 'rgba(148, 163, 184, 0.13)';
         const w = window.innerWidth;
         const h = window.innerHeight;
+        const r = 1.1;
 
+        ctx.beginPath();
         for (let x = offsetX; x < w; x += step) {
           for (let y = offsetY; y < h; y += step) {
-            ctx.beginPath();
-            ctx.arc(x, y, 1.1, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.moveTo(x + r, y);
+            ctx.arc(x, y, r, 0, Math.PI * 2);
           }
         }
+        ctx.fill();
         ctx.restore();
       }
 
