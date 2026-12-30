@@ -80,7 +80,7 @@ test('study-today paginates archive explicitly past 120 cards and aligns confide
   const src = read('packages/editor-ui/study-today.js');
   assert.match(src, /let archiveLimit = 120;/);
   assert.match(src, /if \(items\.length > archiveLimit\)/);
-  assert.match(src, /Math\.max\(3, Math\.min\(3650, Math\.round\(prev \* 2\.25\) \|\| 3\)\)/);
+  assert.match(src, /Math\.max\(3, Math\.min\(3650, Math\.round\(prev \* oldEf\) \|\| 3\)\)/);
   assert.doesNotMatch(src, /Math\.max\(7, Math\.min\(3650, Math\.round\(prev \* 2\.25\) \|\| 7\)\)/);
 });
 

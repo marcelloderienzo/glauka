@@ -1,5 +1,12 @@
 /* Chrome tokens never reach canvas node styles, document fonts or exports. */
 body.nm-workspace-v2 {
+  --z-canvas: 1;
+  --z-drag-preview: 38;
+  --z-drag-status: 44;
+  --z-panel: 1200;
+  --z-learn: 2300;
+  --z-modal: 3200;
+  --z-toast: 4200;
   --nm-ui-surface: var(--nm-skin-surface, #132139);
   --nm-ui-top: var(--nm-skin-top, #0f1b2d);
   --nm-ui-ink: var(--nm-skin-ink, #edf2fa);
@@ -986,7 +993,7 @@ body.nm-workspace-v2 #v6-show-layout[aria-expanded="true"] {
 body.nm-workspace-v2
   #nm-learn-panel
   :is(input:not([type="checkbox"]):not([type="radio"]), select) {
-  min-height: 36px !important;
+  min-height: 40px !important;
 }
 body.nm-workspace-v2 #nm-learn-panel .nm-learn-tabs {
   display: grid !important;

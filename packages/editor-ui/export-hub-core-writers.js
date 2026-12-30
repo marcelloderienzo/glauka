@@ -185,7 +185,7 @@
   }
   function opml(roots) {
     let out =
-      '<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n<head><title>NeuroMap export</title></head>\n<body>\n';
+      '<?xml version="1.0" encoding="UTF-8"?>\n<opml version="2.0">\n<head><title>Glauka export</title></head>\n<body>\n';
     for (const root of roots) {
       const todo = [{ node: root, close: false, depth: 1 }];
       while (todo.length) {
@@ -197,12 +197,14 @@
           continue;
         }
         const children = n.children || [];
+        const href = safeHref(n.linkUrl);
         out +=
           pad +
           '<outline text="' +
           attr(n.text) +
           '"' +
           (n.notes ? ' _note="' + attr(n.notes) + '"' : "") +
+          (href ? ' url="' + attr(href) + '"' : "") +
           (children.length ? ">" : " />") +
           "\n";
         if (children.length) {

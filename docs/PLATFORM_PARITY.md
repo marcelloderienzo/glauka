@@ -1,38 +1,32 @@
-# Funzioni e compatibilità
+# Funzioni e compatibilità (Stato verificato)
 
-## Stato corrente — 24 ottobre 2026
+> **Ultimo aggiornamento:** 30 dicembre 2026 · **Sorgente di verità versioni:** [`versions.json`](../versions.json)
 
-`versions.json` distingue desktop/editor **7.4.0-rc.1**, pacchetto Android **0.6.0-rc.1-private** e base storica Android **6.16.0**. Quest'ultima non descrive tutti gli aggiornamenti successivi: `editor_features_scope` ne chiarisce il significato; `shared_modules_version` e `shared_modules` elencano il sottoinsieme di codice condiviso aggiornato. Il gate locale registra entrambe le informazioni. Questi campi non certificano parità completa o collaudo nativo.
-
-- Windows/macOS usano gli stessi sorgenti dell'editor desktop e gli stessi componenti condivisi. Backend, finestra nativa, installazione e gestione file richiedono prove sui rispettivi sistemi.
-- Android integra OCR offline, Documento, dashboard, dati Knowledge, grafica e salvataggio/recupero condivisi, con interfacce/adattatori mobili. Corsivo, allineamento e rientro sono ora rispettati anche nel Canvas e nell'esportazione SVG Android.
-- La cache delle misure tipografiche, la separazione dei rami con marcatori, i limiti della centratura e lo stato salvataggio/recupero sono condivisi. L'indice del Canvas veloce appartiene all'editor desktop; non si attribuisce ad Android un renderer che non usa.
-- I limiti di importazione Android, le funzionalità Developer desktop e la disposizione dei pannelli restano distinti. Verifiche browser/staging/compilazione non equivalgono a prove fisiche Windows/macOS/Android.
-
-Dettagli e prove di questo incremento: [percorso di miglioramento](qa/2026-10-24-main-quality-path.md).
-
-## Riferimento storico — editor 6.15.1
-
-| Funzione editor 6.15.1 | Windows / Mac 6.15.1 | Android Free 0.4 |
+| Piattaforma | Versione ufficiale | Note |
 | --- | --- | --- |
-| Ordine originale dei rami senza ordinamento per altezza | Sì, algoritmo comune | Sì, algoritmo comune |
-| Navigazione visiva destra alto→basso, sinistra basso→alto | Sì | Sì, pulsante touch Ramo |
-| Lati espliciti nei file XMind JSON/XML | Sì | Sì |
-| Anteprima e soglie 80/100/125/150/200 nodi | Sì | Sì, testo/Markdown e XMind esterni |
-| Conservazione di note, immagini e lati durante la suddivisione | Sì | Sì, con test |
-| Etichette sui recinti | Sì | Sì, modifica touch e salvataggio nel modello |
-| Sfondi Notte/Ardesia/Oceano/Carta/Perla | Palette con anteprime in Formato & Stile | Stessa palette in Stile, scelta persistente |
-| Distribuzione a passi 25% | Sì | Sì |
-| ID dei modelli AI invece del nome visualizzato | Sì | Sì, nei controlli disponibili all'edizione |
-| Controlli aggiunti in IT/EN | Sì | Sì |
-| Installer con EXE vecchio in uso | Windows 6.15.1 | Non applicabile |
-| Swift/WebKit, firma e DMG | Solo Mac | Non applicabile |
-| Attivazione Developer e backend Go | Edizione privata desktop | Non inclusi nell'app Free |
+| **Desktop Editor (Windows / macOS)** | **`1.0.4`** | Sorgenti condivisi in `apps/desktop-shared/editor/` + backend Go (`apps/desktop-shared/src/`). |
+| **Android Free** | **`0.6.22`** (`version_code: 28`, base storica `6.16.0`) | `apps/android/editor/` + shell Java/WebView (`apps/android/native/`). Esclude AI Studio/Developer desktop. |
+| **Glauka Studio** | **`1.0.0`** | Servizio separato locale (`port: 3940`). |
 
-## Limiti da conoscere
+## Matrice di parità reale Desktop vs Android
 
-La UI mobile non replica la disposizione dei pannelli desktop. I backup NeuroMap nativi continuano a usare il percorso originale, per conservare schede, relazioni e metadati; non vengono divisi come semplici outline. Un XMind con metadati NeuroMap nativi segue lo stesso percorso di ripristino. Le altre importazioni XMind usano la nuova anteprima.
+| Area | Desktop (`1.0.4`) | Android Free (`0.6.22`) |
+| --- | --- | --- |
+| **Motore mappa (`packages/map-core/`)** | ✅ Completo (`MAX_TABS=100`, `MAX_NODES=50000`) | ✅ Condiviso (`MAX_TABS=100`, `MAX_NODES=50000`) |
+| **Layout organico, radiale (con cap), floating e immagini allegate** | ✅ Completo (`_nmAttachedPictures`, `balanceBias`) | ✅ Allineato (`_nmAttachedPictures`, `balanceBias`, `radialRibbon` cap) |
+| **Renderer canvas & spatial index** | ✅ `fast-canvas.js` + `fast-canvas-spatial.js` + griglia batched | ✅ `fast-canvas-spatial.js` incluso in staging + griglia batched + `drawBoundariesRecursive` iterativo |
+| **Drag & drop, anteprima e multi-touch** | ✅ `preview === commit`, isolamento `ownFloat`, cancel su pinch | ✅ Condiviso + cancel immediato al 2° dito |
+| **Stile rami nell'inspector** | ✅ Settings Center (`#gl-branches-control`) | ✅ Accordion *Rami e collegamenti* nell'inspector (senza `radial`) |
+| **Persistenza, Recovery & Anti-data-loss** | ✅ Guard `originSheetCount`, SHA-256 `.xmind`, reset identità `#menu-new-map` | ✅ Guard `originSheetCount`, SHA-256 `.xmind`, `androidDocId*` persistiti, reset identità `#menu-new-map` |
+| **Import/Export OPML** | ✅ `_note` e `url` preservati (Core + Export Hub) | ✅ Condiviso via `packages/map-core/` |
+| **Spaced Repetition (Flashcard)** | ✅ SM-2 (`easeFactor` 1.3–3.0, `reps`, whitelist import, paginazione archivio >120) | ✅ SM-2 (`easeFactor` 1.3–3.0, `reps`, whitelist import) |
+| **AI Studio, OCR offline PDF, Knowledge DB, Version History, Split View** | ✅ Inclusi nell'edizione Desktop | ⚠️ Non tutti montati nel bundle Free (`apps/android/editor/sources.json`: 25 file vs 85 Desktop) |
+| **Localizzazione (8 lingue offline)** | ✅ IT, EN, DE, ES, FR, PT, AR, ZH-CN | ✅ IT, EN, DE, ES, FR, PT, AR, ZH-CN |
 
-Il motore Android mantiene i limiti di sicurezza per file (100 MB), profondità (100 livelli) e singola mappa (3500 nodi). La suddivisione crea schede più piccole; il numero di schede e il consumo di memoria dipendono dal telefono. Gli stili e gli oggetti esterni a quelli supportati dal parser XMind non sono coperti da una promessa di round-trip completo.
+## Limiti noti (onesti)
 
-I test browser esercitano la UI touch e il modello, senza simulare un dispositivo Android reale o tutto WebKit macOS. Installazione su telefono, dialoghi nativi, tastiera Mac e uso prolungato restano verifiche manuali. Le build debug/private non equivalgono a release firmate per gli store.
+- **Android vs Desktop**: `apps/android/editor/sources.json` carica un sottoinsieme mirato (`25` sorgenti contro `85` Desktop) per mantenere l'app leggera e focalizzata sulla modifica touch. Funzioni come OCR/PDF studio completo, Split View, Knowledge DB avanzato e AI Studio restano Desktop-first.
+- **PDF export**: attualmente esporta pagine JPEG ad alta risoluzione (testo non selezionabile); la generazione PDF vettoriale con font embedded è prevista come modulo dedicato futuro.
+- **OCR offline**: attualmente include il modello `ita-best-wasm6` (italiano); i pacchetti multilingua scaricabili on-demand sono da integrare separatamente.
+- **Verifica fisica**: i test automatici Node, Go, Python e Playwright verificano logica, bundling e WebView Chromium; installazione e prove fisiche su Windows, macOS e dispositivi Android restano verifiche manuali prima del rilascio pubblico.
+- **Firma Windows**: gli eseguibili compilati localmente senza certificato Authenticode mostrano l'avviso SmartScreen.

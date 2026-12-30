@@ -1236,12 +1236,15 @@
         const now = Date.now();
         for (const c of chosen) {
           const prev = Number(c.sr?.intervalDays) || 0;
-          const nextDays = Math.max(3, Math.min(3650, Math.round(prev * 2.25) || 3));
+          const oldEf = Number.isFinite(c.sr?.easeFactor) ? Math.max(1.3, Math.min(3.0, c.sr.easeFactor)) : 2.5;
+          const nextDays = Math.max(3, Math.min(3650, Math.round(prev * oldEf) || 3));
           c.srStatus = 3;
           c.sr = {
             lastReviewedAt: now,
             dueAt: now + nextDays * 86400000,
             intervalDays: nextDays,
+            easeFactor: Math.min(3.0, +(oldEf + 0.1).toFixed(2)),
+            reps: (Number.isSafeInteger(c.sr?.reps) && c.sr.reps >= 0 ? c.sr.reps : 0) + 1,
             reviews: (Number(c.sr?.reviews) || 0) + 1,
             lapses: Number(c.sr?.lapses) || 0,
           };

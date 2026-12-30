@@ -20,6 +20,7 @@
         const recoveryBridge=window.neuromapDesktop || window.NeuroMapRecovery?.bridge;
         const restored = recoveryBridge ? false : this.loadAutosave();
         this.bindUI();
+        globalThis.GlaukaHooks?.emit('app:ready', this);
         if (recoveryBridge) {
           // Native autosave is stored in AppData, not in Chromium's small localStorage quota.
           this._desktopRecoveryPending=true;

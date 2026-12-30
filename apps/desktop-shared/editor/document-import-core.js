@@ -124,16 +124,46 @@
  }
  function extractDocxXml(xml){
   if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('DOCX XML entities are not accepted');
-  const paragraphs=[],re=/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/g;
-  let match;
-  while((match=re.exec(xml))!==null){
-   const body=match[1],style=/\<w:pStyle\b[^>]*\bw:val="([^"]+)"/.exec(body)?.[1]||'';
-   const level=/^(?:Heading|Titolo)([1-6])$/i.exec(style);
-   const content=body.replace(/<w:tab\b[^>]*\/>/g,' ').replace(/<w:br\b[^>]*\/>/g,'\n');
-   const words=[...content.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)]
-    .map(x=>xmlDecode(x[1])).join('').replace(/\s+/g,' ').trim();
-   if(words)paragraphs.push({text:words,level:level?Number(level[1]):0});
-   if(paragraphs.length>MAX_NODES)throw Error('DOCX exceeds 250 paragraphs');
+  const paragraphs=[];
+  if(typeof DOMParser==='function'){
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   if(doc.querySelector('parsererror'))throw Error('DOCX XML is malformed');
+   const byLocal=(el,name)=>el.getElementsByTagName('*');
+   const nodes=doc.getElementsByTagName('*');
+   for(let i=0;i<nodes.length;i++){
+    const p=nodes[i];
+    if(p.localName!=='p')continue;
+    let style='';
+    const parts=[];
+    const walk=el=>{
+     for(let c=el.firstChild;c;c=c.nextSibling){
+      if(c.nodeType!==1)continue;
+      if(c.localName==='pStyle'){
+       for(let a=0;a<c.attributes.length;a++){if(c.attributes[a].localName==='val'){style=c.attributes[a].value||'';break;}}
+      }else if(c.localName==='tab')parts.push(' ');
+      else if(c.localName==='br')parts.push('\n');
+      else if(c.localName==='t')parts.push(c.textContent||'');
+      else if(c.localName!=='p')walk(c);
+     }
+    };
+    walk(p);
+    const level=/^(?:Heading|Titolo)([1-6])$/i.exec(style);
+    const words=parts.join('').replace(/\s+/g,' ').trim();
+    if(words)paragraphs.push({text:words,level:level?Number(level[1]):0});
+    if(paragraphs.length>MAX_NODES)throw Error('DOCX exceeds 250 paragraphs');
+   }
+  }else{
+   const re=/<w:p(?:\s[^>]*)?>([\s\S]*?)<\/w:p>/g;
+   let match;
+   while((match=re.exec(xml))!==null){
+    const body=match[1],style=/\<w:pStyle\b[^>]*\bw:val=["']([^"']+)["']/.exec(body)?.[1]||'';
+    const level=/^(?:Heading|Titolo)([1-6])$/i.exec(style);
+    const content=body.replace(/<w:tab\b[^>]*\/>/g,' ').replace(/<w:br\b[^>]*\/>/g,'\n');
+    const words=[...content.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)]
+     .map(x=>xmlDecode(x[1])).join('').replace(/\s+/g,' ').trim();
+    if(words)paragraphs.push({text:words,level:level?Number(level[1]):0});
+    if(paragraphs.length>MAX_NODES)throw Error('DOCX exceeds 250 paragraphs');
+   }
   }
   if(!paragraphs.length)throw Error('DOCX contains no readable paragraphs');
   const top=[],stack=[];

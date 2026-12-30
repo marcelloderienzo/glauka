@@ -59,7 +59,7 @@ for(const platform of ['desktop','android']){
   const hud=page.locator('.hud-bottom-left');
   await hud.evaluate(e=>e.scrollTop=e.scrollHeight/2);
   await expect.poll(()=>hud.evaluate(e=>{
-   const heading=e.querySelector('.nm-settings-sticky-header'),r=heading.getBoundingClientRect(),h=e.getBoundingClientRect();
+   const heading=e.querySelector('.nm-settings-sticky-header, .nm-side-panel-heading, .hud-header'),r=heading.getBoundingClientRect(),h=e.getBoundingClientRect();
    const top=document.elementFromPoint(h.x+h.width/2,h.y+3);
    return {offset:Math.round(r.top-h.top),covered:heading.contains(top)};
   })).toEqual({offset:1,covered:true});

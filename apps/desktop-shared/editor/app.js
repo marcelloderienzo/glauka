@@ -30,6 +30,7 @@
         // The Home may replace ONLY this explicit first-run placeholder.
         this._nmHomePlaceholder=!restored;
         this.bindUI();
+        globalThis.GlaukaHooks?.emit('app:ready', this);
         if (startsBlank) {
           this._desktopRecoveryPending=false;
           this._desktopRecoveryReady=Promise.resolve();

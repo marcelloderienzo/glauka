@@ -168,7 +168,7 @@
             let count=0;
             for(let i=0;i<docs.length;i++){
               const importOptions={newTab:i===0?options.newTab!==false:true};
-              const imported=docs[i].children?.length
+              const imported=docs[i].children?.length&&countTreeNodes(docs[i])>125
                 ?await app.importHierarchyPreview(docs[i],importOptions)
                 :app.importHierarchy(docs[i],importOptions);
               if(!imported)break;

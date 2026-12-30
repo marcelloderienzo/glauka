@@ -545,7 +545,7 @@
   width: max-content;
   position: fixed;
   inset: auto;
-  z-index: 2147483647;
+  z-index: var(--z-toast, 4200);
   box-sizing: border-box;
   margin: 0;
   padding: 9px 12px;

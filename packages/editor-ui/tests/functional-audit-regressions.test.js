@@ -491,7 +491,7 @@ test("Android mobile-next keeps filename container for single Markdown, splits b
 
   // 1) Single Markdown document -> falls through to importText preview flow (preserves filename container).
   await app.importFile(makeFile("# QA Title\n\n## Branch A\n\n- Leaf 1\n", "roundtrip.md"));
-  // 2) Clean Markdown batch -> routes each document with topics through importHierarchyPreview.
+  // 2) Clean Markdown batch (<=125 nodes per map) -> imports each document directly without modal wrap.
   await app.importFile(makeFile("# One\n- A\n\n---\n\n# Two\n- B\n", "batch.md"));
   // 3) Batch TXT separated by --- -> delegates to originalImport directly.
   await app.importFile(makeFile("One\n  Child\n\n---\n\nTwo\n", "qa-multiple.txt"));
@@ -500,12 +500,12 @@ test("Android mobile-next keeps filename container for single Markdown, splits b
 
   assert.deepEqual(originalCalls, ["qa-multiple.txt"]);
   assert.equal(modalOpened, true);
-  assert.deepEqual(previewCalls, ["One", "Two"]);
+  assert.deepEqual(previewCalls, []);
 
-  // 5) Oversized structured Markdown (>125 nodes) -> keeps Android safe pagination preview.
-  const manyBullets = "# Big Map\n" + Array.from({ length: 130 }, (_, i) => `- Topic ${i}`).join("\n");
+  // 5) Oversized batch Markdown (>125 nodes) -> keeps Android safe pagination preview.
+  const manyBullets = "# Big Map\n" + Array.from({ length: 130 }, (_, i) => `- Topic ${i}`).join("\n") + "\n\n---\n\n# Small\n- X\n";
   await app.importFile(makeFile(manyBullets, "huge.md"));
-  assert.deepEqual(previewCalls, ["One", "Two"]);
+  assert.deepEqual(previewCalls, ["Big Map"]);
 });
 
 test("Settings Center wrap preset options all stay within core <=60 char validation limit", () => {

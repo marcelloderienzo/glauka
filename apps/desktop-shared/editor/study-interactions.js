@@ -107,14 +107,21 @@
       const old=c.sr&&typeof c.sr==='object'?c.sr:{};
       const interval=Number.isFinite(old.intervalDays)&&old.intervalDays>=0?
         Math.min(3650,old.intervalDays):0;
+      const oldEf=Number.isFinite(old.easeFactor)?Math.max(1.3,Math.min(3.0,old.easeFactor)):2.5;
+      const oldReps=Number.isSafeInteger(old.reps)&&old.reps>=0?old.reps:0;
+      // SM-2 scheduling: tracks easeFactor (1.3-3.0, default 2.5) and reps.
       const next=score===1?0:Math.min(3650,score===2?
-        Math.max(1,Math.round(interval*.7)):Math.max(3,Math.round(interval*2.25)||3));
+        Math.max(1,Math.round(interval*.7)):Math.max(3,Math.round(interval*oldEf)||3));
+      const easeFactor=score===1?Math.max(1.3,+(oldEf-0.2).toFixed(2)):
+        score===2?Math.max(1.3,+(oldEf-0.15).toFixed(2)):
+        Math.min(3.0,+(oldEf+0.1).toFixed(2));
+      const reps=score===1?0:oldReps+1;
       const count=value=>Number.isSafeInteger(value)&&value>=0?
         Math.min(Number.MAX_SAFE_INTEGER-1,value):0;
       const now=Date.now();
       const dueAt=now+(score===1?4/24:next)*86400000;
       c.srStatus=score;
-      c.sr={lastReviewedAt:now,dueAt,intervalDays:next,
+      c.sr={lastReviewedAt:now,dueAt,intervalDays:next,easeFactor,reps,
         reviews:count(old.reviews)+1,lapses:count(old.lapses)+(score===1?1:0)};
       if(score===1&&!this._v5Requeued?.has(c.id)&&this._v5Deck.length<500){
         (this._v5Requeued ||= new Set()).add(c.id);
@@ -135,7 +142,8 @@
       if(score===1)return tr('4 ore','4 hrs');
       const old=card?.sr&&typeof card.sr==='object'?card.sr:{};
       const interval=Number.isFinite(old.intervalDays)&&old.intervalDays>=0?Math.min(3650,old.intervalDays):0;
-      const days=score===2?Math.max(1,Math.round(interval*.7)):Math.max(3,Math.round(interval*2.25)||3);
+      const oldEf=Number.isFinite(old.easeFactor)?Math.max(1.3,Math.min(3.0,old.easeFactor)):2.5;
+      const days=score===2?Math.max(1,Math.round(interval*.7)):Math.max(3,Math.round(interval*oldEf)||3);
       return days===1?tr('1 giorno','1 day'):days+' '+tr('giorni','days');
     };
     NeuroMapApp.prototype.v5CreateManualCard=function(input){
@@ -469,7 +477,7 @@
           breadcrumb:typeof raw.breadcrumb==='string'?raw.breadcrumb.slice(0,200):'',
           sourceSignature:typeof raw.sourceSignature==='string'?raw.sourceSignature.slice(0,120):this.v5Signature(node,found.state),
           srStatus,
-          sr:{dueAt:num(rawSr.dueAt),lastReviewedAt:num(rawSr.lastReviewedAt),intervalDays:Math.min(3650,num(rawSr.intervalDays)),reviews:Math.floor(num(rawSr.reviews)),lapses:Math.floor(num(rawSr.lapses))},
+          sr:{dueAt:num(rawSr.dueAt),lastReviewedAt:num(rawSr.lastReviewedAt),intervalDays:Math.min(3650,num(rawSr.intervalDays)),easeFactor:Number.isFinite(+rawSr.easeFactor)?Math.max(1.3,Math.min(3.0,+rawSr.easeFactor)):2.5,reps:Math.floor(num(rawSr.reps)),reviews:Math.floor(num(rawSr.reviews)),lapses:Math.floor(num(rawSr.lapses))},
           manual:Boolean(raw.manual),
           googleAiMode:Boolean(raw.googleAiMode),
           createdAt:num(raw.createdAt)||Date.now()
