@@ -63,7 +63,7 @@ function harness(saved=null){
  const fullscreen=new Node('button');fullscreen.id='btn-fullscreen';bar.append(fullscreen);
  const sidebar=new Node('aside');sidebar.id='inspector-sidebar';document.body.append(sidebar);
  const header=new Node('div');header.className='inspector-header';sidebar.append(header);
- const commandIds=['btn-new-tab','menu-save-file','menu-save-file-as','menu-undo','menu-add-child','btn-spotlight','btn-ai-settings'];
+ const commandIds=['btn-new-tab','menu-save-file','menu-save-file-as','menu-close-all-tabs','menu-undo','menu-add-child','btn-spotlight','btn-ai-settings'];
  for(const id of commandIds){const node=new Node('button');node.id=id;document.body.append(node)}
  const fakeStorage={getItem:key=>storage.get(key)||null,setItem:(key,val)=>storage.set(key,val)};
  const sandbox={document,localStorage:fakeStorage,NeuroMapOrbitCore:core,console,globalThis:null};sandbox.globalThis=sandbox;
@@ -162,4 +162,32 @@ test('audit: saved cyan remains intentionally selected, with no destructive migr
  assert.equal(storage.get('nm_orbit_theme_accent_v2'),undefined);
  const fresh=harness();
  assert.equal(fresh.sandbox.NeuroMapOrbit.get().accent,'auto');
+});
+
+test('command deck discovers and invokes Close all tabs',()=>{
+ const {document,key}=harness();
+ key('P',{ctrlKey:true,shiftKey:true});
+ const panel=document.getElementById('nm-orbit-command-overlay');
+ const search=document.getElementById('nm-orbit-command-search');
+ search.value='chiudi tutte';search.dispatch('input');
+ const rows=panel.querySelectorAll('.nm-orbit-command-result');
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].dataset.action,'menu-close-all-tabs');
+ rows[0].click();
+ assert.equal(document.getElementById('menu-close-all-tabs').calls,1);
+ assert.equal(panel.hidden,true);
+});
+
+test('command deck excludes hidden #menu-new-window unless unhidden by desktop bridge',()=>{
+ const {document,sandbox}=harness(),api=sandbox.NeuroMapOrbit;
+ const btn=document.createElement('button');
+ btn.id='menu-new-window';
+ btn.hidden=true;
+ document.body.append(btn);
+ assert.equal(api.find('nuova finestra').some(x=>x.id==='menu-new-window'),false);
+ assert.equal(api.invoke('menu-new-window'),false);
+ btn.hidden=false;
+ assert.equal(api.find('nuova finestra').some(x=>x.id==='menu-new-window'),true);
+ assert.equal(api.invoke('menu-new-window'),true);
+ assert.equal(btn.calls,1);
 });

@@ -156,15 +156,32 @@
 
       static cloneRelationships(relationships = []) {
         if (!Array.isArray(relationships)) return [];
-        return relationships.map(rel => ({
-          id: String(rel.id),
-          fromId: String(rel.fromId),
-          toId: String(rel.toId),
-          label: String(rel.label ?? 'Relazione'),
-          color: String(rel.color || '#f43f5e'),
-          // Flowchart Yes/No/sequence kinds must survive Undo and save.
-          ...(['sequence','yes','no'].includes(rel.kind)?{kind:rel.kind}:{})
-        }));
+        const clampCp = v => Math.round(Math.max(-6000, Math.min(6000, v)) * 10) / 10;
+        const cleanCp = cp => {
+          if (!cp || typeof cp !== 'object' || !cp.cp1 || !cp.cp2) return null;
+          const { dx: dx1, dy: dy1 } = cp.cp1;
+          const { dx: dx2, dy: dy2 } = cp.cp2;
+          if (![dx1, dy1, dx2, dy2].every(v => typeof v === 'number' && Number.isFinite(v))) return null;
+          return {
+            cp1: { dx: clampCp(dx1), dy: clampCp(dy1) },
+            cp2: { dx: clampCp(dx2), dy: clampCp(dy2) }
+          };
+        };
+        return relationships.map(rel => {
+          const cp = cleanCp(rel.controlPoints);
+          return {
+            id: String(rel.id),
+            fromId: String(rel.fromId),
+            toId: String(rel.toId),
+            label: String(rel.label ?? 'Relazione'),
+            color: String(rel.color || '#f43f5e'),
+            // Flowchart Yes/No/sequence kinds must survive Undo and save.
+            ...(['sequence','yes','no'].includes(rel.kind)?{kind:rel.kind}:{}),
+            ...(cp ? { controlPoints: cp } : {}),
+            ...(['solid','dotted','long-dash'].includes(rel.lineStyle)?{lineStyle:rel.lineStyle}:{}),
+            ...(['none','both'].includes(rel.arrowStyle)?{arrowStyle:rel.arrowStyle}:{})
+          };
+        });
       }
 
       static cloneImages(images = []) {

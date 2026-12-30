@@ -55,7 +55,7 @@
    const original=Renderer.prototype.render;
    Renderer.prototype.render=function(ctx,transform){
     if(!ctx)return original.call(this,ctx,transform);
-    const stateKeys=['selectedNodeId','selectedNodeIds','selectedImageId','selectedRelationshipId','hoveredNodeId','hoveredImageId','hoveredRelationshipId','hoveredBadgeNodeId'],rendererKeys=['dragHoverNodeId','snapTargetNodeId','relationshipDraft','pulse','hoveredBoundaryId'];
+    const stateKeys=['selectedNodeId','selectedNodeIds','selectedImageId','selectedRelationshipId','hoveredNodeId','hoveredImageId','hoveredRelationshipId','hoveredBadgeNodeId'],rendererKeys=['dragHoverNodeId','snapTargetNodeId','relationshipDraft','pulse','hoveredBoundaryId','hoveredRelHandle'];
     const saved=stateKeys.map(k=>this.state[k]),savedRenderer=rendererKeys.map(k=>this[k]),previous=this.ctx;
     stateKeys.forEach(k=>this.state[k]=k==='selectedNodeIds'?[]:null);rendererKeys.forEach(k=>this[k]=null);
     try{return original.call(this,ctx,transform);}finally{stateKeys.forEach((k,i)=>this.state[k]=saved[i]);rendererKeys.forEach((k,i)=>this[k]=savedRenderer[i]);this.ctx=previous;}

@@ -1,5 +1,6 @@
 import Cocoa
 import WebKit
+import UniformTypeIdentifiers
 
 private enum GlaukaMacEditScript {
     // Keep this text identical to apps/macos/native/mac-edit.js.
@@ -187,14 +188,407 @@ private enum GlaukaNativeLanguage {
     static func text(_ key: String) -> String { messages[current]?[key] ?? messages["en"]?[key] ?? "Glauka" }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate {
-    var window: NSWindow!
-    var web: WKWebView!
-    var backend: Process?
+final class GlaukaWindowController: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, NSWindowDelegate {
+    weak var delegate: AppDelegate?
+    let window: NSWindow
+    let web: WKWebView
+    let slot: String
+    let isPrimary: Bool
     var closeAllowed = false
     var closeInProgress = false
+    var closeAttempt = 0
+    var closeTimeout: DispatchWorkItem?
+    var closeRecoveryAlertOpen = false
+    var pageEditingText = false
+    var pageShortcutBlocked = false
+    var startupComplete = false
+    private(set) var isClosed = false
+    private var closeTask: Task<Void, Never>?
+    private var recoveryAlertOpen = false
+    private var terminationCompletion: ((Bool) -> Void)?
+
+    init(delegate: AppDelegate, url: URL, slot: String, isPrimary: Bool, cascadeFrom sourceWindow: NSWindow?) {
+        self.delegate = delegate
+        self.slot = slot
+        self.isPrimary = isPrimary
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.userContentController.addUserScript(WKUserScript(
+            source: GlaukaMacEditScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.allowsMagnification = false
+        web.underPageBackgroundColor = NSColor.windowBackgroundColor
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 1360, height: 840),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        window.isReleasedWhenClosed = false
+        window.tabbingMode = .disallowed
+        // Do not label the production application as a private Developer build.
+        let version = (Bundle.main.object(forInfoDictionaryKey: "GlaukaReleaseVersion") as? String)
+            ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
+        let editionTitle = Bundle.main.bundleIdentifier?.hasSuffix(".developer") == true
+            ? "Glauka Developer" : "Glauka"
+        window.title = version.isEmpty ? editionTitle : editionTitle + " — " + version
+        // Inherit the user's macOS appearance; the web canvas manages its own theme.
+        window.colorSpace = NSColorSpace.sRGB
+        window.minSize = NSSize(width: 720, height: 500)
+        window.contentView = web
+        self.window = window
+        self.web = web
+        super.init()
+        config.userContentController.add(self, name: "neuromapClipboard")
+        config.userContentController.add(self, name: "neuromapOpenURL")
+        config.userContentController.add(self, name: "neuromapEditState")
+        config.userContentController.add(self, name: "neuromapNewWindow")
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        window.delegate = self
+        if let anchor = sourceWindow {
+            var frame = anchor.frame
+            frame.origin.x += 28
+            frame.origin.y -= 28
+            if let screenFrame = (anchor.screen ?? NSScreen.main)?.visibleFrame {
+                if frame.maxX > screenFrame.maxX { frame.origin.x = screenFrame.minX + 28 }
+                if frame.origin.x < screenFrame.minX { frame.origin.x = screenFrame.minX }
+                if frame.minY < screenFrame.minY { frame.origin.y = max(screenFrame.minY, screenFrame.maxY - frame.height - 28) }
+                if frame.maxY > screenFrame.maxY { frame.origin.y = max(screenFrame.minY, screenFrame.maxY - frame.height) }
+            }
+            window.setFrameOrigin(frame.origin)
+        } else {
+            window.center()
+        }
+        window.makeKeyAndOrderFront(nil)
+        web.load(URLRequest(url: url))
+    }
+
+    private func trustedPage(_ candidate: URL?) -> Bool {
+        delegate?.trustedPage(candidate) ?? false
+    }
+
+    func nativeTextFocused() -> Bool { !isClosed && window.firstResponder is NSText }
+
+    func runEditorCommand(_ command: String) {
+        guard !isClosed, trustedPage(web.url) else { return }
+        web.evaluateJavaScript(command, completionHandler: nil)
+    }
+
+    func showWebRecovery(_ reason: String) {
+        guard !isClosed, !recoveryAlertOpen else { return }
+        recoveryAlertOpen = true
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = GlaukaNativeLanguage.text("webFailure")
+        alert.informativeText = reason + "\n" + GlaukaNativeLanguage.text("recoveryHint")
+        alert.addButton(withTitle: GlaukaNativeLanguage.text("retry"))
+        alert.addButton(withTitle: GlaukaNativeLanguage.text("close"))
+        let selection = alert.runModal()
+        recoveryAlertOpen = false
+        guard !isClosed else { return }
+        if selection == .alertFirstButtonReturn {
+            web.reload()
+        } else {
+            closeAllowed = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, !self.isClosed else { return }
+                self.window.close()
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard !isClosed else { return }
+        startupComplete = true
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        guard !isClosed else { return }
+        showWebRecovery(GlaukaNativeLanguage.text("webCrash"))
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        guard !isClosed else { return }
+        let cause = error as NSError
+        if cause.domain == NSURLErrorDomain && cause.code == NSURLErrorCancelled { return }
+        showWebRecovery(cause.localizedDescription)
+    }
+
+    @available(macOS 12.0, *)
+    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+        guard origin.protocol == "http", origin.host == "127.0.0.1", frame.isMainFrame, type == .microphone,
+              trustedPage(frame.request.url), let trusted = delegate?.currentTrustedOrigin, origin.port == trusted.port else { decisionHandler(.deny); return }
+        decisionHandler(.prompt)
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        // Never bypass host isolation for subframes. Only same-origin
+        // application pages and their locally generated blob previews may load.
+        // CSP remains defense in depth, not the sole authorization boundary.
+        if navigationAction.targetFrame?.isMainFrame == false {
+            guard let requested = navigationAction.request.url else { decisionHandler(.cancel); return }
+            let blobOrigin = requested.scheme == "blob"
+                ? URL(string: String(requested.absoluteString.dropFirst("blob:".count))) : nil
+            if trustedPage(requested) || (requested.absoluteString == "about:blank") ||
+               (blobOrigin != nil && trustedPage(blobOrigin)) {
+                decisionHandler(.allow)
+            } else { decisionHandler(.cancel) }
+            return
+        }
+        guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
+        if trustedPage(url) { decisionHandler(.allow); return }
+        // Only explicit user clicks can open public web links in the default browser.
+        // Never navigate the app to another process on 127.0.0.1 or to file/data/javascript URLs.
+        if navigationAction.navigationType == .linkActivated &&
+           (url.scheme == "https" || url.scheme == "http") &&
+           url.host != "127.0.0.1" && url.host != "localhost" &&
+           url.user == nil && url.password == nil {
+            NSWorkspace.shared.open(url)
+        }
+        decisionHandler(.cancel)
+    }
+
+    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
+        // Insert and draw, and every other local file button, depend on this.
+        // A hidden display:none input never reaches here; the page shows it first.
+        guard trustedPage(webView.url), frame.isMainFrame else { completionHandler(nil); return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = parameters.allowsDirectories
+        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+        panel.resolvesAliases = true
+        panel.begin { response in
+            completionHandler(response == .OK ? panel.urls : nil)
+        }
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard let url = navigationAction.request.url,
+              (url.scheme == "https" || url.scheme == "http"),
+              let host = url.host, !host.isEmpty, host != "127.0.0.1", host != "localhost",
+              url.user == nil, url.password == nil else {
+            return nil
+        }
+        NSWorkspace.shared.open(url)
+        return nil
+    }
+
+    // The JS Save / Discard / Cancel dialog is still authoritative whenever
+    // WebKit responds. If WebKit hangs, never terminate without a native choice.
+    private func finishClose(allowed: Bool, attempt: Int) {
+        guard !isClosed, closeInProgress, !closeRecoveryAlertOpen, attempt == closeAttempt else { return }
+        closeTimeout?.cancel()
+        closeTimeout = nil
+        closeTask = nil
+        closeInProgress = false
+        closeAllowed = allowed
+        let completion = terminationCompletion
+        terminationCompletion = nil
+        if let completion = completion {
+            completion(allowed)
+        } else if allowed {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, !self.isClosed else { return }
+                self.window.performClose(nil)
+            }
+        }
+    }
+
+    func offerUnresponsiveClose(attempt: Int) {
+        guard !isClosed, closeInProgress, attempt == closeAttempt, !closeRecoveryAlertOpen else { return }
+        closeRecoveryAlertOpen = true
+        // Invalidate any late web callback while a native answer is required.
+        closeAttempt += 1
+        closeTimeout?.cancel()
+        closeTimeout = nil
+        closeTask?.cancel()
+        closeTask = nil
+        window.makeKeyAndOrderFront(nil)
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = GlaukaNativeLanguage.text("unresponsiveClose")
+        alert.informativeText = GlaukaNativeLanguage.text("unsavedCloseWarning")
+        alert.addButton(withTitle: GlaukaNativeLanguage.text("stayInApp"))
+        alert.addButton(withTitle: GlaukaNativeLanguage.text("forceQuit"))
+        let answer = alert.runModal()
+        closeRecoveryAlertOpen = false
+        closeInProgress = false
+        guard !isClosed else {
+            let pending = terminationCompletion
+            terminationCompletion = nil
+            pending?(true)
+            return
+        }
+        let force = answer == .alertSecondButtonReturn
+        closeAllowed = force
+        let completion = terminationCompletion
+        terminationCompletion = nil
+        if let completion = completion {
+            completion(force)
+        } else if force {
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self, !self.isClosed else { return }
+                self.window.performClose(nil)
+            }
+        }
+    }
+
+    func beginClose(completion: ((Bool) -> Void)? = nil) {
+        if isClosed {
+            completion?(true)
+            return
+        }
+        if closeRecoveryAlertOpen {
+            completion?(false)
+            return
+        }
+        if closeInProgress {
+            if completion != nil && terminationCompletion == nil {
+                terminationCompletion = completion
+            }
+            // A second Close or Cmd+Q offers an immediate explicit escape.
+            offerUnresponsiveClose(attempt: closeAttempt)
+            return
+        }
+        if let completion = completion {
+            terminationCompletion = completion
+        }
+        closeInProgress = true
+        closeAttempt += 1
+        let attempt = closeAttempt
+        let watchdog = DispatchWorkItem { [weak self] in
+            self?.offerUnresponsiveClose(attempt: attempt)
+        }
+        closeTimeout = watchdog
+        // Saving a large workspace or interacting with a native Save dialog
+        // can take time. Never interrupt it after a short fixed delay.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 90, execute: watchdog)
+        closeTask?.cancel()
+        closeTask = Task { @MainActor [weak self] in
+            guard let self = self, !Task.isCancelled, !self.isClosed else { return }
+            let allowed: Bool
+            do {
+                let response = try await self.web.callAsyncJavaScript(
+                    "return window.NeuroMapLifecycle ? await window.NeuroMapLifecycle.requestClose() : !window.neuroMapApp",
+                    arguments: [:], in: nil, contentWorld: .page)
+                allowed = (response as? Bool) == true
+            } catch {
+                guard !Task.isCancelled, !self.isClosed, self.closeInProgress, attempt == self.closeAttempt,
+                      !self.closeRecoveryAlertOpen else { return }
+                NSAlert(error: error).runModal()
+                self.finishClose(allowed: false, attempt: attempt)
+                return
+            }
+            guard !Task.isCancelled, !self.isClosed else { return }
+            self.finishClose(allowed: allowed, attempt: attempt)
+        }
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard !isClosed else { return }
+        if message.name == "neuromapNewWindow" {
+            guard message.frameInfo.isMainFrame, trustedPage(message.frameInfo.request.url) else { return }
+            delegate?.openNewWindow(relativeTo: self)
+            return
+        }
+        if message.name == "neuromapOpenURL" {
+            guard message.frameInfo.isMainFrame,
+                  trustedPage(message.frameInfo.request.url),
+                  let text = message.body as? String, text.utf8.count <= 2048,
+                  let url = URL(string: text),
+                  (url.scheme == "https" || url.scheme == "http"),
+                  let host = url.host, !host.isEmpty, host != "127.0.0.1", host != "localhost",
+                  url.user == nil, url.password == nil else { return }
+            NSWorkspace.shared.open(url)
+            return
+        }
+        if message.name == "neuromapEditState" {
+            guard message.frameInfo.isMainFrame, trustedPage(message.frameInfo.request.url),
+                  let body = message.body as? [String: Any] else { return }
+            pageEditingText = body["editing"] as? Bool ?? false
+            pageShortcutBlocked = body["blocked"] as? Bool ?? false
+            return
+        }
+        guard message.frameInfo.isMainFrame, trustedPage(message.frameInfo.request.url),
+              let body = message.body as? [String: Any], let id = body["id"] as? String,
+              id.range(of: "^clip_[a-fA-F0-9-]{36}$", options: .regularExpression) != nil,
+              let kind = body["kind"] as? String else { return }
+        var result: [String: Any] = ["id": id]
+        if kind == "png", let encoded = body["text"] as? String {
+            if NeuroMapClipboard.writePNG(encoded) { result["text"] = "" }
+            else { result["error"] = GlaukaNativeLanguage.text("clipboardError") }
+        } else if kind == "read" { result["text"] = NeuroMapClipboard.read() }
+        else if kind == "write", let text = body["text"] as? String, text.utf8.count <= 6_400_000 {
+            if NeuroMapClipboard.write(text) { result["text"] = "" }
+            else { result["error"] = GlaukaNativeLanguage.text("clipboardError") }
+        } else { result["error"] = GlaukaNativeLanguage.text("clipboardInvalid") }
+        guard let data = try? JSONSerialization.data(withJSONObject: result),
+              let json = String(data: data, encoding: .utf8) else { return }
+        web.evaluateJavaScript("window.NeuroMapDesktopWorkflow.clipboardReply(" + json + ")", completionHandler: nil)
+    }
+
+    func windowShouldClose(_ sender: NSWindow) -> Bool {
+        if isClosed || closeAllowed { return true }
+        beginClose()
+        return false
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard !isClosed else { return }
+        isClosed = true
+        closeTimeout?.cancel()
+        closeTimeout = nil
+        closeTask?.cancel()
+        closeTask = nil
+        closeInProgress = false
+        closeAttempt += 1
+        web.stopLoading()
+        let userContent = web.configuration.userContentController
+        userContent.removeScriptMessageHandler(forName: "neuromapClipboard")
+        userContent.removeScriptMessageHandler(forName: "neuromapOpenURL")
+        userContent.removeScriptMessageHandler(forName: "neuromapEditState")
+        userContent.removeScriptMessageHandler(forName: "neuromapNewWindow")
+        userContent.removeAllUserScripts()
+        if #available(macOS 11.0, *) {
+            userContent.removeAllScriptMessageHandlers()
+        }
+        web.navigationDelegate = nil
+        web.uiDelegate = nil
+        window.delegate = nil
+        let pending = terminationCompletion
+        terminationCompletion = nil
+        if let pending = pending { pending(true) }
+        delegate?.windowDidClose(self)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let alert = NSAlert(); alert.messageText = message; alert.runModal(); completionHandler()
+    }
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let alert = NSAlert(); alert.messageText = message; alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: GlaukaNativeLanguage.text("cancel"))
+        completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        let alert = NSAlert(); alert.messageText = prompt
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: GlaukaNativeLanguage.text("cancel"))
+        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+        input.stringValue = defaultText ?? ""
+        alert.accessoryView = input
+        completionHandler(alert.runModal() == .alertFirstButtonReturn ? input.stringValue : nil)
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var windowControllers: [GlaukaWindowController] = []
+    var backend: Process?
+    var closeAllowed = false
     var pendingQuit = false
+    private var quitQueue: [GlaukaWindowController] = []
     private var trustedOrigin: URL?
+    var currentTrustedOrigin: URL? { trustedOrigin }
     private var backendInputPipe: Pipe?
     private var backendInput: FileHandle?
     private let diagnosticsQueue = DispatchQueue(label: "it.glauka.macos.diagnostics", qos: .utility)
@@ -207,18 +601,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     private let documentWriter = DispatchQueue(label: "it.glauka.macos.documents", qos: .utility)
     private var startupComplete = false
     private var startupTimeout: DispatchWorkItem?
-    private var recoveryAlertOpen = false
-    private var closeAttempt = 0
-    private var closeTimeout: DispatchWorkItem?
-    private var closeRecoveryAlertOpen = false
-    private var pageEditingText = false
-    private var pageShortcutBlocked = false
 
     // Only the exact port started by our own backend is a privileged origin.
-    private func trustedPage(_ candidate: URL?) -> Bool {
+    func trustedPage(_ candidate: URL?) -> Bool {
         guard let url = candidate, let origin = trustedOrigin else { return false }
         return url.scheme == "http" && url.host == "127.0.0.1" && url.port == origin.port &&
                url.user == nil && url.password == nil
+    }
+    private func activeWindowController() -> GlaukaWindowController? {
+        if let key = NSApp.keyWindow, let match = windowControllers.first(where: { $0.window === key }) { return match }
+        if let main = NSApp.mainWindow, let match = windowControllers.first(where: { $0.window === main }) { return match }
+        return windowControllers.first(where: { $0.isPrimary }) ?? windowControllers.first
     }
     // Finder may deliver open events before applicationDidFinishLaunching.
     private let supportedDocuments: Set<String> = [
@@ -261,8 +654,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                 alert.runModal()
             }
         }
+        if backend?.isRunning == true,
+           accepted > 0,
+           !windowControllers.contains(where: { $0.isPrimary }),
+           let baseURL = trustedOrigin {
+            show(url: baseURL, slot: "primary", isPrimary: true, blank: false, cascadeFrom: activeWindowController())
+        }
         flushPendingDocuments()
-        if window != nil { NSApp.activate(ignoringOtherApps: true) }
+        if !windowControllers.isEmpty {
+            if let primary = windowControllers.first(where: { $0.isPrimary }) {
+                primary.window.makeKeyAndOrderFront(nil)
+            }
+            NSApp.activate(ignoringOtherApps: true)
+        }
         return accepted
     }
     private func flushPendingDocuments() {
@@ -469,6 +873,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return true
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSWindow.allowsAutomaticWindowTabbing = false
         // File-open Apple events may arrive just AFTER didFinishLaunching.
         // A duplicate launcher with no pending files should briefly defer
         // forwarding so those events are not silently lost on termination.
@@ -607,12 +1012,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let fileItem = NSMenuItem()
         let file = NSMenu(title: GlaukaNativeLanguage.text("fileMenu"))
-        let create = NSMenuItem(title: GlaukaNativeLanguage.text("newMap"), action: #selector(createMapFromMenu(_:)), keyEquivalent: "n")
+        let newWindow = NSMenuItem(title: GlaukaNativeLanguage.text("newWindow"), action: #selector(newWindowFromMenu(_:)), keyEquivalent: "n")
+        newWindow.target = self
+        file.addItem(newWindow)
+        let create = NSMenuItem(title: GlaukaNativeLanguage.text("newTab"), action: #selector(createMapFromMenu(_:)), keyEquivalent: "t")
         create.target = self
         file.addItem(create)
         let open = NSMenuItem(title: GlaukaNativeLanguage.text("openMap"), action: #selector(openMapFromMenu(_:)), keyEquivalent: "o")
         open.target = self
         file.addItem(open)
+        file.addItem(.separator())
         let save = NSMenuItem(title: GlaukaNativeLanguage.text("saveMap"), action: #selector(saveMapFromMenu(_:)), keyEquivalent: "s")
         save.target = self
         file.addItem(save)
@@ -621,7 +1030,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         saveAll.target = self
         file.addItem(saveAll)
         file.addItem(.separator())
-        file.addItem(NSMenuItem(title: GlaukaNativeLanguage.text("closeWindow"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        let closeTab = NSMenuItem(title: GlaukaNativeLanguage.text("closeTab"), action: #selector(closeTabFromMenu(_:)), keyEquivalent: "w")
+        closeTab.target = self
+        file.addItem(closeTab)
+        let closeAllTabs = NSMenuItem(title: GlaukaNativeLanguage.text("closeAllTabs"), action: #selector(closeAllTabsFromMenu(_:)), keyEquivalent: "")
+        closeAllTabs.target = self
+        file.addItem(closeAllTabs)
+        let closeWin = NSMenuItem(title: GlaukaNativeLanguage.text("closeWindow"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        closeWin.keyEquivalentModifierMask = [.command, .shift]
+        file.addItem(closeWin)
         main.addItem(fileItem)
         fileItem.submenu = file
 
@@ -670,7 +1087,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         item.keyEquivalentModifierMask = modifiers
         menu.addItem(item)
     }
-    private func nativeTextFocused() -> Bool { window?.firstResponder is NSText }
+    private func nativeTextFocused() -> Bool { activeWindowController()?.nativeTextFocused() ?? false }
     @objc private func glaukaUndo(_ sender: Any?) { routeEdit(editCommand(name: "undo", shift: false)) }
     @objc private func glaukaRedo(_ sender: Any?) { routeEdit(editCommand(name: "undo", shift: true)) }
     @objc private func glaukaCut(_ sender: Any?) { routeEdit(editCommand(name: "cut", shift: false)) }
@@ -682,34 +1099,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc private func glaukaZoomReset(_ sender: Any?) { routeViewZoom("zoomReset") }
     @objc private func glaukaFitMap(_ sender: Any?) { routeViewZoom("fitMap") }
     private func routeViewZoom(_ name: String) {
-        if nativeTextFocused() || pageShortcutBlocked { return }
-        guard let web = web, trustedPage(web.url) else { return }
+        guard let controller = activeWindowController(), !controller.nativeTextFocused(), !controller.pageShortcutBlocked,
+              trustedPage(controller.web.url) else { return }
         guard let data = try? JSONSerialization.data(withJSONObject: ["name": name]),
               let json = String(data: data, encoding: .utf8) else { return }
-        web.evaluateJavaScript("window.GlaukaMacEdit&&GlaukaMacEdit.command(" + json + ")", completionHandler: nil)
+        controller.web.evaluateJavaScript("window.GlaukaMacEdit&&GlaukaMacEdit.command(" + json + ")", completionHandler: nil)
     }
     private func editCommand(name: String, shift: Bool) -> (name: String, shift: Bool, selector: Selector) {
         switch name {
-        case "copy": return ("copy", false, Selector(("copy:")))
-        case "cut": return ("cut", false, Selector(("cut:")))
-        case "paste": return ("paste", false, Selector(("paste:")))
-        case "selectAll": return ("selectAll", false, Selector(("selectAll:")))
+        case "copy": return ("copy", false, #selector(NSText.copy(_:)))
+        case "cut": return ("cut", false, #selector(NSText.cut(_:)))
+        case "paste": return ("paste", false, #selector(NSText.paste(_:)))
+        case "selectAll": return ("selectAll", false, #selector(NSResponder.selectAll(_:)))
         case "undo": return ("undo", shift, Selector((shift ? "redo:" : "undo:")))
         default: preconditionFailure("Comando di modifica sconosciuto")
         }
     }
     private func routeEdit(_ key: (name: String, shift: Bool, selector: Selector)) {
-        if nativeTextFocused() || pageEditingText {
-            forwardEditing(key.selector)
+        guard let controller = activeWindowController() else { return }
+        if controller.nativeTextFocused() || controller.pageEditingText {
+            forwardEditing(key.selector, controller: controller)
             return
         }
-        if pageShortcutBlocked {
+        if controller.pageShortcutBlocked {
             // A modal can hold a mouse selection that is not a text field.
             // Copy and Select All must still reach WebKit; map edits must not.
-            if key.name == "copy" || key.name == "selectAll" { forwardEditing(key.selector) }
+            if key.name == "copy" || key.name == "selectAll" { forwardEditing(key.selector, controller: controller) }
             return
         }
-        guard let web = web, trustedPage(web.url) else { return }
+        guard trustedPage(controller.web.url) else { return }
         var payload: [String: Any] = ["name": key.name, "shift": key.shift]
         if key.name == "paste" {
             if let image = pasteboardPNG() {
@@ -723,12 +1141,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let json = String(data: data, encoding: .utf8) else { return }
         let selector = key.selector
-        web.evaluateJavaScript("window.GlaukaMacEdit&&GlaukaMacEdit.command(" + json + ")") { result, _ in
+        controller.web.evaluateJavaScript("window.GlaukaMacEdit&&GlaukaMacEdit.command(" + json + ")") { [weak self, weak controller] result, _ in
             guard (result as? String) == "editing" else { return }
-            DispatchQueue.main.async { [weak self] in self?.forwardEditing(selector) }
+            DispatchQueue.main.async { [weak self, weak controller] in
+                guard let controller = controller, !controller.isClosed else { return }
+                self?.forwardEditing(selector, controller: controller)
+            }
         }
     }
-    private func forwardEditing(_ selector: Selector) {
+    private func forwardEditing(_ selector: Selector, controller: GlaukaWindowController) {
         if NSApp.sendAction(selector, to: nil, from: nil) { return }
         // Paste is not restored by execCommand in current WebKit. Only undo
         // and redo get that fallback when no Cocoa responder accepts them.
@@ -738,7 +1159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         case Selector(("redo:")): command = "redo"
         default: return
         }
-        web?.evaluateJavaScript("document.execCommand('" + command + "')", completionHandler: nil)
+        controller.web.evaluateJavaScript("document.execCommand('" + command + "')", completionHandler: nil)
     }
     private func pasteboardPNG() -> String? {
         let board = NSPasteboard.general
@@ -757,8 +1178,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         return data.base64EncodedString()
     }
     private func runEditorCommand(_ command: String) {
-        guard let web = web, trustedPage(web.url) else { return }
-        web.evaluateJavaScript(command, completionHandler: nil)
+        activeWindowController()?.runEditorCommand(command)
+    }
+    @objc private func newWindowFromMenu(_ sender: Any?) {
+        openNewWindow(relativeTo: activeWindowController())
     }
     @objc private func createMapFromMenu(_ sender: Any?) {
         runEditorCommand("document.getElementById('btn-new-tab')?.click()")
@@ -769,275 +1192,136 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc private func saveAllMapsFromMenu(_ sender: Any?) {
         runEditorCommand("Promise.resolve(window.neuroMapApp?.saveAllTabs?.()).catch(console.error)")
     }
+    @objc private func closeTabFromMenu(_ sender: Any?) {
+        guard let controller = activeWindowController(), trustedPage(controller.web.url) else { return }
+        let script = """
+        (() => {
+          const app = window.neuroMapApp;
+          if (!app || !Array.isArray(app.tabs)) return 'window';
+          const onlyCleanPlaceholder = Boolean(
+            app._nmHomePlaceholder === true &&
+            app.tabs.length === 1 &&
+            !app.tabs[0]?.filePath &&
+            !app.tabs[0]?.state?.isDirty
+          );
+          if (onlyCleanPlaceholder) return 'window';
+          document.getElementById('menu-close-tab')?.click();
+          return 'tab';
+        })()
+        """
+        controller.web.evaluateJavaScript(script) { [weak controller] result, _ in
+            guard (result as? String) == "window" else { return }
+            DispatchQueue.main.async { [weak controller] in
+                guard let controller = controller, !controller.isClosed else { return }
+                controller.window.performClose(nil)
+            }
+        }
+    }
+    @objc private func closeAllTabsFromMenu(_ sender: Any?) {
+        runEditorCommand("document.getElementById('menu-close-all-tabs')?.click()")
+    }
     @objc private func openMapFromMenu(_ sender: Any?) {
         let chooser = NSOpenPanel()
         chooser.canChooseDirectories = false
         chooser.canChooseFiles = true
         chooser.allowsMultipleSelection = true
-        chooser.allowedFileTypes = supportedDocuments.sorted()
+        chooser.allowedContentTypes = supportedDocuments.sorted().compactMap { UTType(filenameExtension: $0) }
         chooser.begin { [weak self] result in
             guard result == .OK else { return }
             self?.enqueueDocuments(chooser.urls.map { $0.path })
         }
     }
-    private func showWebRecovery(_ reason: String) {
-        guard !recoveryAlertOpen else { return }
-        recoveryAlertOpen = true
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = GlaukaNativeLanguage.text("webFailure")
-        alert.informativeText = reason + "\n" + GlaukaNativeLanguage.text("recoveryHint")
-        alert.addButton(withTitle: GlaukaNativeLanguage.text("retry"))
-        alert.addButton(withTitle: GlaukaNativeLanguage.text("close"))
-        let selection = alert.runModal()
-        recoveryAlertOpen = false
-        if selection == .alertFirstButtonReturn {
-            web?.reload()
-        } else {
+
+    private func buildWindowURL(baseURL: URL, slot: String, blank: Bool) -> URL {
+        if slot == "primary" && !blank { return baseURL }
+        guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else { return baseURL }
+        var items = (components.queryItems ?? []).filter { $0.name != "slot" && $0.name != "blank" }
+        items.append(URLQueryItem(name: "slot", value: slot))
+        if blank { items.append(URLQueryItem(name: "blank", value: "1")) }
+        components.queryItems = items
+        return components.url ?? baseURL
+    }
+
+    func show(url: URL, slot: String = "primary", isPrimary: Bool = true, blank: Bool = false, cascadeFrom source: GlaukaWindowController? = nil) {
+        if trustedOrigin == nil { trustedOrigin = url }
+        let targetURL = buildWindowURL(baseURL: url, slot: slot, blank: blank)
+        let controller = GlaukaWindowController(
+            delegate: self,
+            url: targetURL,
+            slot: slot,
+            isPrimary: isPrimary,
+            cascadeFrom: source?.window
+        )
+        windowControllers.append(controller)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func openNewWindow(relativeTo source: GlaukaWindowController? = nil) {
+        guard let baseURL = trustedOrigin else { return }
+        let suffix = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(16))
+        let slot = "win_" + suffix
+        let anchor = source ?? activeWindowController()
+        show(url: baseURL, slot: slot, isPrimary: false, blank: true, cascadeFrom: anchor)
+    }
+
+    func windowDidClose(_ controller: GlaukaWindowController) {
+        windowControllers.removeAll { $0 === controller }
+        // Keep the controller alive past AppKit's synchronous windowWillClose unwind.
+        DispatchQueue.main.async {
+            _ = controller
+        }
+        if !pendingQuit && windowControllers.isEmpty {
             closeAllowed = true
             NSApp.terminate(nil)
         }
     }
-    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        showWebRecovery(GlaukaNativeLanguage.text("webCrash"))
-    }
-    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        let cause = error as NSError
-        if cause.domain == NSURLErrorDomain && cause.code == NSURLErrorCancelled { return }
-        showWebRecovery(cause.localizedDescription)
+
+    private func cancelPendingQuit() {
+        pendingQuit = false
+        quitQueue.removeAll()
+        for controller in windowControllers {
+            controller.closeAllowed = false
+        }
+        NSApp.reply(toApplicationShouldTerminate: false)
     }
 
-    func show(url: URL) {
-        trustedOrigin = url
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
-        config.userContentController.addUserScript(WKUserScript(
-            source: GlaukaMacEditScript.source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        config.userContentController.add(self, name: "neuromapClipboard")
-        config.userContentController.add(self, name: "neuromapOpenURL")
-        config.userContentController.add(self, name: "neuromapEditState")
-        web = WKWebView(frame: .zero, configuration: config)
-        web.allowsMagnification = false
-        web.navigationDelegate = self
-        web.uiDelegate = self
-        web.underPageBackgroundColor = NSColor.windowBackgroundColor
-        window = NSWindow(contentRect: NSRect(x:0,y:0,width:1360,height:840), styleMask:[.titled,.closable,.miniaturizable,.resizable], backing:.buffered, defer:false)
-        // Do not label the production application as a private Developer build.
-        let version = (Bundle.main.object(forInfoDictionaryKey: "GlaukaReleaseVersion") as? String) ?? (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
-        let editionTitle = Bundle.main.bundleIdentifier?.hasSuffix(".developer") == true
-            ? "Glauka Developer" : "Glauka"
-        window.title = version.isEmpty ? editionTitle : editionTitle + " — " + version
-        // Inherit the user's macOS appearance; the web canvas manages its own theme.
-        window.colorSpace = NSColorSpace.sRGB
-        window.center()
-        window.minSize = NSSize(width: 720,height:500)
-        window.contentView = web
-        window.delegate = self
-        window.makeKeyAndOrderFront(nil)
-        web.load(URLRequest(url:url))
-        NSApp.activate(ignoringOtherApps:true)
-    }
-    @available(macOS 12.0, *)
-    func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
-        guard origin.protocol == "http", origin.host == "127.0.0.1", frame.isMainFrame, type == .microphone,
-              trustedPage(frame.request.url), let trusted = trustedOrigin, origin.port == trusted.port else { decisionHandler(.deny); return }
-        decisionHandler(.prompt)
-    }
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        // Never bypass host isolation for subframes. Only same-origin
-        // application pages and their locally generated blob previews may load.
-        // CSP remains defense in depth, not the sole authorization boundary.
-        if navigationAction.targetFrame?.isMainFrame == false {
-            guard let requested = navigationAction.request.url else { decisionHandler(.cancel); return }
-            let blobOrigin = requested.scheme == "blob"
-                ? URL(string: String(requested.absoluteString.dropFirst("blob:".count))) : nil
-            if trustedPage(requested) || (requested.absoluteString == "about:blank") ||
-               (blobOrigin != nil && trustedPage(blobOrigin)) {
-                decisionHandler(.allow)
-            } else { decisionHandler(.cancel) }
-            return
-        }
-        guard let url = navigationAction.request.url else { decisionHandler(.cancel); return }
-        if trustedPage(url) { decisionHandler(.allow); return }
-        // Only explicit user clicks can open public web links in the default browser.
-        // Never navigate the app to another process on 127.0.0.1 or to file/data/javascript URLs.
-        if navigationAction.navigationType == .linkActivated &&
-           (url.scheme == "https" || url.scheme == "http") &&
-           url.host != "127.0.0.1" && url.host != "localhost" &&
-           url.user == nil && url.password == nil {
-            NSWorkspace.shared.open(url)
-        }
-        decisionHandler(.cancel)
-    }
-    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
-        // Insert and draw, and every other local file button, depend on this.
-        // A hidden display:none input never reaches here; the page shows it first.
-        guard trustedPage(webView.url), frame.isMainFrame else { completionHandler(nil); return }
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = true
-        panel.canChooseDirectories = parameters.allowsDirectories
-        panel.allowsMultipleSelection = parameters.allowsMultipleSelection
-        panel.resolvesAliases = true
-        panel.begin { response in
-            completionHandler(response == .OK ? panel.urls : nil)
-        }
-    }
-    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        guard let url = navigationAction.request.url,
-              (url.scheme == "https" || url.scheme == "http"),
-              let host = url.host, !host.isEmpty, host != "127.0.0.1", host != "localhost",
-              url.user == nil, url.password == nil else {
-            return nil
-        }
-        NSWorkspace.shared.open(url)
-        return nil
-    }
-    // The JS Save / Discard / Cancel dialog is still authoritative whenever
-    // WebKit responds. If WebKit hangs, never terminate without a native choice.
-    private func finishClose(allowed: Bool, attempt: Int) {
-        guard closeInProgress, !closeRecoveryAlertOpen, attempt == closeAttempt else { return }
-        closeTimeout?.cancel()
-        closeTimeout = nil
-        closeInProgress = false
-        closeAllowed = allowed
-        if pendingQuit {
-            pendingQuit = false
-            NSApp.reply(toApplicationShouldTerminate: allowed)
-        } else if allowed {
-            window?.performClose(nil)
-        }
-    }
-    private func offerUnresponsiveClose(attempt: Int) {
-        guard closeInProgress, attempt == closeAttempt, !closeRecoveryAlertOpen else { return }
-        closeRecoveryAlertOpen = true
-        // Invalidate any late web callback while a native answer is required.
-        closeAttempt += 1
-        closeTimeout?.cancel()
-        closeTimeout = nil
-        let alert = NSAlert()
-        alert.alertStyle = .warning
-        alert.messageText = GlaukaNativeLanguage.text("unresponsiveClose")
-        alert.informativeText = GlaukaNativeLanguage.text("unsavedCloseWarning")
-        alert.addButton(withTitle: GlaukaNativeLanguage.text("stayInApp"))
-        alert.addButton(withTitle: GlaukaNativeLanguage.text("forceQuit"))
-        let answer = alert.runModal()
-        closeRecoveryAlertOpen = false
-        closeInProgress = false
-        let force = answer == .alertSecondButtonReturn
-        closeAllowed = force
-        if pendingQuit {
-            pendingQuit = false
-            NSApp.reply(toApplicationShouldTerminate: force)
-        } else if force {
-            window?.performClose(nil)
-        }
-    }
-    func beginClose() {
-        if closeRecoveryAlertOpen { return }
-        if closeInProgress {
-            // A second Close or Cmd+Q offers an immediate explicit escape.
-            offerUnresponsiveClose(attempt: closeAttempt)
-            return
-        }
-        guard let web = web else {
-            closeAllowed = true
-            if pendingQuit {
-                pendingQuit = false
-                NSApp.reply(toApplicationShouldTerminate: true)
-            } else { NSApp.terminate(nil) }
-            return
-        }
-        closeInProgress = true
-        closeAttempt += 1
-        let attempt = closeAttempt
-        let watchdog = DispatchWorkItem { [weak self] in
-            self?.offerUnresponsiveClose(attempt: attempt)
-        }
-        closeTimeout = watchdog
-        // Saving a large workspace or interacting with a native Save dialog
-        // can take time. Never interrupt it after a short fixed delay.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 90, execute: watchdog)
-        Task { @MainActor [weak self] in
-            guard let self = self else { return }
-            let allowed: Bool
-            do {
-                let response = try await web.callAsyncJavaScript(
-                    "return window.NeuroMapLifecycle ? await window.NeuroMapLifecycle.requestClose() : !window.neuroMapApp",
-                    arguments: [:], in: nil, contentWorld: .page)
-                allowed = (response as? Bool) == true
-            } catch {
-                guard self.closeInProgress, attempt == self.closeAttempt,
-                      !self.closeRecoveryAlertOpen else { return }
-                NSAlert(error: error).runModal()
-                self.finishClose(allowed: false, attempt: attempt)
-                return
+    private func processNextQuitController() {
+        while !quitQueue.isEmpty {
+            let controller = quitQueue.removeFirst()
+            guard windowControllers.contains(where: { $0 === controller }) else { continue }
+            controller.window.makeKeyAndOrderFront(nil)
+            controller.beginClose { [weak self] allowed in
+                guard let self = self, self.pendingQuit else { return }
+                if !allowed {
+                    self.cancelPendingQuit()
+                    return
+                }
+                self.processNextQuitController()
             }
-            self.finishClose(allowed: allowed, attempt: attempt)
-        }
-    }
-    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "neuromapOpenURL" {
-            guard message.frameInfo.isMainFrame,
-                  trustedPage(message.frameInfo.request.url),
-                  let text = message.body as? String, text.utf8.count <= 2048,
-                  let url = URL(string: text),
-                  (url.scheme == "https" || url.scheme == "http"),
-                  let host = url.host, !host.isEmpty, host != "127.0.0.1", host != "localhost",
-                  url.user == nil, url.password == nil else { return }
-            NSWorkspace.shared.open(url)
             return
         }
-        if message.name == "neuromapEditState" {
-            guard message.frameInfo.isMainFrame, trustedPage(message.frameInfo.request.url),
-                  let body = message.body as? [String: Any] else { return }
-            pageEditingText = body["editing"] as? Bool ?? false
-            pageShortcutBlocked = body["blocked"] as? Bool ?? false
-            return
+        pendingQuit = false
+        closeAllowed = true
+        for controller in windowControllers {
+            controller.closeAllowed = true
         }
-        guard message.frameInfo.isMainFrame, trustedPage(message.frameInfo.request.url),
-              let body = message.body as? [String: Any], let id = body["id"] as? String,
-              id.range(of: "^clip_[a-fA-F0-9-]{36}$", options: .regularExpression) != nil,
-              let kind = body["kind"] as? String else { return }
-        var result: [String: Any] = ["id": id]
-        if kind == "png", let encoded = body["text"] as? String {
-            if NeuroMapClipboard.writePNG(encoded) { result["text"] = "" }
-            else { result["error"] = GlaukaNativeLanguage.text("clipboardError") }
-        } else if kind == "read" { result["text"] = NeuroMapClipboard.read() }
-        else if kind == "write", let text = body["text"] as? String, text.utf8.count <= 6_400_000 {
-            if NeuroMapClipboard.write(text) { result["text"] = "" }
-            else { result["error"] = GlaukaNativeLanguage.text("clipboardError") }
-        } else { result["error"] = GlaukaNativeLanguage.text("clipboardInvalid") }
-        guard let data = try? JSONSerialization.data(withJSONObject: result),
-              let json = String(data: data, encoding: .utf8) else { return }
-        web.evaluateJavaScript("window.NeuroMapDesktopWorkflow.clipboardReply(" + json + ")", completionHandler: nil)
+        NSApp.reply(toApplicationShouldTerminate: true)
     }
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        if closeAllowed { return true }
-        beginClose(); return false
-    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if closeAllowed || web == nil { return .terminateNow }
+        if closeAllowed || windowControllers.isEmpty { return .terminateNow }
+        if pendingQuit {
+            if let busy = windowControllers.first(where: { $0.closeInProgress }) {
+                busy.offerUnresponsiveClose(attempt: busy.closeAttempt)
+            }
+            return .terminateLater
+        }
         pendingQuit = true
-        beginClose(); return .terminateLater
+        quitQueue = windowControllers
+        processNextQuitController()
+        return .terminateLater
     }
-    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-        let alert = NSAlert(); alert.messageText = message; alert.runModal(); completionHandler()
-    }
-    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-        let alert = NSAlert(); alert.messageText = message; alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: GlaukaNativeLanguage.text("cancel"))
-        completionHandler(alert.runModal() == .alertFirstButtonReturn)
-    }
-    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
-        let alert = NSAlert(); alert.messageText = prompt
-        alert.addButton(withTitle: "OK")
-        alert.addButton(withTitle: GlaukaNativeLanguage.text("cancel"))
-        let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
-        input.stringValue = defaultText ?? ""
-        alert.accessoryView = input
-        completionHandler(alert.runModal() == .alertFirstButtonReturn ? input.stringValue : nil)
-    }
-    func windowWillClose(_ notification: Notification) { closeAllowed = true; NSApp.terminate(nil) }
+
     func applicationWillTerminate(_ notification: Notification) {
         try? backendInput?.close()
         backendInput = nil

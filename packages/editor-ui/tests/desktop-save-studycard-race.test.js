@@ -201,3 +201,45 @@ test('6.19.1 exam plans are scoped to the correct tab in multi-sheet saves',asyn
  f.finish();await pending;
  assert.equal(f.tabs[0].state.isDirty,false);
 });
+
+test('glk workspace batch save updates all bundle tabs and preserves _workspaceBundleDirty on intervening structural edits',async()=>{
+  const copy=x=>JSON.parse(JSON.stringify(x));
+  const pending=[];
+  const win={
+    addEventListener(){},
+    neuromapDesktop:{
+      saveProject(request){return new Promise((resolve,reject)=>pending.push({request,resolve,reject}));}
+    }
+  };
+  const model={cloneTree:copy,cloneImages:copy,cloneRelationships:copy};
+  const saving=new Function('window','NeuroMapApp','MindMapIOManager','nm66ExecuteShortcut',
+    'NM66_ACTIONS','nm68ClampGap','nm64PreferredWrap','MindMapStateMachine','NeuroMapLearningCore','NeuroMapAdaptiveCore','console',
+    source+'\nreturn NM614;')(
+    win,function(){},function(){},()=>{},[],x=>x,()=>48,model,Learning,Adaptive,{error(){}}
+  );
+  const makeTab=(id,text)=>({id,filePath:'C:/maps/schede mix.glk',fileName:'schede mix.glk',batchFile:true,state:{
+    root:{id:'root-'+id,text,children:[]},images:[],relationships:[],
+    thresholdY:500,balanceBias:50,compactness:100,branchGapX:150,
+    strokeScale:1,typographyPreset:'uniform',typographyScale:1,branchStyle:'neon',
+    defaultLabelWrapChars:48,wrapCustom:false,isDirty:true
+  }});
+  const tabs=[makeTab('t1','SCHEDA 1'),makeTab('t2','SCHEDA 2')];
+  const app={tabs,activeTabId:'t1',learningAttempts:[],learningPlans:[],studyCards:[],
+    _workspaceBundle:{filePath:'C:/maps/schede mix.glk',fileName:'schede mix.glk'},
+    _workspaceBundleDirty:true,
+    saveActiveTabSnapshot(){},renderTabBar(){},scheduleSave(){},showToast(){},
+    io:{sanitizeFilename(){return 'map';}}
+  };
+  const p=saving.performSave(app,tabs[0],false);
+  const written=JSON.parse(pending[0].request.json);
+  assert.equal(written.schema,'NeuroMapArchitect-WorkspaceBatch-v6');
+  assert.equal(written.tabs.length,2);
+  // Simulate adding a tab while the async save is still in flight.
+  app.tabs.push(makeTab('t3','SCHEDA 3'));
+  pending[0].resolve({path:'C:/maps/schede mix.glk',name:'schede mix.glk'});
+  const result=await p;
+  assert.equal(result.ok,true);
+  assert.equal(tabs[0].state.isDirty,false);
+  assert.equal(tabs[1].state.isDirty,false);
+  assert.equal(app._workspaceBundleDirty,true);
+});

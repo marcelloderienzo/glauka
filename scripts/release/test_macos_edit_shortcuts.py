@@ -29,7 +29,8 @@ class MacEditShortcutTests(unittest.TestCase):
             "keyEquivalent: \"\"",
         ):
             if marker == 'keyEquivalent: ""':
-                self.assertNotIn(marker, swift)
+                edit_lines = [line for line in swift.splitlines() if marker in line and "closeAllTabs" not in line]
+                self.assertEqual(edit_lines, [])
             else:
                 self.assertIn(marker, swift)
         messages = json.loads((NATIVE / "NativeMessages.json").read_text(encoding="utf-8"))

@@ -141,7 +141,7 @@
     (!isPrimary||sideOf(n)===chosenSide));
   const positions=candidates.map(n=>({n,p:point(n)})).filter(it=>it.p);
   // Alt+drop in truly empty space is the explicit detach operation.
-  const sign=parent===rootNode&&chosenSide==='left'?-1:1;
+  const sign=(parent===rootNode||parent.isFloating)&&chosenSide==='left'&&app.state.branchStyle!=='radial'?-1:1;
   positions.sort((a,b)=>sign*(a.p.y-b.p.y));
   let slot=positions.findIndex(it=>sign*y<sign*it.p.y);
   if(slot<0)slot=positions.length;

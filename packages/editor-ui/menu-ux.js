@@ -1,7 +1,7 @@
 /* Shared Windows/macOS drop-down microcopy: preserve the existing command elements/handlers. */
 (function(root){'use strict';
 const dictionary={
-'Salvataggio automatico: Off':'Auto-save: Off','Nuova scheda':'New tab','Apri file...':'Open file...','Apri file recenti':'Open recent files','Salva con nome...':'Save as...',
+'Salvataggio automatico: Off':'Auto-save: Off','Nuova scheda':'New tab','Nuova finestra':'New window','Apri file...':'Open file...','Apri file recenti':'Open recent files','Salva con nome...':'Save as...',
 'Salva tutto il workspace':'Save entire workspace','Salvataggio automatico...':'Auto-save...',
 'Importa':'Import','Importa e sovrascrivi...':'Import and replace...',
 'Importa testo / Markdown...':'Import text / Markdown...','Dividi mappe oltre:':'Split maps above:',
@@ -9,7 +9,7 @@ const dictionary={
 'Esporta workspace (tutte le schede)':'Export workspace (all tabs)',
 'Tutto in JSON':'All as JSON','Tutto in Markdown':'All as Markdown',
 'Esporta solo la scheda attiva':'Export active tab only','Esporta tutte le schede aperte':'Export all open tabs',
-'Scheda attiva':'Active tab','Svuota mappa':'Clear map','Chiudi scheda':'Close tab',
+'Scheda attiva':'Active tab','Svuota mappa':'Clear map','Chiudi scheda':'Close tab','Chiudi tutte le schede':'Close all tabs',
 'Seleziona tutto':'Select all','Rinomina nodo':'Rename node','Inverti sottorami':'Reverse sub-branches',
 'Elimina ramo':'Delete branch','Aggiungi sottoramo':'Add child branch',
 'Aggiungi ramo orario':'Add branch clockwise','Aggiungi ramo antiorario':'Add branch anticlockwise',
@@ -79,6 +79,7 @@ html[dir="rtl"] .nm-ux-menu .nm-submenu-chevron{transform:scaleX(-1)}
  * Distinct icons avoid visual collisions (e.g. Time Machine vs Autosave vs Recovery). */
 const nmMenuIcons={
  filePlus:['M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z','M14 3v5h5','M12 11v6','M9 14h6'],
+ windowPlus:['M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z','M3 8.5h18','M12 11.5v5','M9.5 14h5'],
  duplicateTab:['M8 7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2z','M16 17v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2'],
  folderOpen:['M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v1.5','M3 11h18l-1.8 7.5a2 2 0 0 1-2 1.5H5a2 2 0 0 1-2-2z'],
  recentFiles:['M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v2','M4 10h8.5','M4 10v8a2 2 0 0 0 2 2h4.5','M16.5 12.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 0 0 0-9','M16.5 14.8v2.2l1.6 1'],
@@ -143,10 +144,10 @@ const nmCommandIcons={
  'nm-tool-journey':'journey','nm-tool-visual-study':'visual','nm-tool-anki':'anki','nm616-compare-open':'compare','nm-tool-atlas':'zoom',
  'nm-tool-memory':'calendar','btn-flashcards':'cards','nm-learn-open':'book','nm-tool-studio-panel':'book',
  'nm-group-write':'notes','nm-group-study':'book','nm-group-organize':'node',
- 'menu-new-tab':'filePlus','btn-import-files-new-tabs':'folderOpen','menu-open-recent':'recentFiles','btn-duplicate-tab':'duplicateTab',
+ 'menu-new-tab':'filePlus','menu-new-window':'windowPlus','btn-import-files-new-tabs':'folderOpen','menu-open-recent':'recentFiles','btn-duplicate-tab':'duplicateTab',
  'menu-save-file':'save','menu-save-file-as':'saveAs','menu-save-all-tabs':'saveAll',
  'nm611-autosave-open':'autosave','nm-save-status':'backupOk','gl-cloud-open':'cloud','nm-capture-open':'notes','nm-exchange-open':'compare','btn-import-file-current':'import','btn-import-paste':'clipboard',
- 'menu-new-map':'clear','menu-close-tab':'close','menu-export':'export',
+ 'menu-new-map':'clear','menu-close-tab':'close','menu-close-all-tabs':'close','menu-export':'export',
  'menu-undo':'undo','menu-redo':'redo','menu-cut':'scissors','menu-copy':'copy',
  'menu-paste':'paste','menu-select-all':'select','menu-duplicate-selection':'duplicate',
  'menu-edit-node':'pencil','menu-invert-branch':'reverse','menu-delete-node':'delete',
@@ -414,12 +415,18 @@ function install(){
   recentBtn.append(recentSpan,chevron);
  }
  p.after(e('menu-new-tab'),e('btn-import-files-new-tabs'),recentBtn,e('menu-save-file'),e('menu-save-file-as'),e('menu-save-all-tabs'),e('nm611-autosave-open'));
+ const newWindowItem=e('menu-new-window');
+ if(newWindowItem){
+  const showNewWindow=root.neuromapDesktop?.canOpenNewWindow===true;
+  newWindowItem.hidden=!showNewWindow;
+  if(showNewWindow&&e('menu-new-tab'))e('menu-new-tab').after(newWindowItem);
+ }
  if(e('nm-save-status'))e('nm611-autosave-open').after(e('nm-save-status'));
  const labels={
- 'menu-new-tab':'Nuova scheda','btn-import-files-new-tabs':'Apri file...','menu-open-recent':'Apri file recenti','menu-save-file':'Salva',
+ 'menu-new-tab':'Nuova scheda','menu-new-window':'Nuova finestra','btn-import-files-new-tabs':'Apri file...','menu-open-recent':'Apri file recenti','menu-save-file':'Salva',
  'menu-save-file-as':'Salva con nome...','menu-save-all-tabs':'Salva tutto il workspace','nm611-autosave-open':'Salvataggio automatico...',
  'btn-import-file-current':'Importa e sovrascrivi...','btn-import-paste':'Importa testo / Markdown...',
- 'menu-new-map':'Svuota mappa','menu-close-tab':'Chiudi scheda','menu-redo':'Ripeti',
+ 'menu-new-map':'Svuota mappa','menu-close-tab':'Chiudi scheda','menu-close-all-tabs':'Chiudi tutte le schede','menu-redo':'Ripeti',
  'menu-cut':'Taglia','menu-copy':'Copia','menu-paste':'Incolla','menu-select-all':'Seleziona tutto',
  'menu-duplicate-selection':'Duplica selezione','menu-edit-node':'Rinomina nodo','menu-invert-branch':'Inverti sottorami',
  'menu-delete-node':'Elimina ramo','menu-add-child':'Aggiungi sottoramo','menu-add-sibling-cw':'Aggiungi ramo orario',
@@ -644,7 +651,7 @@ function install(){
  }
  grid.after(sep,heading,wg);title('file',4,'Scheda attiva');
  e('menu-new-map').classList.add('nm-ux-warning');
- for(const id of ['menu-close-tab','menu-delete-node']){e(id).classList.add('nm-ux-danger');e(id).style.removeProperty('color')}
+ for(const id of ['menu-close-tab','menu-close-all-tabs','menu-delete-node']){const item=e(id);if(!item)continue;item.classList.add('nm-ux-danger');item.style.removeProperty('color')}
  e('menu-invert-branch').querySelector('kbd')?.remove();
  const slider=e('menu-threshold-slider'),row=slider?.previousElementSibling;
  if(row){row.classList.add('nm-ux-slider-label');row.removeAttribute('style');const span=row.querySelector('span');if(span)span.textContent='Distribuisci i rami'}

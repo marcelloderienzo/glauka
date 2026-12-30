@@ -33,10 +33,34 @@
 	<array><dict>
 		<key>CFBundleTypeName</key><string>Progetto Glauka</string>
 		<key>CFBundleTypeExtensions</key><array><string>gk</string><string>glk</string><string>neuromap</string></array>
+		<key>LSItemContentTypes</key><array><string>it.glauka.map</string></array>
 		<key>CFBundleTypeIconFile</key><string>Glauka.icns</string>
 		<key>CFBundleTypeRole</key><string>Editor</string>
 		<key>LSHandlerRank</key><string>Owner</string>
 	</dict></array>
+	<key>UTExportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>it.glauka.map</string>
+			<key>UTTypeDescription</key>
+			<string>Glauka Mind Map</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.json</string>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>gk</string>
+					<string>glk</string>
+					<string>neuromap</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 	<key>NSHighResolutionCapable</key>
 	<true/>
 </dict>

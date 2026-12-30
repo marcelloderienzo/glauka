@@ -39,9 +39,31 @@ class MacOSVersionTests(unittest.TestCase):
                     json.loads((ROOT / "versions.json").read_text(encoding="utf-8"))["macos"]["version"]))
                 self.assertEqual(data["CFBundleDisplayName"],
                                  "Glauka Developer" if developer else "Glauka")
+                self.assertEqual(data["CFBundleDocumentTypes"][0]["LSItemContentTypes"],
+                                 ["it.glauka.map"])
+                if developer:
+                    self.assertNotIn("UTExportedTypeDeclarations", data)
+                    imported = data["UTImportedTypeDeclarations"]
+                    self.assertEqual(imported[0]["UTTypeIdentifier"], "it.glauka.map")
+                    self.assertEqual(
+                        imported[0]["UTTypeTagSpecification"]["public.filename-extension"],
+                        ["gk", "glk", "neuromap"],
+                    )
+                    self.assertEqual(data["CFBundleDocumentTypes"][0]["LSHandlerRank"], "Alternate")
+                else:
+                    self.assertNotIn("UTImportedTypeDeclarations", data)
+                    exported = data["UTExportedTypeDeclarations"]
+                    self.assertEqual(exported[0]["UTTypeIdentifier"], "it.glauka.map")
+                    self.assertEqual(
+                        exported[0]["UTTypeTagSpecification"]["public.filename-extension"],
+                        ["gk", "glk", "neuromap"],
+                    )
+                    self.assertEqual(data["CFBundleDocumentTypes"][0]["LSHandlerRank"], "Owner")
         # No staging operation modifies the tracked public bundle.
-        self.assertEqual(plistlib.loads(original.read_bytes())["CFBundleIdentifier"],
-                         PUBLIC_BUNDLE_ID)
+        source_data = plistlib.loads(original.read_bytes())
+        self.assertEqual(source_data["CFBundleIdentifier"], PUBLIC_BUNDLE_ID)
+        self.assertIn("UTExportedTypeDeclarations", source_data)
+        self.assertEqual(source_data["CFBundleDocumentTypes"][0]["LSHandlerRank"], "Owner")
 
     def test_malformed_and_colliding_versions_are_rejected(self):
         for version in ("1.0", "1.0.4-developer", "1.0.4-rc.1000",

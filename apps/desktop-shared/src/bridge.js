@@ -2,6 +2,30 @@
 (() => {
   'use strict';
   const token='{{TOKEN}}';
+  const launchSearch=typeof window!=='undefined'&&window.location?String(window.location.search||''):'';
+  function readLaunchParam(name){
+    if(!launchSearch)return '';
+    if(typeof URLSearchParams==='function'){
+      try{return new URLSearchParams(launchSearch).get(name)||'';}catch(_){}
+    }
+    const query=launchSearch.charAt(0)==='?'?launchSearch.slice(1):launchSearch;
+    if(!query)return '';
+    for(const part of query.split('&')){
+      if(!part)continue;
+      const eq=part.indexOf('=');
+      const rawKey=eq===-1?part:part.slice(0,eq);
+      let decodedKey=rawKey;
+      try{decodedKey=decodeURIComponent(rawKey.replace(/\+/g,' '));}catch(_){}
+      if(decodedKey!==name)continue;
+      const rawVal=eq===-1?'':part.slice(eq+1);
+      try{return decodeURIComponent(rawVal.replace(/\+/g,' '));}catch(_){return rawVal;}
+    }
+    return '';
+  }
+  const rawSlot=readLaunchParam('slot');
+  const workspaceSlot=/^win_[A-Za-z0-9_-]{1,32}$/.test(rawSlot)?rawSlot:'primary';
+  const isPrimaryWindow=workspaceSlot==='primary';
+  const startsBlank=!isPrimaryWindow&&readLaunchParam('blank')==='1';
   window.GlaukaBootMessages=/* @glauka-boot-messages */ {};
   const uiText=message=>window.GlaukaI18n?.translate(message)||message;
   const headers={'X-NeuroMap-Session':token,'Content-Type':'application/json'};
@@ -26,7 +50,7 @@
   }
   let queuedWorkspace=Promise.resolve();
   function saveWorkspaceOrdered(json){
-    const write=()=>api('workspace/write',{json});
+    const write=()=>api('workspace/write',isPrimaryWindow?{json}:{json,slot:workspaceSlot});
     const pending=queuedWorkspace.then(write,write);
     queuedWorkspace=pending.catch(()=>{});
     return pending;
@@ -44,6 +68,16 @@
   }
   window.neuromapDesktop=Object.freeze({
     developerEdition: {{DEV_EDITION}},
+    workspaceSlot,
+    isPrimaryWindow,
+    startsBlank,
+    canOpenNewWindow: Boolean(window.webkit?.messageHandlers?.neuromapNewWindow),
+    openNewWindow(){
+      const handler=window.webkit?.messageHandlers?.neuromapNewWindow;
+      if(!handler?.postMessage)return false;
+      handler.postMessage({});
+      return true;
+    },
     writeClipboardPNG:data=>api('clipboard/png',{data}),
     initialLocale: /* @glauka-initial-locale */ "it",
     writeInterfaceLocale:locale=>api('interface-locale/write',{locale}),
@@ -96,12 +130,12 @@
       providerStatus:()=>api('cloud/provider/status'),
       protectWorkspace:expectedHash=>api('cloud/workspace/protect',{expectedHash})
     }),
-    readWorkspace:async()=>{const value=await api('workspace/read');if(window.NeuroMapRecovery)window.NeuroMapRecovery.lastReadUsedPrevious=value.recoveredPrevious===true;return value.json||null;},
+    readWorkspace:async()=>{const value=await api('workspace/read',isPrimaryWindow?{}:{slot:workspaceSlot});if(window.NeuroMapRecovery)window.NeuroMapRecovery.lastReadUsedPrevious=value.recoveredPrevious===true;return value.json||null;},
     writeWorkspace:saveWorkspaceOrdered,
     // A queued write must never resurrect an intentionally discarded session.
     // Serialize the delete behind every write already accepted by the bridge.
     discardWorkspace:()=>{
-      const remove=()=>api('workspace/discard');
+      const remove=()=>api('workspace/discard',isPrimaryWindow?{}:{slot:workspaceSlot});
       const pending=queuedWorkspace.then(remove,remove);
       queuedWorkspace=pending.catch(()=>{});
       return pending;
@@ -168,7 +202,7 @@
       api('file/export-folder',{subdir:subdir||'Glauka_Export',
        files:(files||[]).map(f=>({name:f.name,base64:encodeExportBytes(f.bytes)}))}),
     onExternalFile:callback=>{
-      if(typeof callback!=='function')return()=>{};
+      if(!isPrimaryWindow||typeof callback!=='function')return()=>{};
       let stopped=false,busy=false,pendingAck=null,snoozeUntil=0;
       const key='glauka:last-external-import-id';
       const notify=message=>{
@@ -257,7 +291,7 @@
   };
   const start=()=>{closed=false;clearInterval(timer);heartbeat('open');connect();timer=setInterval(()=>{heartbeat();connect()},15000);};
   start();
-  window.addEventListener('pagehide',event=>{closed=true;clearInterval(timer);streamController?.abort();const cached=!!event?.persisted;api(cached?'heartbeat':'window/closed',cached?{windowId,sequence:++sequence,state:'alive',hidden:true}:{windowId,sequence:++sequence}).catch(()=>{});});
+  window.addEventListener('pagehide',event=>{closed=true;clearInterval(timer);streamController?.abort();const cached=!!event?.persisted;const cleanEmpty=!cached&&!isPrimaryWindow&&Boolean(window.neuroMapApp?._nmHomePlaceholder===true&&!window.NeuroMapLifecycle?.dirty?.());api(cached?'heartbeat':'window/closed',cached?{windowId,sequence:++sequence,state:'alive',hidden:true}:{windowId,sequence:++sequence,...(isPrimaryWindow?{}:{slot:workspaceSlot,cleanEmpty})}).catch(()=>{});});
   window.addEventListener('pageshow',event=>{if(event.persisted)start();});
   document.addEventListener('visibilitychange',()=>heartbeat());
 })();

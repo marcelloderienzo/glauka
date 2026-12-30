@@ -3,7 +3,9 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -330,7 +332,8 @@ func encodeXMind(content string, rawSheets []json.RawMessage) ([]byte, error) {
 	}
 	// NeuroMap-specific document retains free images, exact positioning, study
 	// data, relationship styles, etc. XMind itself reads content.json.
-	workspace, _ := json.Marshal(map[string]any{"schema": "NeuroMapArchitect-WorkspaceBatch-v6", "tabs": rawSheets})
+	contentSum := sha256.Sum256(rawContent)
+	workspace, _ := json.Marshal(map[string]any{"schema": "NeuroMapArchitect-WorkspaceBatch-v6", "contentSha256": hex.EncodeToString(contentSum[:]), "tabs": rawSheets})
 	if err = writeFile("neuromap/workspace.json", workspace); err != nil {
 		return nil, err
 	}

@@ -25,7 +25,7 @@
     "search": "Scrivi per cercare e tocca un risultato.",
     "editor": "Modifica testo del nodo",
     "physical": "Tastiera fisica (Bluetooth/USB)",
-    "relation": "Tocca il collegamento per selezionarlo. Usa Stile per rinominarlo o eliminarlo.",
+    "relation": "Tocca il collegamento per selezionarlo. Trascina le 2 maniglie per modellare la curva. Usa Stile per modificarlo o eliminarlo.",
     "illustration": "Scegli un nodo o usa Seleziona tutto. Il testo non viene modificato."
   },
   "en": {
@@ -46,7 +46,7 @@
     "search": "Type to search and tap a result.",
     "editor": "Edit node text",
     "physical": "Physical keyboard (Bluetooth/USB)",
-    "relation": "Tap the relationship to select it. Use Style to rename or delete it.",
+    "relation": "Tap the relationship to select it. Drag the 2 handles to shape the curve. Use Style to edit or delete it.",
     "illustration": "Choose a node or use Select all. The text is not changed."
   },
   "de": {
@@ -67,7 +67,7 @@
     "search": "Gib einen Suchtext ein und tippe auf ein Ergebnis.",
     "editor": "Knotentext bearbeiten",
     "physical": "Physische Tastatur (Bluetooth/USB)",
-    "relation": "Tippe auf die Verbindung, um sie auszuwählen. Verwende Stil zum Umbenennen oder Löschen.",
+    "relation": "Tippe auf die Verbindung, um sie auszuwählen. Ziehe die 2 Griffe, um die Kurve zu formen. Verwende Stil zum Bearbeiten oder Löschen.",
     "illustration": "Wähle einen Knoten oder verwende Alles auswählen. Der Text wird nicht geändert."
   },
   "es": {
@@ -88,7 +88,7 @@
     "search": "Escribe para buscar y toca un resultado.",
     "editor": "Editar texto del nodo",
     "physical": "Teclado físico (Bluetooth/USB)",
-    "relation": "Toca la relación para seleccionarla. Usa Estilo para renombrarla o eliminarla.",
+    "relation": "Toca la relación para seleccionarla. Arrastra los 2 controladores para dar forma a la curva. Usa Estilo para editarla o eliminarla.",
     "illustration": "Elige un nodo o usa Seleccionar todo. El texto no cambia."
   },
   "fr": {
@@ -109,7 +109,7 @@
     "search": "Saisissez une recherche et touchez un résultat.",
     "editor": "Modifier le texte du nœud",
     "physical": "Clavier physique (Bluetooth/USB)",
-    "relation": "Touchez la relation pour la sélectionner. Utilisez Style pour la renommer ou la supprimer.",
+    "relation": "Touchez la relation pour la sélectionner. Faites glisser les 2 poignées pour modeler la courbe. Utilisez Style pour la modifier ou la supprimer.",
     "illustration": "Choisissez un nœud ou utilisez Tout sélectionner. Le texte reste inchangé."
   },
   "pt": {
@@ -130,7 +130,7 @@
     "search": "Escreva para pesquisar e toque num resultado.",
     "editor": "Editar texto do nó",
     "physical": "Teclado físico (Bluetooth/USB)",
-    "relation": "Toque na relação para a selecionar. Use Estilo para a renomear ou eliminar.",
+    "relation": "Toque na relação para a selecionar. Arraste as 2 alças para moldar a curva. Use Estilo para a editar ou eliminar.",
     "illustration": "Escolha um nó ou use Selecionar tudo. O texto não é alterado."
   },
   "ar": {
@@ -151,7 +151,7 @@
     "search": "اكتب للبحث واضغط على نتيجة.",
     "editor": "تعديل نص العقدة",
     "physical": "لوحة مفاتيح فعلية (Bluetooth/USB)",
-    "relation": "اضغط على الرابط لتحديده. استخدم «النمط» لإعادة تسميته أو حذفه.",
+    "relation": "اضغط على الرابط لتحديده. اسحب المقبضين لتشكيل المنحنى. استخدم «النمط» لتعديله أو حذفه.",
     "illustration": "اختر عقدة أو استخدم «تحديد الكل». لا يتم تغيير النص."
   },
   "zh-CN": {
@@ -172,7 +172,7 @@
     "search": "输入搜索内容，然后轻点结果。",
     "editor": "编辑节点文本",
     "physical": "实体键盘（蓝牙/USB）",
-    "relation": "轻点连接以选中。使用“样式”重命名或删除。",
+    "relation": "轻点连接以选中。拖动 2 个控制点塑造曲线。使用“样式”编辑或删除。",
     "illustration": "选择一个节点或使用“全选”。文本不会更改。"
   }
 };

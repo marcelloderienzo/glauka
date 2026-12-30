@@ -206,9 +206,11 @@
   // Validate the entire batch before an editor clones trees or adds any tabs.
   // IDs are scoped to a sheet: reimporting a valid workspace is allowed, but
   // ambiguous IDs inside one tree must be rejected to protect references.
-  function validateWorkspaceTabs(tabs) {
+  function validateWorkspaceTabs(tabs, options = {}) {
+    const maxTabs = Number.isInteger(options?.maxTabs) && options.maxTabs > 0 ? options.maxTabs : 100;
+    const maxNodes = Number.isInteger(options?.maxNodes) && options.maxNodes > 0 ? options.maxNodes : 50000;
     if (!Array.isArray(tabs) || tabs.length === 0) throw Error('Il backup non contiene schede.');
-    if (tabs.length > 20) throw Error('Il backup contiene più di 20 schede: dividilo in più file.');
+    if (tabs.length > maxTabs) throw Error('Il backup contiene più di ' + maxTabs + ' schede: dividilo in più file.');
     let total = 0;
     for (const tab of tabs) {
       if (!tab || typeof tab !== 'object') throw Error('Scheda del backup non valida.');
@@ -221,7 +223,7 @@
         const {node, depth} = stack.pop();
         if (!node || typeof node !== 'object' || Array.isArray(node) || typeof node.text !== 'string')
           throw Error('Nodo del backup non valido.');
-        if (++total > 3500) throw Error('Backup troppo grande: limite di 3500 nodi.');
+        if (++total > maxNodes) throw Error('Backup troppo grande: limite di ' + maxNodes + ' nodi.');
         if (depth > 100) throw Error('La struttura contiene troppi livelli di annidamento.');
         if (node.id != null && node.id !== '') {
           if (typeof node.id !== 'string' || ids.has(node.id)) throw Error('ID dei nodi duplicati o non validi nel backup.');
@@ -593,7 +595,9 @@
       if(seen.has(node))throw Error('Struttura ciclica o condivisa: esportazione OPML annullata.');
       seen.add(node);
       const children=Array.isArray(node.children)?node.children:[];
-      const start=pad+'<outline text="'+escapeXml(node.text)+'"';
+      const noteAttr=typeof node.notes==='string'&&node.notes.trim()?' _note="'+escapeXml(node.notes)+'"':'';
+      const linkAttr=typeof node.linkUrl==='string'&&node.linkUrl.trim()?' url="'+escapeXml(node.linkUrl.trim())+'"':'';
+      const start=pad+'<outline text="'+escapeXml(node.text)+'"'+noteAttr+linkAttr;
       if(!children.length){xml.push(start+' />');continue;}
       xml.push(start+'>');
       stack.push({node,depth:frame.depth,closing:true});

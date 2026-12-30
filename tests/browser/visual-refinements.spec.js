@@ -232,6 +232,32 @@ for (const platform of ["desktop", "android"])
         a.v5SelectRelation(rel.id);
       });
       await expect(page.locator("#v5-rel-label")).toBeVisible();
+      await expect(page.locator("#v5-rel-line-style")).toBeVisible();
+      await expect(page.locator("#v5-rel-arrow-style")).toBeVisible();
+      await expect(page.locator("#v5-rel-reset-curve")).toBeVisible();
+      await expect(page.locator("#v5-rel-reset-curve")).toBeDisabled();
+      await page.locator("#v5-rel-line-style").selectOption("dotted");
+      await page.locator("#v5-rel-arrow-style").selectOption("both");
+      expect(
+        await page.evaluate(() => ({
+          lineStyle: neuroMapApp.state.relationships[0].lineStyle,
+          arrowStyle: neuroMapApp.state.relationships[0].arrowStyle,
+        })),
+      ).toEqual({ lineStyle: "dotted", arrowStyle: "both" });
+      await page.evaluate(() => {
+        const a = neuroMapApp;
+        a.state.relationships[0].controlPoints = {
+          cp1: { dx: 40, dy: -80 },
+          cp2: { dx: -40, dy: -80 },
+        };
+        a.updateStatus();
+      });
+      await expect(page.locator("#v5-rel-reset-curve")).toBeEnabled();
+      await page.locator("#v5-rel-reset-curve").click();
+      await expect(page.locator("#v5-rel-reset-curve")).toBeDisabled();
+      expect(
+        await page.evaluate(() => neuroMapApp.state.relationships[0].controlPoints),
+      ).toBeUndefined();
       await expect(
         page.locator(
           platform === "desktop"

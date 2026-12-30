@@ -149,7 +149,19 @@
           const {contentJsonText,contentXmlText,resourceMap,nativeWorkspaceText} = await this.io.parseZipArchiveInMemory(await file.arrayBuffer());
           if(nativeWorkspaceText){
             // Native metadata retains layout, detached images, relationships and study cards.
-            return await this.importFile(new File([nativeWorkspaceText], 'neuromap-import.json'), options);
+            // Ignore it if content.json was edited externally since Glauka last saved the archive.
+            let staleNative=false;
+            if(contentJsonText&&globalThis.crypto?.subtle?.digest){
+              try{
+                const parsedMeta=JSON.parse(nativeWorkspaceText);
+                if(typeof parsedMeta?.contentSha256==='string'&&parsedMeta.contentSha256.length===64){
+                  const digest=await globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(contentJsonText));
+                  const hex=[...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,'0')).join('');
+                  if(hex!==parsedMeta.contentSha256.toLowerCase())staleNative=true;
+                }
+              }catch{}
+            }
+            if(!staleNative)return await this.importFile(new File([nativeWorkspaceText], 'neuromap-import.json'), options);
           }
           if (!contentJsonText && !contentXmlText) throw Error('File XMind non riconosciuto: manca content.json o content.xml.');
           // Parse every sheet before changing the workspace. Both modern JSON

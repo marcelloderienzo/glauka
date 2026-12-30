@@ -210,6 +210,24 @@ body.nm7-clear-topbar .nm7-advanced-navigation :is(.nm69-nav-level,.nm612-nav-or
     menu.append(plan);
    }
   }
+  const moreMenu=more.querySelector('.gl-chrome-more-menu');
+  if(moreMenu){
+   let closeAllBtn=find('gl-chrome-close-all-tabs');
+   if(!closeAllBtn){
+    closeAllBtn=document.createElement('button');
+    closeAllBtn.id='gl-chrome-close-all-tabs';
+    closeAllBtn.type='button';
+    closeAllBtn.className='gl-chrome-menu-action';
+    closeAllBtn.addEventListener('click',()=>{
+     more.open=false;
+     root.neuroMapApp?.closeAllTabs?.();
+    });
+    moreMenu.append(closeAllBtn);
+   }
+   const closeAllLabel=tr('Chiudi tutte le schede','Close all tabs');
+   if(closeAllBtn.textContent!==closeAllLabel)closeAllBtn.textContent=closeAllLabel;
+   closeAllBtn.setAttribute('aria-label',closeAllLabel);
+  }
   // Stable action order regardless of whether command, recovery, history
   // or cloud mounts first. Reorder only when needed to prevent observer loops.
   const ordered=[...parts.map(([id])=>find(id)).filter(Boolean),more];

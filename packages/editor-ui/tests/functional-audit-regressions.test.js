@@ -537,5 +537,6 @@ test("Prisma and Minimal light skins define semantic contrast variables and repl
   assert.equal(htmlSrc.includes('id="status-selected-node" style="color:#fff;"'), false);
   assert.equal(htmlSrc.includes('fill="#172139"'), false);
   assert.equal(htmlSrc.includes('id="menu-close-tab" class="dropdown-item" style="color:#fda4af;"'), false);
+  assert.equal(htmlSrc.includes('id="menu-close-all-tabs" class="dropdown-item" style="color:#fda4af;"'), false);
   assert.equal(htmlSrc.includes('id="menu-delete-node" class="dropdown-item" style="color:#fda4af;"'), false);
 });

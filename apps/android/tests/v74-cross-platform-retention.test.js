@@ -61,3 +61,51 @@ test('PDF citations keep the 16-reference limit when copying snapshots',()=>{
  const data={id:'root',text:'Root',sourceRefs:many,children:[]};
  assert.equal(State.cloneTree(data).sourceRefs.length,16);
 });
+
+test('Android and Desktop cloneRelationships sanitize and roundtrip controlPoints, lineStyle and arrowStyle',()=>{
+ const desktopSource=composeStateSource('desktop-shared');
+ const DesktopState=new Function('NeuroMapCore','NeuroMapSourceCore','NeuroMapWorkCore','nm70PreferredGap',
+  desktopSource+'\nreturn MindMapStateMachine;')({continuationSettings:v=>v},Core,Work,()=>150);
+ const input=[
+  {
+   id:'r1',fromId:'a',toId:'b',label:'Sculpted',color:'#38bdf8',
+   controlPoints:{cp1:{dx:123.456,dy:-99999},cp2:{dx:-45.24,dy:88888}},
+   lineStyle:'dotted',arrowStyle:'both'
+  },
+  {
+   id:'r2',fromId:'a',toId:'b',label:'Defaults',color:'#f43f5e',
+   controlPoints:{cp1:{dx:Number.NaN,dy:10},cp2:{dx:5,dy:5}},
+   lineStyle:'dashed',arrowStyle:'end'
+  },
+  {
+   id:'r3',fromId:'a',toId:'b',label:'Invalid',color:'#f43f5e',
+   controlPoints:{cp1:{dx:Infinity,dy:0},cp2:{dx:0,dy:0}},
+   lineStyle:'zigzag',arrowStyle:'triple'
+  }
+ ];
+ for(const [name,Cls] of [['android',State],['desktop',DesktopState]]){
+  const cloned=Cls.cloneRelationships(input);
+  assert.deepEqual(cloned[0].controlPoints,{cp1:{dx:123.5,dy:-6000},cp2:{dx:-45.2,dy:6000}},name+' clamps & rounds');
+  assert.equal(cloned[0].lineStyle,'dotted',name+' keeps dotted');
+  assert.equal(cloned[0].arrowStyle,'both',name+' keeps both');
+  assert.equal('controlPoints' in cloned[1],false,name+' drops NaN controlPoints');
+  assert.equal('lineStyle' in cloned[1],false,name+' omits default dashed');
+  assert.equal('arrowStyle' in cloned[1],false,name+' omits default end');
+  assert.equal('controlPoints' in cloned[2],false,name+' drops Infinity controlPoints');
+  assert.equal('lineStyle' in cloned[2],false,name+' drops invalid lineStyle');
+  assert.equal('arrowStyle' in cloned[2],false,name+' drops invalid arrowStyle');
+  const st=new Cls();st.root=hierarchy();st.images=[];st.relationships=Cls.cloneRelationships(input.slice(0,1));
+  st.pushHistory();
+  st.relationships[0].controlPoints.cp1.dx=250;
+  st.relationships[0].lineStyle='long-dash';
+  st.relationships[0].arrowStyle='none';
+  assert.equal(st.undo(),true,name+' undo');
+  assert.equal(st.relationships[0].controlPoints.cp1.dx,123.5);
+  assert.equal(st.relationships[0].lineStyle,'dotted');
+  assert.equal(st.relationships[0].arrowStyle,'both');
+  assert.equal(st.redo(),true,name+' redo');
+  assert.equal(st.relationships[0].controlPoints.cp1.dx,250);
+  assert.equal(st.relationships[0].lineStyle,'long-dash');
+  assert.equal(st.relationships[0].arrowStyle,'none');
+ }
+});

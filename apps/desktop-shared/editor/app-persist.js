@@ -18,7 +18,10 @@
           }
           this._nmViewWorkspaceArchive=nmArchiveViewWorkspaces(this._nmViewWorkspaceArchive,this.tabs);
           const clampRootGap=typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap:(v=>v!=null&&Number.isFinite(+v)?Math.round(Math.max(0,Math.min(48,+v))):14);
-          const doc={version:3,viewWorkspaceArchive:this._nmViewWorkspaceArchive,atlasLibrary:(this._nmAtlasArchive||[]),atlasEdges:(this._nmAtlasEdges||[]).slice(0,500),journeyProgress:this._nmJourneyProgress||{},editorDraft:this.editorNodeId?{nodeId:this.editorNodeId,text:document.getElementById('inline-editor-input').value,tabId:this.activeTabId}:null,studyCards:this.studyCards||[],learningAttempts:NeuroMapLearningCore.cleanAttempts(this.learningAttempts||[]),learningPlans:NeuroMapAdaptiveCore.cleanPlans(this.learningPlans),activeTabId:this.activeTabId,tabs:this.tabs.map(t=>({id:t.id,title:t.title,filePath:t.filePath||null,fileName:t.fileName||null,originSheetIndex:t.originSheetIndex??null,batchFile:!!t.batchFile,
+          const isBatchPath = p => this.isBatchContainerPath ? this.isBatchContainerPath(p) : /\.(?:gk|glk)$/i.test(String(p || ''));
+          const doc={version:3,viewWorkspaceArchive:this._nmViewWorkspaceArchive,atlasLibrary:(this._nmAtlasArchive||[]),atlasEdges:(this._nmAtlasEdges||[]).slice(0,500),journeyProgress:this._nmJourneyProgress||{},editorDraft:this.editorNodeId?{nodeId:this.editorNodeId,text:document.getElementById('inline-editor-input')?.value??'',tabId:this.activeTabId}:null,studyCards:this.studyCards||[],learningAttempts:NeuroMapLearningCore.cleanAttempts(this.learningAttempts||[]),learningPlans:NeuroMapAdaptiveCore.cleanPlans(this.learningPlans),activeTabId:this.activeTabId,
+            workspaceBundle:this._workspaceBundle?.filePath&&isBatchPath(this._workspaceBundle.filePath)?{filePath:this._workspaceBundle.filePath,fileName:this._workspaceBundle.fileName||null,dirty:!!this._workspaceBundleDirty}:null,
+            tabs:this.tabs.map(t=>({id:t.id,title:t.title,filePath:t.filePath||null,fileName:t.fileName||null,originSheetIndex:t.originSheetIndex??null,batchFile:!!t.batchFile,
             isDirty:!!t.state.isDirty,root:t.state.root,images:t.state.images,relationships:t.state.relationships,
             thresholdY:t.state.thresholdY,balanceBias:t.state.balanceBias??50,compactness:t.state.compactness??100,branchGapX:nm68ClampGap(t.state.branchGapX),rootBranchGap:clampRootGap(t.state.rootBranchGap),strokeScale:t.state.strokeScale,activeThemeId:t.state.activeThemeId,
             typographyPreset:t.state.typographyPreset,typographyScale:t.state.typographyScale,branchStyle:t.state.branchStyle,defaultLabelWrapChars:t.state.defaultLabelWrapChars,wrapCustom:!!t.state.wrapCustom,camera:nmCleanCanvasCamera(t.camera),
@@ -26,7 +29,7 @@
           globalThis.NeuroMapRecovery?.validate(doc);
           const json=NeuroMapSafeJSON.stringify(doc);
           const saveRev=this._nmRecoveryRevision||0;
-          if (window.neuromapDesktop) {
+          if (window.neuromapDesktop?.writeWorkspace) {
             // Native workspace writes must be serialized. OS/network completion
             // can otherwise reorder saves and overwrite the latest snapshot
             // with stale JSON from an earlier editing state. Coalesce backlog.
@@ -39,7 +42,7 @@
               if((this._nmRecoveryRevision||0)===saveRev)this._nmLastPersistedRevision=saveRev;
               // The write queue can coalesce A then B and resolve both callers
               // with B. Never upload A merely because its promise completed.
-              if(!this._nmClosingFlush&&window.GlaukaCloudSync&&this._nativeWorkspaceWrites.isIdle()){
+              if(!this._nmClosingFlush&&window.GlaukaCloudSync&&this._nativeWorkspaceWrites.isIdle()&&['google','dropbox','onedrive'].some(p=>window.GlaukaCloudSync.enabled?.(p))){
                 void window.neuromapDesktop.readWorkspace()
                   .then(onDisk=>{if(typeof onDisk==='string'&&this._nativeWorkspaceWrites.isIdle())
                     window.GlaukaCloudSync?.onWorkspaceSaved(onDisk);})
@@ -56,7 +59,9 @@
             });
           }
           // Avoid exceeding localStorage quotas on image-heavy projects.
-          if (json.length < 2_600_000) {localStorage.setItem('neuromap.workspace.v2',json);this.autosaveCapacityWarning=false;return true;}
+          const slot = window.neuromapDesktop?.workspaceSlot;
+          const storageKey = slot && slot !== 'primary' ? 'neuromap.workspace.v2:' + slot : 'neuromap.workspace.v2';
+          if (json.length < 2_600_000) {localStorage.setItem(storageKey,json);this.autosaveCapacityWarning=false;return true;}
           else {
             // Keep the last valid backup when the current map cannot be saved.
             if (!this.autosaveCapacityWarning) {
@@ -75,7 +80,9 @@
       }
       loadAutosave(jsonOverride = null) {
         try {
-          const json=jsonOverride || localStorage.getItem('neuromap.workspace.v2'); if (!json) return;
+          const slot = window.neuromapDesktop?.workspaceSlot;
+          const storageKey = slot && slot !== 'primary' ? 'neuromap.workspace.v2:' + slot : 'neuromap.workspace.v2';
+          const json=jsonOverride || localStorage.getItem(storageKey); if (!json) return;
           const data=JSON.parse(json); if (!Array.isArray(data.tabs)||!data.tabs.length||data.tabs.length>100)throw Error('Copia di recupero non valida: massimo 100 schede.');
           globalThis.NeuroMapRecovery?.validate(data);
           // Validate and reconstruct all candidate tabs BEFORE changing live
@@ -83,6 +90,8 @@
           // A corrupt/empty recovery file must not partially replace user data.
           const clampRootGap=typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap:(v=>v!=null&&Number.isFinite(+v)?Math.round(Math.max(0,Math.min(48,+v))):14);
           const restored=[];
+          const isBatchPath = p => this.isBatchContainerPath ? this.isBatchContainerPath(p) : /\.(?:gk|glk)$/i.test(String(p || ''));
+          const sameBundle = (a, b) => this.sameBundlePath ? this.sameBundlePath(a, b) : Boolean(a && b && String(a).replace(/\\/g, '/') === String(b).replace(/\\/g, '/'));
           for (const obj of data.tabs) {
             if (!obj.root || typeof obj.root.text!=='string' || (obj.root.children!=null&&!Array.isArray(obj.root.children)))throw Error('Scheda di recupero non valida.');
             const state=this.newState(obj.root.text);
@@ -102,7 +111,7 @@
             state.isDirty=obj.isDirty!==false;
             restored.push({id:obj.id||state.generateId(),title:obj.title||state.root.text,state,
               filePath:window.neuromapDesktop && typeof obj.filePath==='string'?obj.filePath:null,fileName:obj.fileName||null,originSheetIndex:obj.originSheetIndex??null,
-              batchFile:Boolean(obj.batchFile)&&/\.gk$/i.test(String(obj.filePath||'')),
+              batchFile:Boolean(obj.batchFile)&&isBatchPath(obj.filePath),
               camera:nmCleanCanvasCamera(obj.camera),viewWorkspace:nmCleanViewWorkspace(obj.viewWorkspace)});
           }
           if (!restored.length) return;
@@ -117,6 +126,14 @@
            Object.fromEntries(Object.entries(data.journeyProgress).slice(0,100).filter(([k,v])=>typeof k==='string'&&k.length<200&&Number.isInteger(v)&&v>=0&&v<=50000)):{};
           this._nmRecoveryBlocked=false;
           this.tabs=restored;
+          const wb=data.workspaceBundle;
+          if(window.neuromapDesktop&&wb&&typeof wb.filePath==='string'&&isBatchPath(wb.filePath)&&restored.some(t=>t.batchFile&&sameBundle(t.filePath,wb.filePath))){
+            this._workspaceBundle={filePath:wb.filePath,fileName:typeof wb.fileName==='string'?wb.fileName:null};
+            this._workspaceBundleDirty=Boolean(wb.dirty);
+          }else{
+            this._workspaceBundle=null;
+            this._workspaceBundleDirty=false;
+          }
           this.activeTabId=data.activeTabId;
           const active=restored.find(t=>t.id===this.activeTabId)||restored[0];
           this.activeTabId=active.id;this.state=active.state;this.renderer.state=this.state;

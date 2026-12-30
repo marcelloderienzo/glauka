@@ -12,10 +12,12 @@
   const densities=Object.freeze(['comfortable','compact']);
   const COMMANDS=Object.freeze([
     ['btn-new-tab','file','Nuova mappa','New map','crea scheda project'],
+    ['menu-new-window','file','Nuova finestra','New window','new window separata finestra'],
     ['btn-import-files-new-tabs','file','Apri mappa','Open map','import xmind neuromap'],
     ['menu-save-file','file','Salva','Save','backup ctrl s'],
     ['menu-save-file-as','file','Salva con nome','Save as','export path'],
     ['btn-duplicate-tab','file','Duplica scheda','Duplicate tab','copy map'],
+    ['menu-close-all-tabs','file','Chiudi tutte le schede','Close all tabs','chiudi tutto reset workspace tabs'],
     ['menu-undo','edit','Annulla','Undo','undo ctrl z'],
     ['menu-redo','edit','Ripeti','Redo','redo ctrl y'],
     ['menu-copy','edit','Copia','Copy','clipboard'],

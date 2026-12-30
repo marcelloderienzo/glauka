@@ -14,7 +14,7 @@
         on('shortcuts-close',()=>help.classList.add('hidden'));
         on('btn-toggle-inspector',()=>$('inspector-sidebar').classList.toggle('collapsed'));
         on('btn-close-inspector',()=>$('inspector-sidebar').classList.add('collapsed'));
-        on('menu-new-map',()=>{if(confirm('Sostituire la mappa corrente con una mappa vuota?')){this.state=this.newState();this.renderer.state=this.state;this.saveActiveTabSnapshot();this.markChanged();this.fitToScreen();this.renderTabBar();}});
+        on('menu-new-map',()=>{if(confirm('Sostituire la mappa corrente con una mappa vuota?')){const activeTab=this.tabs.find(t=>t.id===this.activeTabId);if(activeTab){activeTab.filePath=null;activeTab.fileName=null;activeTab.fileHandle=null;activeTab.batchFile=false;activeTab.originSheetIndex=null;activeTab.originSheetCount=null;activeTab.androidDocId=null;activeTab.androidDocWritable=false;activeTab.androidDocPersistent=false;}this.state=this.newState();this.renderer.state=this.state;this.saveActiveTabSnapshot();this.markChanged();this.fitToScreen();this.renderTabBar();}});
         on('menu-save-file',()=>this.saveToFile());
         on('menu-save-file-as',()=>this.saveToFile(true));
         on('menu-undo',()=>this.undo());on('menu-redo',()=>this.redo());

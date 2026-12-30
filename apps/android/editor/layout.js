@@ -296,7 +296,8 @@
           }
         }
         this._nmRadialCollisionChecks=checks;
-        if(spacing>1)for(const m of placed){const dx=m.x*(spacing-1),dy=m.y*(spacing-1);m.x+=dx;m.y+=dy;m.attachInX+=dx;m.attachOutX+=dx;m.attachInY+=dy;m.attachOutY+=dy;}
+        const cappedSpacing=Math.min(spacing,4);
+        if(cappedSpacing>1)for(const m of placed){const dx=m.x*(cappedSpacing-1),dy=m.y*(cappedSpacing-1);m.x+=dx;m.y+=dy;m.attachInX+=dx;m.attachOutX+=dx;m.attachInY+=dy;m.attachOutY+=dy;}
         // Bracketed summary nodes are positioned near their parent instead of
         // retaining stale horizontal positions. Braces themselves are hidden.
         const summaryWalk=n=>{

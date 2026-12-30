@@ -6,6 +6,7 @@ const NM614 = {
       schema:'NeuroMapArchitect-SingleTab-v6',savedAt:new Date().toISOString(),
       thresholdY:state.thresholdY,balanceBias:state.balanceBias??50,
       compactness:state.compactness??100,branchGapX:nm68ClampGap(state.branchGapX),
+      rootBranchGap:(typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap(state.rootBranchGap):(state.rootBranchGap!=null&&Number.isFinite(+state.rootBranchGap)?Math.round(Math.max(0,Math.min(48,+state.rootBranchGap))):14)),
       strokeScale:state.strokeScale||1,activeThemeId:state.activeThemeId||null,
       typographyPreset:state.typographyPreset||'uniform',typographyScale:state.typographyScale||1,
       branchStyle:state.branchStyle||'neon',defaultLabelWrapChars:state.defaultLabelWrapChars||nm64PreferredWrap(),wrapCustom:!!state.wrapCustom,
@@ -30,34 +31,117 @@ const NM614 = {
     };
   },
   fingerprint(app,tab){const s=tab.state;
-    return NeuroMapSafeJSON.stringify([s.root,s.images,s.relationships,s.thresholdY,s.balanceBias,s.compactness,s.branchGapX,
+    return NeuroMapSafeJSON.stringify([s.root,s.images,s.relationships,s.thresholdY,s.balanceBias,s.compactness,s.branchGapX,s.rootBranchGap,
       s.strokeScale,s.activeThemeId,s.typographyPreset,s.typographyScale,s.branchStyle,s.defaultLabelWrapChars,s.wrapCustom,
       // Flashcards belong to the saved project too: edits during async I/O must not be marked saved.
       app.getStudyCardsForTab?.(tab.id)||[],
       (typeof NeuroMapLearningCore==='undefined'?[]:NeuroMapLearningCore.cleanAttempts(app.learningAttempts)).filter(a=>a.tabId===tab.id),
       typeof NeuroMapAdaptiveCore==='undefined'?null:NeuroMapAdaptiveCore.cleanPlans(app.learningPlans).find(p=>p.tabId===tab.id)||null]);
   },
+  isBatchContainerPath(filePath){
+    return /\.(?:gk|glk)$/i.test(String(filePath||''));
+  },
+  pathKey(filePath){
+    const value=String(filePath||'').replace(/\\/g,'/');
+    return /^[a-z]:\//i.test(value)||value.startsWith('//')?value.toLowerCase():value;
+  },
+  samePath(a,b){
+    return Boolean(a&&b&&this.pathKey(a)===this.pathKey(b));
+  },
+  resolveBundleTarget(app,tab,saveAs=false){
+    if(saveAs||!tab)return null;
+    const wb=app._workspaceBundle;
+    if(tab.batchFile&&tab.filePath&&this.isBatchContainerPath(tab.filePath)){
+      return {filePath:tab.filePath,fileName:tab.fileName||null,fileHandle:tab.fileHandle||null};
+    }
+    if(!tab.filePath&&wb&&((wb.filePath&&this.isBatchContainerPath(wb.filePath))||wb.fileHandle)){
+      return {filePath:wb.filePath||null,fileName:wb.fileName||null,fileHandle:wb.fileHandle||null};
+    }
+    if(tab.batchFile&&!tab.filePath&&tab.fileHandle){
+      return {filePath:null,fileName:tab.fileName||null,fileHandle:tab.fileHandle};
+    }
+    return null;
+  },
+  bundleTabsFor(app,target,fallbackTab){
+    const list=[];
+    const wb=app._workspaceBundle;
+    for(const t of app.tabs||[]){
+      if(!t?.state?.root)continue;
+      if(target?.filePath){
+        const sameTab=Boolean(t.batchFile&&t.filePath&&this.samePath(t.filePath,target.filePath));
+        const unlinkedInBundle=Boolean(!t.filePath&&wb?.filePath&&this.samePath(wb.filePath,target.filePath));
+        if(sameTab||unlinkedInBundle)list.push(t);
+      }else if(target?.fileHandle){
+        const sameTab=Boolean(t.batchFile&&t.fileHandle===target.fileHandle);
+        const unlinkedInBundle=Boolean(!t.filePath&&wb?.fileHandle===target.fileHandle);
+        if(sameTab||unlinkedInBundle)list.push(t);
+      }
+    }
+    if(fallbackTab&&fallbackTab.state?.root&&!list.includes(fallbackTab))list.push(fallbackTab);
+    return list;
+  },
   async performSave(app,tab,saveAs=false){
     if(!tab||!tab.state?.root)return {ok:false};
     try{
       app.saveActiveTabSnapshot();
-      const batch=!saveAs && !!tab.batchFile && !!tab.filePath && /\.gk$/i.test(tab.filePath);
+      const bundleTarget=this.resolveBundleTarget(app,tab,saveAs);
+      const batch=Boolean(bundleTarget);
       const linked=!batch && !!tab.filePath && /\.xmind$/i.test(tab.filePath);
-      const siblings=batch?app.tabs.filter(t=>t.batchFile&&t.filePath===tab.filePath):(linked?app.tabs.filter(t=>t.filePath===tab.filePath):[tab]);
+      const siblings=batch?this.bundleTabsFor(app,bundleTarget,tab):(linked?app.tabs.filter(t=>this.samePath(t.filePath,tab.filePath)):[tab]);
+      const expectedCount=(batch||linked)&&!saveAs?Math.max(0,...siblings.map(t=>Number(t.originSheetCount)||0)):0;
+      if(expectedCount>siblings.length&&typeof app.nmAsk==='function'){
+        const en=document.documentElement?.lang==='en';
+        const missing=expectedCount-siblings.length;
+        const choice=await app.nmAsk({
+          title:en?`File originally had ${expectedCount} tabs`:`Il file conteneva ${expectedCount} schede`,
+          message:en?`${missing} tab(s) from this file are currently closed. Saving in place would remove them from disk.`:`${missing} sched${missing===1?'a':'e'} di questo file risult${missing===1?'a':'ano'} chius${missing===1?'a':'e'}. Sovrascrivendo verrebbero rimosse dal file.`,
+          choices:[
+            {value:'saveAs',text:en?'Save As…':'Salva con nome…',primary:true},
+            {value:'overwrite',text:en?'Overwrite anyway':'Sovrascrivi comunque',danger:true},
+            {value:'cancel',text:en?'Cancel':'Annulla'}
+          ]
+        });
+        if(choice==='saveAs')return this.performSave(app,tab,true);
+        if(choice!=='overwrite')return {ok:false,cancelled:true};
+      }
       const savedFingerprints=new Map(siblings.map(t=>[t.id,this.fingerprint(app,t)]));
+      const savedBundleOrder=batch?siblings.map(t=>t.id).join('\0'):null;
       const payload=batch?this.workspaceDocument(app,siblings):this.serialize(app,tab);
-      const originalName=tab.fileName||app.io.sanitizeFilename(tab.state.root.text)+'.gk';
-       const filename=saveAs&&/\.(neuromap|glk)$/i.test(originalName)?originalName.replace(/\.(neuromap|glk)$/i,'.gk'):originalName;
+      const targetFilePath=batch?(bundleTarget.filePath||null):(tab.filePath||null);
+      const originalName=(batch?bundleTarget.fileName:tab.fileName)||app.io.sanitizeFilename(tab.state.root.text)+'.gk';
+      const filename=saveAs&&/\.(neuromap|glk)$/i.test(originalName)?originalName.replace(/\.(neuromap|glk)$/i,'.gk'):originalName;
       if(window.neuromapDesktop){
+        const wasInWorkspaceBundle=Boolean(saveAs&&app._workspaceBundle?.filePath&&tab.batchFile&&tab.filePath&&this.samePath(tab.filePath,app._workspaceBundle.filePath));
+        const previousBundlePath=wasInWorkspaceBundle?app._workspaceBundle.filePath:null;
         const result=await window.neuromapDesktop.saveProject({json:NeuroMapSafeJSON.stringify(payload),filename,
-          filePath:tab.filePath||null,saveAs:!!saveAs,
+          filePath:targetFilePath,saveAs:!!saveAs,
           xmindSheets:app.v6XMindSheets?.(tab)});
         if(!result||result.cancelled)return {ok:false,cancelled:true};
         // Never clear a dirty indicator if the user continued editing while saving.
-        tab.filePath=result.path;tab.fileName=result.name;
-        const group=(linked||batch)&&!saveAs?siblings:[tab];
-        if(batch)for(const t of group){t.filePath=result.path;t.fileName=result.name;t.batchFile=true;}
-        else if(saveAs)tab.batchFile=false;
+        const savedXmindMulti=linked&&saveAs&&siblings.length>1;
+        const group=((linked||batch)&&!saveAs)||savedXmindMulti?siblings:[tab];
+        if(batch){
+          for(const t of group){t.filePath=result.path;t.fileName=result.name;t.batchFile=true;t.originSheetCount=group.length;}
+          const wbPath=app._workspaceBundle?.filePath;
+          if(wbPath&&this.samePath(wbPath,targetFilePath||result.path)){
+            app._workspaceBundle={filePath:result.path,fileName:result.name};
+            const currentOrder=this.bundleTabsFor(app,app._workspaceBundle,tab).map(t=>t.id).join('\0');
+            if(currentOrder===savedBundleOrder)app._workspaceBundleDirty=false;
+          }
+        }else{
+          tab.filePath=result.path;tab.fileName=result.name;
+          if(saveAs){
+            tab.batchFile=false;
+            if(wasInWorkspaceBundle){
+              const remaining=app.tabs.filter(t=>t!==tab&&t.batchFile&&t.filePath&&this.samePath(t.filePath,previousBundlePath));
+              if(remaining.length){
+                app._workspaceBundleDirty=true;
+                for(const r of remaining)r.originSheetCount=remaining.length;
+              }
+              else{app._workspaceBundle=null;app._workspaceBundleDirty=false;}
+            }
+          }
+        }
         for(const t of group){
           t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);
         }
@@ -72,21 +156,44 @@ const NM614 = {
           }catch(_){}
         }
         app.renderTabBar();app.scheduleSave();
-        return {ok:true,tabId:tab.id,name:result.name};
+        return {ok:true,tabId:tab.id,name:result.name,path:result.path,batch};
       }
       // Browser fallback: the active tab can use its native file handle. Do not switch tabs.
       const json=NeuroMapSafeJSON.stringify(payload,2);
       if(typeof window.showSaveFilePicker==='function'){
-        let handle=!saveAs?tab.fileHandle:null;
+        const wasInWorkspaceBundle=Boolean(saveAs&&app._workspaceBundle?.fileHandle&&tab.batchFile&&tab.fileHandle===app._workspaceBundle.fileHandle);
+        const previousHandle=wasInWorkspaceBundle?app._workspaceBundle.fileHandle:null;
+        let handle=!saveAs?(batch?bundleTarget.fileHandle:tab.fileHandle):null;
         if(!handle)handle=await showSaveFilePicker({suggestedName:filename,
           types:[{description:'Progetto Glauka',accept:{'application/json':['.gk','.glk','.neuromap','.json']}}]});
         const writer=await handle.createWritable();
         try{await writer.write(json);await writer.close();}catch(error){await writer.abort?.().catch(()=>{});throw error;}
-        tab.fileHandle=handle;
-      } else app.io.triggerDownload(new Blob([json],{type:'application/json'}),filename);
-      tab.state.isDirty=this.fingerprint(app,tab)!==savedFingerprints.get(tab.id);
+        const group=(linked||batch)&&!saveAs?siblings:[tab];
+        if(batch){
+          for(const t of group){t.fileHandle=handle;t.fileName=handle.name||t.fileName||filename;t.batchFile=true;}
+          if(app._workspaceBundle&&(!app._workspaceBundle.fileHandle||app._workspaceBundle.fileHandle===bundleTarget.fileHandle||app._workspaceBundle.fileHandle===handle)){
+            app._workspaceBundle={filePath:app._workspaceBundle.filePath||null,fileName:handle.name||app._workspaceBundle.fileName||filename,fileHandle:handle};
+            const currentOrder=this.bundleTabsFor(app,app._workspaceBundle,tab).map(t=>t.id).join('\0');
+            if(currentOrder===savedBundleOrder)app._workspaceBundleDirty=false;
+          }
+        }else{
+          tab.fileHandle=handle;
+          if(saveAs){
+            tab.batchFile=false;
+            if(wasInWorkspaceBundle){
+              const hasRemaining=app.tabs.some(t=>t!==tab&&t.batchFile&&t.fileHandle===previousHandle);
+              if(hasRemaining)app._workspaceBundleDirty=true;
+              else{app._workspaceBundle=null;app._workspaceBundleDirty=false;}
+            }
+          }
+        }
+        for(const t of group)t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);
+      } else {
+        app.io.triggerDownload(new Blob([json],{type:'application/json'}),filename);
+        tab.state.isDirty=this.fingerprint(app,tab)!==savedFingerprints.get(tab.id);
+      }
       app.renderTabBar();app.scheduleSave();
-      return {ok:true,tabId:tab.id,name:filename};
+      return {ok:true,tabId:tab.id,name:filename,batch};
     }catch(error){
       if(error?.name==='AbortError')return {ok:false,cancelled:true};
       console.error('NeuroMap 6.14 save failure:',error);
@@ -102,8 +209,10 @@ const NM614 = {
     }
   },
   enqueue(app,job){
+    app._nm614SavingCount=(app._nm614SavingCount||0)+1;
+    const run=async()=>{try{return await job();}finally{app._nm614SavingCount=Math.max(0,(app._nm614SavingCount||1)-1);}};
     const tail=app._nm614Saving||Promise.resolve();
-    const next=tail.then(job,job);
+    const next=tail.then(run,run);
     app._nm614Saving=next.catch(()=>{});
     return next;
   },
@@ -128,16 +237,23 @@ const NM614 = {
     const ids=app.tabs.map(t=>t.id);
     return this.enqueue(app,async()=>{
       let ok=0,failed=0,cancelled=false;
-      const savedXmind=new Set();
+      const savedXmind=new Set(),savedBatch=new Set();
       for(const id of ids){
         const tab=app.tabs.find(t=>t.id===id);if(!tab)continue;
-        if(tab.filePath&&/\.xmind$/i.test(tab.filePath)&&savedXmind.has(tab.filePath)){ok++;continue;}
-        // A tab inside one combined .gk must not replace that file with a single map.
-        const separate=!!(tab.batchFile&&tab.filePath&&/\.gk$/i.test(tab.filePath));
-        const result=await this.performSave(app,tab,separate);
-        if(result.ok&&separate)tab.batchFile=false;
+        if(tab.filePath&&/\.xmind$/i.test(tab.filePath)&&savedXmind.has(this.pathKey(tab.filePath))){ok++;continue;}
+        const bundleTarget=this.resolveBundleTarget(app,tab,false);
+        const batchKey=bundleTarget?.filePath?this.pathKey(bundleTarget.filePath):(bundleTarget?.fileHandle||null);
+        if(batchKey&&savedBatch.has(batchKey)){ok++;continue;}
+        const result=await this.performSave(app,tab,false);
         if(result.cancelled){cancelled=true;break;}
-        if(result.ok){ok++;if(tab.filePath&&/\.xmind$/i.test(tab.filePath))savedXmind.add(tab.filePath);}
+        if(result.ok){
+          ok++;
+          if(bundleTarget){
+            if(batchKey)savedBatch.add(batchKey);
+            if(result.path)savedBatch.add(this.pathKey(result.path));
+          }
+          if(tab.filePath&&/\.xmind$/i.test(tab.filePath))savedXmind.add(this.pathKey(tab.filePath));
+        }
         else failed++;
       }
       app.renderTabBar();
@@ -154,6 +270,7 @@ const NM614 = {
       const tabs=ids.map(id=>app.tabs.find(t=>t.id===id)).filter(t=>t?.state?.root);
       if(!tabs.length)return false;
       const savedFingerprints=new Map(tabs.map(t=>[t.id,this.fingerprint(app,t)]));
+      const savedOrder=tabs.map(t=>t.id).join('\0');
       const payload=this.workspaceDocument(app,tabs);
       const filename='Glauka-mappe.gk';
       try{
@@ -161,23 +278,31 @@ const NM614 = {
           const result=await window.neuromapDesktop.saveProject({json:NeuroMapSafeJSON.stringify(payload),filename,filePath:null,saveAs:true});
           if(!result||result.cancelled)return false;
           for(const t of tabs){
-            t.filePath=result.path;t.fileName=result.name;t.batchFile=true;
+            t.filePath=result.path;t.fileName=result.name;t.batchFile=true;t.originSheetCount=tabs.length;
             t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);
           }
+          app._workspaceBundle={filePath:result.path,fileName:result.name};
+          app._workspaceBundleDirty=app.tabs.filter(t=>t?.state?.root).map(t=>t.id).join('\0')!==savedOrder;
           app.renderTabBar();app.scheduleSave();
           app.showToast('Tutte le schede sono in un unico file: '+result.name,'SALVATO');
           return true;
         }
         const json=NeuroMapSafeJSON.stringify(payload,2);
         if(typeof window.showSaveFilePicker==='function'){
-          const handle=await showSaveFilePicker({suggestedName:filename,types:[{description:'Progetto Glauka',accept:{'application/json':['.gk']}}]});
+          const handle=await showSaveFilePicker({suggestedName:filename,types:[{description:'Progetto Glauka',accept:{'application/json':['.gk','.glk']}}]});
           const writer=await handle.createWritable();
           try{await writer.write(json);await writer.close();}catch(error){await writer.abort?.().catch(()=>{});throw error;}
           for(const t of tabs){
             t.fileHandle=handle;t.batchFile=true;t.fileName=handle.name||filename;
             t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);
           }
-        }else app.io.triggerDownload(new Blob([json],{type:'application/json'}),filename);
+          app._workspaceBundle={filePath:null,fileName:handle.name||filename,fileHandle:handle};
+          app._workspaceBundleDirty=app.tabs.filter(t=>t?.state?.root).map(t=>t.id).join('\0')!==savedOrder;
+        }else{
+          const dlOk=await app.io.triggerDownload(new Blob([json],{type:'application/json'}),filename);
+          if(dlOk===false)return false;
+          for(const t of tabs){t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);}
+        }
         app.renderTabBar();app.scheduleSave();
         app.showToast('Tutte le schede sono in un unico file .gk','SALVATO');
         return true;

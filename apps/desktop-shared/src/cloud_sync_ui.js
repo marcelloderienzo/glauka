@@ -21,11 +21,13 @@
  const validId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{8,110}$/.test(id)
    &&!['__proto__','constructor','prototype'].includes(id);
  let manager=null,initializing=null,timer=null,pollTimer=null,latest=null,epoch=0,enableIntent=0,ongoing=null,suppress=false;
- const enabled=provider=>PROVIDERS.includes(provider)&&root.localStorage?.getItem(KEYS[provider])==='1';
- const canUse=()=>Boolean(root.neuromapDesktop?.cloudAuth&&root.neuromapDesktop.cloudLocal
+ const isPrimaryWindow=()=>root.neuromapDesktop?.isPrimaryWindow!==false;
+ const enabled=provider=>isPrimaryWindow()&&PROVIDERS.includes(provider)&&root.localStorage?.getItem(KEYS[provider])==='1';
+ const canUse=()=>Boolean(isPrimaryWindow()&&root.neuromapDesktop?.cloudAuth&&root.neuromapDesktop.cloudLocal
    &&root.neuromapDesktop.cloudTransport&&root.GlaukaCloudCore&&root.GlaukaCloudProviders
    &&root.GlaukaCloudHash);
  const tr=(it,en)=>root.GlaukaI18n?.pair?.(it,en)??(root.document?.documentElement?.lang==='en'?en:it);
+ const secondaryWindowNotice=()=>tr('La sincronizzazione Cloud è gestita dalla finestra principale.','Cloud Sync is managed from the main window.');
  const storage=()=>root.neuromapDesktop.cloudLocal;
  function driver(provider){
   const P=root.GlaukaCloudProviders;
@@ -111,7 +113,7 @@
  function stopPoll(){if(pollTimer){root.clearTimeout(pollTimer);pollTimer=null}}
  function schedulePoll(){
   stopPoll();
-  if(!PROVIDERS.some(enabled))return;
+  if(!isPrimaryWindow()||!PROVIDERS.some(enabled))return;
   pollTimer=root.setTimeout(()=>{
    pollTimer=null;
    if(!PROVIDERS.some(enabled))return;
@@ -122,7 +124,7 @@
   },CHECK_EVERY_MS);
  }
  async function pollOnce(){
-  if(root.navigator?.onLine===false)return;
+  if(!isPrimaryWindow()||root.navigator?.onLine===false)return;
   const app=root.neuroMapApp;
   if(!app?.persistWorkspace||app.editorNodeId||app.drag)return;
   // Capture unsaved in-memory changes before comparing cloud revisions.
@@ -160,6 +162,7 @@
   const id=identity(provider,m);setValue(UNPAIRED[provider],null);return {id};
  }
  async function setEnabled(provider,value){
+  if(!isPrimaryWindow())return false;
   if(!PROVIDERS.includes(provider))throw Error('Unsupported cloud provider');
   // The latest explicit user choice wins even if an older auth/init request
   // is still awaiting the native bridge.
@@ -183,6 +186,7 @@
   schedulePoll();return true;
  }
  async function applyRemote(provider,id,expectedLocal,remoteBytes){
+  if(!isPrimaryWindow())return false;
   const app=root.neuroMapApp;
   if(!app||typeof app.loadAutosave!=='function'||typeof app.persistWorkspace!=='function')
    return false;
@@ -239,7 +243,7 @@
   }finally{suppress=false}
  }
  async function reconcile(provider,json){
-  if(!enabled(provider))return {status:'disabled'};
+  if(!isPrimaryWindow()||!enabled(provider))return {status:'disabled'};
   root.GlaukaCloudCore.assertDocument(json);
   const m=await getManager();
   const chosen=await selectIdentity(provider,m);
@@ -326,6 +330,7 @@
  }
  async function upload(provider,json){return reconcile(provider,json)}
  async function acceptIncoming(provider,{replaceLocal=false}={}){
+  if(!isPrimaryWindow())return {status:'disabled'};
   if(!enabled(provider))throw Error('Cloud synchronization disabled');
   const inbox=pendingFor(provider);
   if(!inbox)return {status:'no-incoming'};
@@ -357,6 +362,7 @@
   cancelTimer();stopPoll();schedulePoll();
  }
  async function perform(json,only=null){
+  if(!isPrimaryWindow())return {};
   if(ongoing)return ongoing.then(()=>perform(json,only));
   const currentEpoch=epoch;
   const run=async()=>{
@@ -393,7 +399,7 @@
  }
  // Called ONLY after native workspace write confirmed durable.
  function onWorkspaceSaved(json){
-  if(suppress||!PROVIDERS.some(enabled)||typeof json!=='string')return;
+  if(!isPrimaryWindow()||suppress||!PROVIDERS.some(enabled)||typeof json!=='string')return;
   latest=json;
   cancelTimer();
   const captured=epoch;
@@ -403,6 +409,7 @@
   },9000);
  }
  async function syncNow(provider){
+  if(!isPrimaryWindow())return {status:'disabled'};
   if(!PROVIDERS.includes(provider)||!enabled(provider))
    throw Error(tr('Attiva prima la sincronizzazione per questo account.','Enable synchronization for this account first.'));
   await permitted(provider);
@@ -420,6 +427,9 @@
  }
  async function summary(provider){
   if(!PROVIDERS.includes(provider))throw Error('Unsupported provider');
+  if(!isPrimaryWindow()){
+   return {enabled:false,status:'secondary-window',readOnly:true,message:secondaryWindowNotice()};
+  }
   const base={enabled:enabled(provider),status:'local'};
   if(!base.enabled||!canUse())return base;
   try{
@@ -433,5 +443,5 @@
   }catch(error){return {...base,status:'error',error:String(error.message||error)}}
  }
  return Object.freeze({enabled,setEnabled,onWorkspaceSaved,syncNow,summary,
-  acceptIncoming,forgetAccount});
+  acceptIncoming,forgetAccount,secondaryWindowNotice});
 });

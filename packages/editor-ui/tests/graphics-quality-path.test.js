@@ -60,3 +60,40 @@ test('iterative SVG keeps nested summary paint order and includes collapsed summ
  for(const node of [group,deep,sibling])f.metrics.set(node.id,{x:200,y:0,width:80,height:32,bracketGeom:node.isSummary?{dir:1,baseX:100,tipX:124,minY:0,maxY:100,midY:50}:null});
  const out=NeuroMapGraphics.svgLayers({state:{root:f.root,relationships:[]},layout:f.layout});assert.ok(out.summaries.includes('#111111'));assert.ok(out.summaries.indexOf('#111111')<out.summaries.indexOf('#222222'));
 });
+test('SVG relationship export and bounds honor custom controlPoints, lineStyle and arrowStyle',()=>{
+ require('../canvas-geometry.js');
+ const geo=globalThis.NeuroMapCanvasGeometry;
+ const f=fixture(2);
+ f.metrics.set('r',{x:0,y:0,width:80,height:32});
+ f.metrics.set('n0',{x:260,y:0,width:80,height:32});
+ f.layout.measureCtx={save(){},restore(){},measureText:t=>({width:String(t).length*7})};
+ const renderer={
+  state:{root:f.root,relationships:[]},
+  layout:f.layout,
+  computeRelationshipCurve(a,b,rel){
+   return geo.computeSmartSpline(geo.rectFromLayout(a),geo.rectFromLayout(b),rel?.controlPoints?{controlPoints:rel.controlPoints}:undefined);
+  }
+ };
+ const customRel={
+  id:'rel1',fromId:'r',toId:'n0',label:'Bypass',color:'#f43f5e',
+  controlPoints:{cp1:{dx:40,dy:-320},cp2:{dx:-40,dy:-300}}
+ };
+ const variants=[
+  {...customRel,lineStyle:'solid',arrowStyle:'none',expectDash:false,expectCap:false,expectPolys:0},
+  {...customRel,lineStyle:'dotted',arrowStyle:'end',expectDash:'stroke-dasharray="2 4"',expectCap:'stroke-linecap="round"',expectPolys:1},
+  {...customRel,lineStyle:'dashed',arrowStyle:'end',expectDash:'stroke-dasharray="6 4"',expectCap:false,expectPolys:1},
+  {...customRel,lineStyle:'long-dash',arrowStyle:'both',expectDash:'stroke-dasharray="12 6"',expectCap:false,expectPolys:2}
+ ];
+ for(const v of variants){
+  renderer.state.relationships=[v];
+  const out=NeuroMapGraphics.svgLayers(renderer).relationships;
+  assert.match(out,/C 40 -320 220 -300 /);
+  if(v.expectDash)assert.ok(out.includes(v.expectDash),v.lineStyle+' dash');
+  else assert.ok(!out.includes('stroke-dasharray='),'solid omits dasharray');
+  if(v.expectCap)assert.ok(out.includes(v.expectCap),'dotted uses round linecap');
+  else assert.ok(!out.includes('stroke-linecap="round"'));
+  assert.equal((out.match(/<polygon /g)||[]).length,v.expectPolys,v.arrowStyle+' polygon count');
+ }
+ const b=NeuroMapGraphics.bounds({state:{root:f.root,images:[],relationships:[customRel]},layout:f.layout,renderer});
+ assert.ok(b.minY<=-320,'bounds include high custom cp1');
+});

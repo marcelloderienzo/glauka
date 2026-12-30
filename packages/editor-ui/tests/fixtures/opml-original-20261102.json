@@ -20,7 +20,7 @@
         }
       ]
     },
-    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>A &amp; &lt;B&gt; &quot;C&quot; &apos;D&apos;</title>\n  </head>\n  <body>\n    <outline text=\"A &amp; &lt;B&gt; &quot;C&quot; &apos;D&apos;\">\n      <outline text=\"\" />\n      <outline text=\"❷ 中文\nSecond line\">\n        <outline text=\"Child\" />\n      </outline>\n    </outline>\n  </body>\n</opml>"
+    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<opml version=\"2.0\">\n  <head>\n    <title>A &amp; &lt;B&gt; &quot;C&quot; &apos;D&apos;</title>\n  </head>\n  <body>\n    <outline text=\"A &amp; &lt;B&gt; &quot;C&quot; &apos;D&apos;\">\n      <outline text=\"\" />\n      <outline text=\"❷ 中文\nSecond line\" _note=\"Preserve note\">\n        <outline text=\"Child\" />\n      </outline>\n    </outline>\n  </body>\n</opml>"
   },
   {
     "tree": {

@@ -10,9 +10,9 @@
         try {
           this.saveActiveTabSnapshot();
           const clampRootGap=typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap:(v=>v!=null&&Number.isFinite(+v)?Math.round(Math.max(0,Math.min(48,+v))):14);
-          const doc={version:3,editorDraft:this.editorNodeId?{nodeId:this.editorNodeId,text:document.getElementById('inline-editor-input').value,tabId:this.activeTabId}:null,studyCards:this.studyCards||[],
+          const doc={version:3,editorDraft:this.editorNodeId?{nodeId:this.editorNodeId,text:document.getElementById('inline-editor-input')?.value??'',tabId:this.activeTabId}:null,studyCards:this.studyCards||[],
             learningAttempts:(this.learningAttempts||[]).slice(-2500),learningPlans:(this.learningPlans||[]).slice(-20),
-            activeTabId:this.activeTabId,tabs:this.tabs.map(t=>({id:t.id,title:t.title,filePath:t.filePath||null,fileName:t.fileName||null,originSheetIndex:t.originSheetIndex??null,batchFile:!!t.batchFile,
+            activeTabId:this.activeTabId,tabs:this.tabs.map(t=>({id:t.id,title:t.title,filePath:t.filePath||null,fileName:t.fileName||null,originSheetIndex:t.originSheetIndex??null,originSheetCount:t.originSheetCount??null,batchFile:!!t.batchFile,androidDocId:t.androidDocId||null,androidDocWritable:Boolean(t.androidDocWritable),androidDocPersistent:Boolean(t.androidDocPersistent),
             isDirty:!!t.state.isDirty,root:t.state.root,images:t.state.images,relationships:t.state.relationships,
             thresholdY:t.state.thresholdY,balanceBias:t.state.balanceBias,compactness:t.state.compactness,branchGapX:t.state.branchGapX,rootBranchGap:clampRootGap(t.state.rootBranchGap),wrapCustom:t.state.wrapCustom,strokeScale:t.state.strokeScale,activeThemeId:t.state.activeThemeId,
             typographyPreset:t.state.typographyPreset,typographyScale:t.state.typographyScale,branchStyle:t.state.branchStyle,defaultLabelWrapChars:t.state.defaultLabelWrapChars,camera:t.camera}))};
@@ -64,7 +64,7 @@
             state.root=MindMapStateMachine.cloneTree(obj.root);
             state.images=MindMapStateMachine.cloneImages(obj.images);
             state.relationships=MindMapStateMachine.cloneRelationships(obj.relationships);
-            state.thresholdY=Number.isFinite(Number(obj.thresholdY)) && Number(obj.thresholdY)>=0 && Number(obj.thresholdY)<=100 ? Number(obj.thresholdY) : 50;
+            state.thresholdY=Number.isFinite(Number(obj.thresholdY)) && Number(obj.thresholdY)>=0 ? Number(obj.thresholdY) : 50;
             state.strokeScale=Number(obj.strokeScale)||1;
             nmAndroidRestoreSpacing(state,obj);
             state.activeThemeId=obj.activeThemeId||null;
@@ -73,7 +73,8 @@
             state.selectedNodeId=state.root.id;state.selectedNodeIds=[state.root.id];
             state.isDirty=obj.isDirty!==false;
             restored.push({id:obj.id||state.generateId(),title:obj.title||state.root.text,state,
-              filePath:window.neuromapDesktop && typeof obj.filePath==='string'?obj.filePath:null,fileName:obj.fileName||null,originSheetIndex:obj.originSheetIndex??null,batchFile:Boolean(obj.batchFile),
+              filePath:window.neuromapDesktop && typeof obj.filePath==='string'?obj.filePath:null,fileName:obj.fileName||null,originSheetIndex:obj.originSheetIndex??null,originSheetCount:obj.originSheetCount??null,batchFile:Boolean(obj.batchFile),
+              androidDocId:typeof obj.androidDocId==='string'&&obj.androidDocId?obj.androidDocId:null,androidDocWritable:Boolean(obj.androidDocWritable),androidDocPersistent:Boolean(obj.androidDocPersistent),
               camera:globalThis.NeuroMapRecovery?.camera(obj.camera,.12)||null});
           }
           if (!restored.length) return;

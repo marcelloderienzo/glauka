@@ -173,21 +173,32 @@
     };
     const nmOldCloseTab=NeuroMapApp.prototype.closeTab;
     NeuroMapApp.prototype.closeTab=async function(id=this.activeTabId){
-      const tab=this.tabs.find(t=>t.id===id);if(!tab)return;
-      if(tab.state.isDirty){
-        const choice=await this.nmAsk({title:'Chiudere «'+(tab.title||'questa scheda')+'»?',
-          message:'Questa scheda contiene modifiche non ancora esportate. Puoi salvarle nel file originale oppure chiuderla senza esportarle. Il backup automatico resta disponibile.',
-          choices:[{value:'cancel',text:'Annulla'},{value:'discard',text:'Chiudi senza salvare',danger:true},{value:'save',text:'Salva e chiudi',primary:true}]});
-        if(choice==='cancel')return false;
-        if(choice==='save'){
-          if(id!==this.activeTabId)this.activateTab(id);
-          const saved=await this.saveProjectFile(false);
-          if(!saved)return false;
+      const tab=this.tabs.find(t=>t.id===id);if(!tab)return false;
+      this._nmClosingTabIds ||= new Set();
+      if(this._nmClosingTabIds.has(id))return false;
+      this._nmClosingTabIds.add(id);
+      const previousActiveId=this.activeTabId;
+      try{
+        if(tab.state.isDirty){
+          const choice=await this.nmAsk({title:'Chiudere «'+(tab.title||'questa scheda')+'»?',
+            message:'Questa scheda contiene modifiche non ancora esportate. Puoi salvarle nel file originale oppure chiuderla senza esportarle. Il backup automatico resta disponibile.',
+            choices:[{value:'cancel',text:'Annulla'},{value:'discard',text:'Chiudi senza salvare',danger:true},{value:'save',text:'Salva e chiudi',primary:true}]});
+          if(choice==='cancel')return false;
+          if(choice==='save'){
+            if(id!==this.activeTabId)this.activateTab(id);
+            const saved=await this.saveProjectFile(false);
+            if(!saved||tab.state.isDirty){
+              if(previousActiveId!==this.activeTabId&&this.tabs.some(t=>t.id===previousActiveId))this.activateTab(previousActiveId);
+              return false;
+            }
+          }
+          tab.state.isDirty=false; // confirmation handled here; bypass the old native confirm()
         }
-        tab.state.isDirty=false; // confirmation handled here; bypass the old native confirm()
+        nmOldCloseTab.call(this,id);
+        return true;
+      }finally{
+        this._nmClosingTabIds.delete(id);
       }
-      nmOldCloseTab.call(this,id);
-      return true;
     };
     const nmOldDeleteCard=NeuroMapApp.prototype.v5DeleteCard;
     NeuroMapApp.prototype.v5DeleteCard=async function(){

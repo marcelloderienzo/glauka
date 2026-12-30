@@ -131,8 +131,10 @@ func (s *service) windowClosedRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var q struct {
-		WindowID string `json:"windowId"`
-		Sequence uint64 `json:"sequence"`
+		WindowID   string `json:"windowId"`
+		Sequence   uint64 `json:"sequence"`
+		Slot       string `json:"slot"`
+		CleanEmpty bool   `json:"cleanEmpty"`
 	}
 	if !readJSON(w, r, &q, 2048) {
 		return
@@ -142,6 +144,13 @@ func (s *service) windowClosedRoute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.windows.update(q.WindowID, "closed", false, time.Now(), q.Sequence)
+	if q.CleanEmpty && strings.TrimSpace(q.Slot) != "" {
+		if slot, err := normalizeWorkspaceSlot(q.Slot); err == nil && slot != "primary" {
+			s.workspaceMu.Lock()
+			_ = discardRecoverySlot(s.configDir, slot)
+			s.workspaceMu.Unlock()
+		}
+	}
 	responseJSON(w, 200, response{OK: true})
 }
 

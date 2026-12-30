@@ -19,11 +19,16 @@ test('duplicate IDs within a sheet are rejected; IDs may repeat in independent s
 test('workspace node, depth and sheet limits reject excess instead of truncating',()=>{
   const root={text:'Root',children:Array.from({length:3499},(_,i)=>({id:`n${i}`,text:`N ${i}`}))};
   assert.equal(validateWorkspaceTabs([{root}]),3500);
-  root.children.push({text:'Excess'});
-  assert.throws(()=>validateWorkspaceTabs([{root}]),/3500/);
-  const tabs=Array.from({length:20},()=>({root:{text:'Sheet'}}));
-  assert.equal(validateWorkspaceTabs(tabs),20);
-  assert.throws(()=>validateWorkspaceTabs([...tabs,tabs[0]]),/20/);
+  // Strict caller-supplied cap still rejects >3500 when requested.
+  assert.throws(()=>validateWorkspaceTabs([{root:{...root,children:[...root.children,{text:'Excess'}]}}],{maxNodes:3500}),/3500/);
+  // Default cap matches Desktop writers (100 sheets, 50000 nodes).
+  const tabs20=Array.from({length:20},()=>({root:{text:'Sheet'}}));
+  assert.equal(validateWorkspaceTabs(tabs20),20);
+  assert.equal(validateWorkspaceTabs([...tabs20,tabs20[0]]),21);
+  assert.throws(()=>validateWorkspaceTabs([...tabs20,tabs20[0]],{maxTabs:20}),/20/);
+  const tabs100=Array.from({length:100},()=>({root:{text:'Sheet'}}));
+  assert.equal(validateWorkspaceTabs(tabs100),100);
+  assert.throws(()=>validateWorkspaceTabs([...tabs100,tabs100[0]]),/100/);
   const deep={text:'Root'};let node=deep;
   for(let i=0;i<101;i++){const child={text:'Child'};node.children=[child];node=child;}
   assert.throws(()=>validateWorkspaceTabs([{root:deep}]),/livelli/);

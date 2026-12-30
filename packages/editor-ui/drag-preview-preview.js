@@ -42,6 +42,7 @@
  }
  function preview(app,d,x,y){
   const nodeIds=d.nodeIds||[d.nodeId],intent=d.dropIntent||resolve(app,d.nodeId,x,y,{nodeIds});if(!intent||!validKinds.has(intent.kind)){markInvalid(app,x,y,intent?.reason);return;}
+  if(d){d.previewX=x;d.previewY=y;d.previewAlt=Boolean(d.altKey);}
   app._nmDragInvalid?.remove();app._nmDragInvalid=null;
   const tone=globalThis.NeuroMapCanvasPremium?.colors?.()||null,validTone=tone?.dropValid||'#5eead4',hintTone=tone?.dropValid||'rgba(125,211,252,.85)';
   const world=app.renderer.screenToWorld(x,y);
@@ -180,6 +181,6 @@
    }else preview(this,d,x,y);
   };p.v5DragVisualClear=function(){clear(this);};
   p.nmDragCommit=function(id,intent,x,y,nodeIds=[id]){if(!applyGroup(this,this.state,nodeIds,intent,this.renderer.screenToWorld(x,y),true,id))return false;this.markChanged();return true;};
-  p.nmCancelDrag=function(){const d=this._v5Candidate;this._v5Candidate=null;clear(this);if(d&&this.canvas.hasPointerCapture(d.pointerId))this.canvas.releasePointerCapture(d.pointerId);this.canvas.style.cursor='grab';};
-  const bind=p.bindUI;p.bindUI=function(...args){const result=bind.apply(this,args);window.addEventListener('blur',()=>this.nmCancelDrag());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.nmCancelDrag();});this.canvas.addEventListener('lostpointercapture',e=>{if(this._v5Candidate?.pointerId===e.pointerId)this.nmCancelDrag();});return result;};
+  p.nmCancelDrag=function(){const d=this._v5Candidate;this._v5Candidate=null;clear(this);if(d&&this.canvas.hasPointerCapture(d.pointerId))this.canvas.releasePointerCapture(d.pointerId);this.v5CancelRelHandleDrag?.();this.canvas.style.cursor='grab';};
+  const bind=p.bindUI;p.bindUI=function(...args){const result=bind.apply(this,args);window.addEventListener('blur',()=>this.nmCancelDrag());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.nmCancelDrag();});this.canvas.addEventListener('lostpointercapture',e=>{if(this._v5Candidate?.pointerId===e.pointerId||this._v5RelHandleDrag?.pointerId===e.pointerId)this.nmCancelDrag();});return result;};
  }

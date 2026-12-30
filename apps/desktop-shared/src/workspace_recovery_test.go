@@ -1,12 +1,16 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"encoding/json"
-	"bytes"
+	"net/http"
+	"net/http/httptest"
+	neturl "net/url"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -243,4 +247,159 @@ func TestRecoveryRejectsMalformedCollectionsBeforeRotatingLastValidBackup(t *tes
    t.Fatalf("valid legacy workspace rejected: %s: %v",valid,err)
   }
  }
+}
+
+func TestWorkspaceMultiSlotIsolationAndValidation(t *testing.T) {
+	dir := t.TempDir()
+	s := &service{secret: "slot-secret-123", cspNonce: "nonce-123", configDir: dir}
+	handler := s.routes()
+
+	post := func(path string, body any) *httptest.ResponseRecorder {
+		var reader *bytes.Reader
+		if body == nil {
+			reader = bytes.NewReader(nil)
+		} else {
+			raw, err := json.Marshal(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			reader = bytes.NewReader(raw)
+		}
+		req := httptest.NewRequest(http.MethodPost, path, reader)
+		req.Header.Set("X-NeuroMap-Session", s.secret)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		return rec
+	}
+
+	largeImage := "data:image/png;base64," + strings.Repeat("A", 18000)
+	primaryDoc := `{"version":3,"tabs":[{"root":{"text":"Primary","children":[]},"images":[{"src":"` + largeImage + `"}]}]}`
+	alphaDoc := `{"version":3,"tabs":[{"root":{"text":"Alpha","children":[]},"images":[{"src":"` + largeImage + `"}]}]}`
+	betaDoc := `{"version":3,"tabs":[{"root":{"text":"Beta","children":[]}}]}`
+
+	if rec := post("/__desktop/workspace/write", map[string]string{"json": primaryDoc}); rec.Code != http.StatusOK {
+		t.Fatalf("primary write failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := post("/__desktop/workspace/write", map[string]string{"slot": "win_alpha", "json": alphaDoc}); rec.Code != http.StatusOK {
+		t.Fatalf("alpha write failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := post("/__desktop/workspace/write", map[string]string{"slot": "win_beta", "json": betaDoc}); rec.Code != http.StatusOK {
+		t.Fatalf("beta write failed: %d %s", rec.Code, rec.Body.String())
+	}
+
+	if _, err := os.Stat(filepath.Join(dir, "workspace-autosave.json")); err != nil {
+		t.Fatalf("primary file missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "workspaces", "win_alpha.json")); err != nil {
+		t.Fatalf("alpha file missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "workspaces", "win_alpha.json.assets")); err != nil {
+		t.Fatalf("alpha assets missing: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "workspaces", "win_beta.json")); err != nil {
+		t.Fatalf("beta file missing: %v", err)
+	}
+
+	readSlot := func(slot string) string {
+		payload := map[string]string{}
+		if slot != "" {
+			payload["slot"] = slot
+		}
+		rec := post("/__desktop/workspace/read", payload)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("read slot=%q failed: %d %s", slot, rec.Code, rec.Body.String())
+		}
+		var out response
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+		return out.JSON
+	}
+
+	if got := readSlot(""); got != primaryDoc {
+		t.Fatalf("primary doc mismatch")
+	}
+	if got := readSlot("win_alpha"); got != alphaDoc {
+		t.Fatalf("alpha doc mismatch")
+	}
+	if got := readSlot("win_beta"); got != betaDoc {
+		t.Fatalf("beta doc mismatch")
+	}
+
+	// Reject malicious or invalid slots across all routes and bootstrap GET.
+	badSlots := []string{
+		"../evil",
+		"a/b",
+		"win_a/b",
+		"win_..",
+		"secondary",
+		"win_" + strings.Repeat("x", 33),
+		"win_space name",
+	}
+	for _, bad := range badSlots {
+		if rec := post("/__desktop/workspace/write", map[string]string{"slot": bad, "json": betaDoc}); rec.Code != http.StatusBadRequest {
+			t.Fatalf("write accepted bad slot %q: %d", bad, rec.Code)
+		}
+		if rec := post("/__desktop/workspace/read", map[string]string{"slot": bad}); rec.Code != http.StatusBadRequest {
+			t.Fatalf("read accepted bad slot %q: %d", bad, rec.Code)
+		}
+		if rec := post("/__desktop/workspace/discard", map[string]string{"slot": bad}); rec.Code != http.StatusBadRequest {
+			t.Fatalf("discard accepted bad slot %q: %d", bad, rec.Code)
+		}
+		req := httptest.NewRequest(http.MethodGet, "/?__nm_launch="+s.secret+"&slot="+neturl.QueryEscape(bad), nil)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != http.StatusBadRequest {
+			t.Fatalf("bootstrap accepted bad slot %q: %d", bad, rec.Code)
+		}
+	}
+	// Conflicting query & body slots must be rejected.
+	if rec := post("/__desktop/workspace/write?slot=win_alpha", map[string]string{"slot": "win_beta", "json": betaDoc}); rec.Code != http.StatusBadRequest {
+		t.Fatalf("conflicting slots accepted: %d", rec.Code)
+	}
+
+	// Discard win_alpha only; primary and win_beta stay intact.
+	if rec := post("/__desktop/workspace/discard", map[string]string{"slot": "win_alpha"}); rec.Code != http.StatusOK {
+		t.Fatalf("discard alpha failed: %d %s", rec.Code, rec.Body.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "workspaces", "win_alpha.json")); !os.IsNotExist(err) {
+		t.Fatalf("alpha file still exists after discard: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "workspaces", "win_alpha.json.assets")); !os.IsNotExist(err) {
+		t.Fatalf("alpha assets dir still exists after discard: %v", err)
+	}
+	if got := readSlot("win_alpha"); got != "" {
+		t.Fatalf("expected empty alpha after discard, got %q", got)
+	}
+	if got := readSlot(""); got != primaryDoc {
+		t.Fatalf("primary altered by alpha discard")
+	}
+	if got := readSlot("win_beta"); got != betaDoc {
+		t.Fatalf("beta altered by alpha discard")
+	}
+
+	// Bootstrap redirect preserves slot and blank=1 while stripping __nm_launch.
+	launchReq := httptest.NewRequest(http.MethodGet, "/?__nm_launch="+s.secret+"&slot=win_gamma&blank=1", nil)
+	launchRec := httptest.NewRecorder()
+	handler.ServeHTTP(launchRec, launchReq)
+	if launchRec.Code != http.StatusSeeOther {
+		t.Fatalf("expected 303 redirect, got %d", launchRec.Code)
+	}
+	if loc := launchRec.Header().Get("Location"); loc != "/?slot=win_gamma&blank=1" {
+		t.Fatalf("unexpected redirect Location: %q", loc)
+	}
+
+	// window/closed with cleanEmpty removes secondary slot, never primary.
+	if rec := post("/__desktop/window/closed", map[string]any{"windowId": "w-beta", "sequence": 1, "slot": "win_beta", "cleanEmpty": true}); rec.Code != http.StatusOK {
+		t.Fatalf("window closed beta failed: %d", rec.Code)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "workspaces", "win_beta.json")); !os.IsNotExist(err) {
+		t.Fatalf("beta still exists after cleanEmpty window close: %v", err)
+	}
+	if rec := post("/__desktop/window/closed", map[string]any{"windowId": "w-primary", "sequence": 2, "slot": "primary", "cleanEmpty": true}); rec.Code != http.StatusOK {
+		t.Fatalf("window closed primary failed: %d", rec.Code)
+	}
+	if got := readSlot(""); got != primaryDoc {
+		t.Fatalf("primary must NEVER be deleted by window/closed cleanEmpty")
+	}
 }

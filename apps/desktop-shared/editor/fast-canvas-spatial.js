@@ -148,6 +148,10 @@
     return best;
   }
   function indexedHit(app,clientX,clientY){
+    if(typeof app.v5RelationHandleHit==='function'){
+      const relHandle=app.v5RelationHandleHit(clientX,clientY);
+      if(relHandle)return relHandle;
+    }
     if(typeof app.v5RelationLabelHit==='function'){
       const label=app.v5RelationLabelHit(clientX,clientY);
       if(label)return label;

@@ -8,20 +8,32 @@
         this.renderer = new OrganicCanvasRenderer(this.canvas, this.layout, this.state);
         this.io = new MindMapIOManager(this);
         this.tabs = []; this.activeTabId = null; this.studyCards = []; this.learningAttempts = []; this.learningPlans = [];
+        this._workspaceBundle = null; this._workspaceBundleDirty = false;
         this.importMode = 'new'; this.editorNodeId = null;
         this.drag = null; this.relationshipSourceId = null;
         this.selectionAnchorId = null; this.internalClipboard = null; this._clipboardPlain = null;
         this.renderQueued = false; this.toastTimer = null; this.saveTimer = null;
         this._nmRecoveryRevision = 0; this._nmLastPersistedRevision = 0;
+        const startsBlank = Boolean(window.neuromapDesktop?.startsBlank);
+        const isPrimaryWindow = window.neuromapDesktop?.isPrimaryWindow !== false;
         this.state.initStarterTree();
+        if (startsBlank) {
+          this.state.root.children = [];
+          this.state.undoStack = [];
+          this.state.redoStack = [];
+          this.state.isDirty = false;
+        }
         this.addTab(this.state, this.state.root.text, true);
         const recoveryBridge=window.neuromapDesktop || window.NeuroMapRecovery?.bridge;
-        const restored = recoveryBridge ? false : this.loadAutosave();
+        const restored = (startsBlank || recoveryBridge) ? false : this.loadAutosave();
         this._nmInitialWorkspaceRestored=Boolean(restored);
         // The Home may replace ONLY this explicit first-run placeholder.
         this._nmHomePlaceholder=!restored;
         this.bindUI();
-        if (recoveryBridge) {
+        if (startsBlank) {
+          this._desktopRecoveryPending=false;
+          this._desktopRecoveryReady=Promise.resolve();
+        } else if (recoveryBridge) {
           // Native autosave is stored in AppData, not in Chromium's small localStorage quota.
           this._desktopRecoveryPending=true;
           this._desktopRecoveryReady=recoveryBridge.readWorkspace().then(json => {
@@ -41,6 +53,7 @@
             }
           }).catch(error => {this._nmRecoveryBlocked=true;console.warn('Recupero non riuscito:',error);globalThis.NeuroMapSaveStatus?.report(this,false);}).finally(() => {
             this._desktopRecoveryPending=false;
+            if (!isPrimaryWindow) return;
             // Import a file opened by Windows only AFTER the workspace was restored.
             window.neuromapDesktop.onExternalFile(async payload => {
               try {

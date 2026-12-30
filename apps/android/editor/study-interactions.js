@@ -226,12 +226,12 @@
       }
       return [active];
     };
-    NeuroMapApp.prototype.v5BuildMarkdownOutline=function(tab,startNode,onlyNode=false,maxChars=Infinity){
+    NeuroMapApp.prototype.v5BuildMarkdownOutline=function(tab,startNode,onlyNode=false,maxChars=Infinity,includeNotes=false){
       if(!startNode)return '';
       const capped=Number.isFinite(maxChars)&&maxChars>0;
       const title=v5SafeText(tab?.title||startNode.text||'Mappa');
       if(onlyNode){
-        const note=v5SafeText(startNode.notes);
+        const note=includeNotes?v5SafeText(startNode.notes):'';
         return `# ${title}\n- ${v5SafeText(startNode.text)}${note?` — ${note}`:''}`;
       }
       const sections=[];
@@ -239,7 +239,7 @@
       const walkBranch=(node,depth,out,limit)=>{
         if(!node||out.length>=limit)return;
         const txt=v5SafeText(node.text);
-        const note=v5SafeText(node.notes);
+        const note=includeNotes?v5SafeText(node.notes):'';
         if(txt){
           const indent='  '.repeat(Math.max(0,Math.min(depth,12)));
           out.push(note?`${indent}- ${txt} — _${note}_`:`${indent}- ${txt}`);
@@ -250,18 +250,18 @@
         }
       };
       if(!rootChildren.length){
-        const rootNote=v5SafeText(startNode.notes);
+        const rootNote=includeNotes?v5SafeText(startNode.notes):'';
         return `# ${title}${rootNote?`\n- ${rootNote}`:''}`;
       }
       const perBranchLimit=capped?Math.max(12,Math.floor(240/Math.max(1,rootChildren.length))):Infinity;
       const header=`# ${v5SafeText(startNode.text||title)}`;
-      const rootNotes=v5SafeText(startNode.notes);
+      const rootNotes=includeNotes?v5SafeText(startNode.notes):'';
       if(rootNotes)sections.push(`${header}\n> ${rootNotes}`);
       else sections.push(header);
       rootChildren.forEach((branch,idx)=>{
         const rawTitle=v5SafeText(branch.text).replace(/^\d+[.)]\s+/,'');
         const branchTitle=rawTitle||`Ramo ${idx+1}`;
-        const branchNote=v5SafeText(branch.notes);
+        const branchNote=includeNotes?v5SafeText(branch.notes):'';
         const lines=[`## ${idx+1}. ${branchTitle}${branchNote?` — _${branchNote}_`:''}`];
         for(const ch of branch.children||[])walkBranch(ch,0,lines,perBranchLimit);
         sections.push(lines.join('\n'));
@@ -695,8 +695,13 @@
       $v5('v5-rel-label').addEventListener('change',e=>this.v5ChangeRelation({label:e.target.value.trim()||'Relazione'}));
       $v5('v5-rel-label').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur();}if(e.key==='Escape')this.v5CloseRelation();});
       $v5('v5-rel-color').addEventListener('change',e=>this.v5ChangeRelation({color:e.target.value}));
+      $v5('v5-rel-line-style')?.addEventListener('change',e=>{const v=e.target.value;this.v5ChangeRelation({lineStyle:['solid','dotted','long-dash'].includes(v)?v:undefined});});
+      $v5('v5-rel-arrow-style')?.addEventListener('change',e=>{const v=e.target.value;this.v5ChangeRelation({arrowStyle:['none','both'].includes(v)?v:undefined});});
+      on('v5-rel-reset-curve',()=>this.v5ResetRelationCurve());
       on('v5-rel-reverse',()=>{const r=this.state.findRelationship(this.state.selectedRelationshipId);
-        if(r)this.v5ChangeRelation({fromId:r.toId,toId:r.fromId});});
+        if(r){const patch={fromId:r.toId,toId:r.fromId};
+          if(r.controlPoints?.cp1&&r.controlPoints?.cp2)patch.controlPoints={cp1:{...r.controlPoints.cp2},cp2:{...r.controlPoints.cp1}};
+          this.v5ChangeRelation(patch);}});
       on('v5-rel-delete',()=>this.v5DeleteRelation());
       // Context menu actions for moving a subtree without using the mouse.
       const nodeActions=document.getElementById('ctx-group-node');
@@ -728,6 +733,35 @@
         // Alt is an explicit nesting/detach modifier, even when held BEFORE
         // pointerdown. Capture it here to avoid the native canvas pan handler.
         if(e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey)return;
+        const handleHit=this.v5RelationHandleHit?.(e.clientX,e.clientY,{pointerType:e.pointerType});
+        if(handleHit){
+          const rel=handleHit.item;
+          const fromL=this.layout.getLayout(rel.fromId),toL=this.layout.getLayout(rel.toId);
+          if(!fromL||!toL)return;
+          e.preventDefault();e.stopImmediatePropagation();canvas.focus?.({preventScroll:true});
+          const initialSnapshot=this.state.createSnapshot();
+          const originalControlPoints=rel.controlPoints?.cp1&&rel.controlPoints?.cp2
+            ?{cp1:{...rel.controlPoints.cp1},cp2:{...rel.controlPoints.cp2}}:null;
+          let baseOffsets;
+          if(originalControlPoints){
+            baseOffsets={cp1:{...originalControlPoints.cp1},cp2:{...originalControlPoints.cp2}};
+          }else{
+            const c=this.renderer.computeRelationshipCurve(fromL,toL,rel);
+            const geo=globalThis.NeuroMapCanvasGeometry;
+            if(geo?.relationshipControlOffsets&&geo?.rectFromLayout){
+              baseOffsets=geo.relationshipControlOffsets(geo.rectFromLayout(fromL),geo.rectFromLayout(toL),c);
+            }else{
+              const rnd=v=>Math.round(v5Bound(v,-6000,6000)*10)/10;
+              baseOffsets={cp1:{dx:rnd(c.cp1x-fromL.x),dy:rnd(c.cp1y-fromL.y)},cp2:{dx:rnd(c.cp2x-toL.x),dy:rnd(c.cp2y-toL.y)}};
+            }
+          }
+          this._v5RelHandleDrag={state:this.state,tabId:this.activeTabId,relId:rel.id,handle:handleHit.handle,
+            pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,moved:false,initialSnapshot,originalControlPoints,baseOffsets};
+          this.renderer.hoveredRelHandle={relId:rel.id,handle:handleHit.handle};
+          canvas.style.cursor='grabbing';
+          canvas.setPointerCapture?.(e.pointerId);
+          this.requestRender();return;
+        }
         const hit=this.findHit(e.clientX,e.clientY);
         if(hit?.type==='relationship'){
           e.preventDefault();e.stopImmediatePropagation();canvas.focus({preventScroll:true});this.v5SelectRelation(hit.item.id);return;
@@ -745,6 +779,25 @@
         }
       },true);
       canvas.addEventListener('pointermove',e=>{
+        const hd=this._v5RelHandleDrag;
+        if(hd&&e.pointerId===hd.pointerId){
+          e.stopImmediatePropagation();e.preventDefault();
+          if(hd.state!==this.state||hd.tabId!==this.activeTabId){this.v5CancelRelHandleDrag?.();return;}
+          if(!hd.moved&&Math.hypot(e.clientX-hd.startX,e.clientY-hd.startY)<=2)return;
+          hd.moved=true;
+          const rel=this.state.findRelationship(hd.relId);
+          const anchorL=rel&&this.layout.getLayout(hd.handle==='cp1'?rel.fromId:rel.toId);
+          if(!rel||!anchorL)return;
+          const world=this.renderer.screenToWorld(e.clientX,e.clientY);
+          const dx=Math.round(v5Bound(world.x-anchorL.x,-6000,6000)*10)/10;
+          const dy=Math.round(v5Bound(world.y-anchorL.y,-6000,6000)*10)/10;
+          if(!rel.controlPoints||!rel.controlPoints.cp1||!rel.controlPoints.cp2){
+            rel.controlPoints={cp1:{...hd.baseOffsets.cp1},cp2:{...hd.baseOffsets.cp2}};
+          }
+          rel.controlPoints[hd.handle]={dx,dy};
+          canvas.style.cursor='grabbing';
+          this.requestRender();return;
+        }
         const d=this._v5Candidate;
         if(d&&e.pointerId===d.pointerId){
           const dist=Math.hypot(e.clientX-d.startX,e.clientY-d.startY);
@@ -763,33 +816,62 @@
             canvas.style.cursor='grabbing';return;
           }
         }
+        const hh=this.v5RelationHandleHit?.(e.clientX,e.clientY,{pointerType:e.pointerType});
+        const nextH=hh?{relId:hh.item.id,handle:hh.handle}:null;
+        const prevH=this.renderer.hoveredRelHandle||null;
+        if((prevH?.relId||null)!==(nextH?.relId||null)||(prevH?.handle||null)!==(nextH?.handle||null)){
+          this.renderer.hoveredRelHandle=nextH;
+          if(nextH)canvas.style.cursor='grab';
+          else if(prevH)canvas.style.cursor='grab';
+          this.requestRender();
+        }
         const r=this.v5RelationHit(e.clientX,e.clientY);
         const id=r?.item.id||null;if(this.state.hoveredRelationshipId!==id){this.state.hoveredRelationshipId=id;this.requestRender();}
       },true);
       const finish=e=>{
+        const hd=this._v5RelHandleDrag;
+        if(hd&&e.pointerId===hd.pointerId){
+          e.preventDefault();e.stopImmediatePropagation();
+          this._v5RelHandleDrag=null;
+          try{if(e.pointerId!=null&&canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch{}
+          canvas.style.cursor='grab';
+          if(hd.moved&&hd.state===this.state&&hd.tabId===this.activeTabId){
+            this.state.pushHistorySnapshot(hd.initialSnapshot);
+            this.v5SyncRelationPanel?.(this.state.findRelationship(hd.relId));
+            this.markChanged();
+          }else{
+            this.requestRender();
+          }
+          return;
+        }
         const d=this._v5Candidate;if(!d||e.pointerId!==d.pointerId)return;
         this._v5Candidate=null;
         this.v5DragVisualClear();
-        if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+        try{if(e.pointerId!=null&&canvas.hasPointerCapture?.(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch{}
         if(!d.moving)return;
         e.preventDefault();e.stopImmediatePropagation();
         if(d.state!==this.state||d.tabId!==this.activeTabId){canvas.style.cursor='grab';return;}
         const releaseHit=this.findHit(e.clientX,e.clientY);
         const releaseId=releaseHit?.type==='node'?releaseHit.item.id:null;
-        const intent=this.nm612ResolveDrop(d.nodeId,e.clientX,e.clientY,{
+        const stablePreview=d.dropIntent&&d.previewX!=null&&d.previewY!=null&&Math.hypot(e.clientX-d.previewX,e.clientY-d.previewY)<=6&&Boolean(d.previewAlt)===Boolean(e.altKey);
+        const intent=stablePreview?d.dropIntent:this.nm612ResolveDrop(d.nodeId,e.clientX,e.clientY,{
           nodeIds:d.nodeIds,altKey:e.altKey,childIntent:!!releaseId&&releaseId===d.hoverId&&Date.now()-d.hoverSince>=380
         });
         if(this.nmDragCommit(d.nodeId,intent,e.clientX,e.clientY,d.nodeIds))this.showToast(globalThis.GlaukaTouchGuidance?.message('branchMoved')??'Ramo spostato.','RAMI');
         canvas.style.cursor='grab';
       };
       canvas.addEventListener('pointerup',finish,true);
-      canvas.addEventListener('pointercancel',e=>{if(this._v5Candidate?.pointerId===e.pointerId)this.nmCancelDrag();},true);
+      canvas.addEventListener('pointercancel',e=>{
+        if(this._v5RelHandleDrag?.pointerId===e.pointerId){this.v5CancelRelHandleDrag?.();return;}
+        if(this._v5Candidate?.pointerId===e.pointerId)this.nmCancelDrag();
+      },true);
       canvas.addEventListener('dblclick',e=>{const hit=this.v5RelationHit(e.clientX,e.clientY);
         if(hit){e.stopImmediatePropagation();this.v5SelectRelation(hit.item.id);$v5('v5-rel-label').focus();$v5('v5-rel-label').select();}},true);
       canvas.addEventListener('contextmenu',e=>{const hit=this.v5RelationHit(e.clientX,e.clientY);
         if(hit){e.preventDefault();e.stopImmediatePropagation();this.v5SelectRelation(hit.item.id);}},true);
       document.addEventListener('keydown',e=>{
   if(e.target?.closest?.('.nm-creative-shade,#nm-drawing-toolbar,#nm-ai-studio'))return;
+        if(e.key==='Escape' && this._v5RelHandleDrag){e.preventDefault();e.stopImmediatePropagation();this.v5CancelRelHandleDrag?.();return;}
         if(e.key==='Escape' && this._v5Candidate){this.nmCancelDrag();}
       },true);
       // v4 flashcard keyboard navigation uses _flashDeck; skip those handlers

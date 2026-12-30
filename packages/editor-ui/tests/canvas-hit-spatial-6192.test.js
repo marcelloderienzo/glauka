@@ -119,3 +119,21 @@ test('continuation visual aliases always use the existing view-aware picker',()=
  assert.equal(f.app._nmSpatialHitIndex,undefined,
    'continuation mode must not bypass the legacy alias-aware picker');
 });
+
+test('relationship control handle hit takes priority over front images, image handles and nodes in indexed mode',()=>{
+ const a={id:'a',children:[]};
+ const front={id:'front',zLayer:'front',rect:{x:0,y:0,w:50,h:50}};
+ const back={id:'back',zLayer:'back',rect:{x:0,y:0,w:50,h:50}};
+ const relation={id:'rel'};
+ const f=setup([a],[['a',{x:10,y:10,width:30,height:30}]],[back,front],[relation]);
+ f.app.renderer.highPerformanceCanvas=true;
+ f.app.handle={type:'image-handle',item:front};
+ f.app.v5RelationLabelHit=()=>({type:'relationship',item:relation});
+ f.app.v5RelationHandleHit=(x,y)=>x===10&&y===10?{type:'relationship-handle',item:relation,handle:'cp1'}:null;
+ const hit=f.app.findHit(10,10);
+ assert.equal(hit.type,'relationship-handle');
+ assert.equal(hit.handle,'cp1');
+ assert.equal(hit.item.id,'rel');
+ const labelHit=f.app.findHit(12,12);
+ assert.equal(labelHit.type,'relationship');
+});

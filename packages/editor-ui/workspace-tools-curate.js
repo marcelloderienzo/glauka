@@ -1,5 +1,5 @@
   function menuIcon(id) {
-    if(/^(?:nm-tool-(?:document|outline|sources|memory|links|database|dashboard|quality|journey|visual-study|anki|atlas|studio-panel)|nm-ocr-launch|nm-capture-open|nm-exchange-open|btn-flashcards|nm616-compare-open|nm-group-(?:write|study|organize)|menu-new-tab|btn-duplicate-tab|btn-import-files-new-tabs|menu-open-recent|menu-save-file|menu-save-file-as|menu-project-history|menu-save-all-tabs|nm611-autosave-open|nm-save-status|gl-cloud-open|menu-settings|btn-import-file-current|btn-import-paste|menu-new-map|menu-close-tab)$/.test(id)&&root.NeuroMapMenuUX?.icon)return root.NeuroMapMenuUX.icon(id);
+    if(/^(?:nm-tool-(?:document|outline|sources|memory|links|database|dashboard|quality|journey|visual-study|anki|atlas|studio-panel)|nm-ocr-launch|nm-capture-open|nm-exchange-open|btn-flashcards|nm616-compare-open|nm-group-(?:write|study|organize)|menu-new-tab|menu-new-window|btn-duplicate-tab|btn-import-files-new-tabs|menu-open-recent|menu-save-file|menu-save-file-as|menu-project-history|menu-save-all-tabs|nm611-autosave-open|nm-save-status|gl-cloud-open|menu-settings|btn-import-file-current|btn-import-paste|menu-new-map|menu-close-tab|menu-close-all-tabs)$/.test(id)&&root.NeuroMapMenuUX?.icon)return root.NeuroMapMenuUX.icon(id);
 
     const specific =
       id === "menu-iconify-single"

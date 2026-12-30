@@ -1127,9 +1127,16 @@
     .v5-relation-panel{position:fixed;z-index:2500;right:28px;top:145px;width:min(320px,calc(100vw - 25px));padding:17px;display:flex;flex-direction:column;gap:13px;box-shadow:0 20px 55px rgba(0,0,0,.6);}
     .v5-relation-panel.hidden{display:none;}
     .v5-relation-panel label{font:11px Inter,system-ui;color:#cdd5e6;display:flex;flex-direction:column;gap:6px;}
+    .v5-relation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
     .v5-relation-head,.v5-relation-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+    .v5-relation-actions{flex-wrap:wrap;}
     .v5-icon-btn{border:0;background:transparent;color:#dae4f6;cursor:pointer;font-size:20px;}
-    .v5-relation-actions label{flex-direction:row;align-items:center;}
+    .v5-relation-actions label,.v5-rel-color-label{flex-direction:row;align-items:center;gap:6px;white-space:nowrap;flex-shrink:0;}
+    #v5-rel-color{width:34px;height:28px;padding:2px;border-radius:6px;flex-shrink:0;cursor:pointer;}
+    .v5-relation-actions button{white-space:nowrap;flex:1 1 auto;}
+    .v5-relation-curve-row{display:flex;}
+    .v5-rel-reset-btn{width:100%;justify-content:center;}
+    .v5-rel-reset-btn:disabled{opacity:.45;cursor:not-allowed;}
     .v5-study-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0;}
     .v5-study-top .v5-field{width:auto;max-width:210px;}
     .v5-study-count{font-size:11px;color:#aebdd8;display:flex;gap:8px;align-items:center;}
@@ -1139,7 +1146,7 @@
     .v5-card-stale{color:#fbbf24;font-weight:600;}
     .v5-move-ghost{position:fixed;z-index:2200;pointer-events:none;padding:8px 13px;border-radius:9px;background:#181e37;color:#f5f3ff;border:1px solid #a78bfa;box-shadow:0 10px 28px #0009;font:12px Inter,system-ui;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
     .v5-drop-ring{position:fixed;z-index:2190;pointer-events:none;border:2px solid #34d399;background:#34d39922;border-radius:12px;box-shadow:0 0 18px #34d39988;}
-    @media(max-width:700px){.v5-relation-panel{right:10px;top:78px}.v5-study-top{gap:5px}.v5-study-top button{font-size:10px;}}
+    @media(max-width:700px){.v5-relation-panel{right:10px;top:78px}.v5-relation-grid{grid-template-columns:1fr}.v5-study-top{gap:5px}.v5-study-top button{font-size:10px;}}
 
     /* Desktop 5.2: custom glass typography chooser + compact optional HUD */
     .v6-native-fallback{display:none!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;pointer-events:none!important}
@@ -1927,8 +1934,32 @@
   <div id="v5-relation-panel" class="glass-panel v5-relation-panel hidden" role="dialog" aria-label="Modifica relazione">
     <div class="v5-relation-head"><strong>↝ Relazione</strong><button id="v5-rel-close" class="v5-icon-btn" aria-label="Chiudi">×</button></div>
     <label>Etichetta <input id="v5-rel-label" class="v5-field" maxlength="130" placeholder="Nome della relazione" /></label>
-    <div class="v5-relation-actions"><label>Colore <input id="v5-rel-color" type="color" value="#f43f5e" /></label><button id="v5-rel-reverse" class="v4-secondary">⇄ Inverti</button><button id="v5-rel-delete" class="v4-secondary">🗑 Elimina</button></div>
-    <div class="v5-note">Tocca il collegamento per selezionarlo. Usa Stile per rinominarlo o eliminarlo.</div>
+    <div class="v5-relation-grid">
+      <label>Stile linea
+        <select id="v5-rel-line-style" class="v5-field" aria-label="Stile linea">
+          <option value="solid">─── Continua</option>
+          <option value="dotted">···· Puntini fitti</option>
+          <option value="dashed" selected>- - Tratteggio fine</option>
+          <option value="long-dash">— — Tratteggio lungo</option>
+        </select>
+      </label>
+      <label>Punte freccia
+        <select id="v5-rel-arrow-style" class="v5-field" aria-label="Punte freccia">
+          <option value="none">─── Nessuna</option>
+          <option value="end" selected>──▶ Freccia singola</option>
+          <option value="both">◀─▶ Bidirezionale</option>
+        </select>
+      </label>
+    </div>
+    <div class="v5-relation-actions">
+      <label class="v5-rel-color-label"><span>Colore</span><input id="v5-rel-color" type="color" value="#f43f5e" /></label>
+      <button id="v5-rel-reverse" type="button" class="v4-secondary">⇄ Inverti</button>
+      <button id="v5-rel-delete" type="button" class="v4-secondary">🗑 Elimina</button>
+    </div>
+    <div class="v5-relation-curve-row">
+      <button id="v5-rel-reset-curve" type="button" class="v4-secondary v5-rel-reset-btn" aria-label="Ripristina curva" disabled>↺ Ripristina curva</button>
+    </div>
+    <div class="v5-note">Tocca il collegamento per selezionarlo. Trascina le 2 maniglie per modellare la curva. Usa Stile per modificarlo o eliminarlo.</div>
   </div>
   <div id="v5-study-preview" class="v4-backdrop hidden" role="dialog" aria-label="Anteprima domande AI"><div class="glass-panel v4-modal v5-review-modal"><div class="v4-modal-head"><div><strong>✨ Verifica le domande generate</strong><small>Puoi modificare domande e risposte prima di salvarle</small></div><button id="v5-study-preview-close" class="v4-x">×</button></div><textarea id="v5-study-preview-text" spellcheck="false"></textarea><div class="v5-study-top"><span id="v5-study-preview-count" class="v5-note"></span><button id="v5-study-preview-apply" class="v4-primary">✓ Salva nel mazzo</button></div></div></div>
   <div id="flash-modal" class="v4-backdrop hidden" role="dialog" aria-modal="true" aria-label="Flashcard · Studio e Ripasso">

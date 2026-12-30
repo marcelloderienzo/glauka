@@ -86,7 +86,8 @@ class MacLocalizationTests(unittest.TestCase):
         self.assertIn('offerUnresponsiveClose(attempt: closeAttempt)', swift)
         self.assertIn('DispatchQueue.main.asyncAfter(deadline: .now() + 90', swift)
         self.assertIn('attempt == closeAttempt', swift)
-        self.assertIn('NSApp.reply(toApplicationShouldTerminate: force)', swift)
+        self.assertIn('NSApp.reply(toApplicationShouldTerminate: false)', swift)
+        self.assertIn('NSApp.reply(toApplicationShouldTerminate: true)', swift)
         self.assertIn('alert.addButton(withTitle: GlaukaNativeLanguage.text("stayInApp"))', swift)
         self.assertIn('closeTimeout?.cancel()', swift)
         self.assertIn('"markdown", "txt", "opml", "xml"', swift)
@@ -123,7 +124,8 @@ class MacLocalizationTests(unittest.TestCase):
             'documentDeliveryRetryCount < 20',
             'documentDeliveryFailed',
             'backend.stderr.log',
-            'written < 64 * 1024',
+            'let maxBytes = 64 * 1024',
+            'backendDiagnosticsBytesWritten + data.count > maxBytes',
             'posixPermissions: 0o600',
         ):
             self.assertIn(marker, swift, marker)

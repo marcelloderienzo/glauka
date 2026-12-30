@@ -6,15 +6,21 @@
         $('find-close').addEventListener('click',()=>this.closeFind());
         on('btn-new-tab',()=>this.createNewTab());
         on('menu-new-tab',()=>this.createNewTab());
+        const newWindowBtn=$('menu-new-window');
+        if(newWindowBtn){
+          newWindowBtn.hidden=!(window.neuromapDesktop?.canOpenNewWindow===true);
+          on('menu-new-window',()=>window.neuromapDesktop?.openNewWindow?.());
+        }
         on('btn-duplicate-tab',()=>this.duplicateTab());
         on('menu-close-tab',()=>this.closeTab());
+        on('menu-close-all-tabs',()=>this.closeAllTabs());
         on('btn-fullscreen',()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.());
         const help=$('shortcuts-panel');
         on('btn-shortcuts',()=>help.classList.toggle('hidden'));
         on('shortcuts-close',()=>help.classList.add('hidden'));
         on('btn-toggle-inspector',()=>$('inspector-sidebar').classList.toggle('collapsed'));
         on('btn-close-inspector',()=>$('inspector-sidebar').classList.add('collapsed'));
-        on('menu-new-map',async()=>{if((await this.nmAsk({title:(globalThis.GlaukaI18n?.pair("Sostituire questa mappa?","Replace this map?")??(document.documentElement.lang==='en'?'Replace this map?':'Sostituire questa mappa?')),message:(globalThis.GlaukaI18n?.pair("La mappa corrente verrà sostituita con una mappa vuota.","The current map will be replaced with an empty one.")??(document.documentElement.lang==='en'?'The current map will be replaced with an empty one.':'La mappa corrente verrà sostituita con una mappa vuota.')),choices:[{value:'cancel',text:(globalThis.GlaukaI18n?.pair("Annulla","Cancel")??(document.documentElement.lang==='en'?'Cancel':'Annulla'))},{value:'replace',text:(globalThis.GlaukaI18n?.pair("Sostituisci","Replace")??(document.documentElement.lang==='en'?'Replace':'Sostituisci')),primary:true}]}))==='replace'){this.state=this.newState();this.renderer.state=this.state;this.saveActiveTabSnapshot();this.markChanged();this.fitToScreen();this.renderTabBar();}});
+        on('menu-new-map',async()=>{if((await this.nmAsk({title:(globalThis.GlaukaI18n?.pair("Sostituire questa mappa?","Replace this map?")??(document.documentElement.lang==='en'?'Replace this map?':'Sostituire questa mappa?')),message:(globalThis.GlaukaI18n?.pair("La mappa corrente verrà sostituita con una mappa vuota.","The current map will be replaced with an empty one.")??(document.documentElement.lang==='en'?'The current map will be replaced with an empty one.':'La mappa corrente verrà sostituita con una mappa vuota.')),choices:[{value:'cancel',text:(globalThis.GlaukaI18n?.pair("Annulla","Cancel")??(document.documentElement.lang==='en'?'Cancel':'Annulla'))},{value:'replace',text:(globalThis.GlaukaI18n?.pair("Sostituisci","Replace")??(document.documentElement.lang==='en'?'Replace':'Sostituisci')),primary:true}]}))==='replace'){const activeTab=this.tabs.find(t=>t.id===this.activeTabId);if(activeTab){activeTab.filePath=null;activeTab.fileName=null;activeTab.fileHandle=null;activeTab.batchFile=false;activeTab.originSheetIndex=null;activeTab.originSheetCount=null;activeTab.androidDocId=null;activeTab.androidDocWritable=false;activeTab.androidDocPersistent=false;}this.state=this.newState();this.renderer.state=this.state;this.saveActiveTabSnapshot();this.markChanged();this.fitToScreen();this.renderTabBar();}});
         on('menu-save-file',()=>this.saveToFile());
         on('menu-save-file-as',()=>this.saveToFile(true));
         on('menu-undo',()=>this.undo());on('menu-redo',()=>this.redo());

@@ -100,7 +100,7 @@
    const title=String(n.boundary.title||'').trim().slice(0,110);if(title){ctx.save();ctx.font='600 13px Inter,system-ui,sans-serif';const w=Math.min(Math.max(85,ctx.measureText(title).width+24),Math.max(110,b.width+32));ctx.restore();include(b.minX-2+w/2,b.minY-29,w,24);}
   }}});
   for(const rel of [...(app.state.relationships||[]),...(app.layout.presentationRelations||[])]){if(!ids.has(app.layout.viewNodes?.get(rel.fromId)?.logicalId||rel.fromId)||!ids.has(app.layout.viewNodes?.get(rel.toId)?.logicalId||rel.toId))continue;const a=app.layout.getLayout(rel.fromId),b=app.layout.getLayout(rel.toId);if(!a||!b)continue;
-   const c=app.renderer.computeRelationshipCurve(a,b);include(c.cp1x,c.cp1y);include(c.cp2x,c.cp2y);
+   const c=app.renderer.computeRelationshipCurve(a,b,rel);include(c.x1,c.y1);include(c.x2,c.y2);include(c.cp1x,c.cp1y);include(c.cp2x,c.cp2y);
    ctx.save();ctx.font='600 11.5px Inter, -apple-system, sans-serif';const w=Math.max(54,ctx.measureText(rel.label||'Relazione').width+18);ctx.restore();include(c.labelX,c.labelY,w,22);
   }
   box.width=box.maxX-box.minX;box.height=box.maxY-box.minY;return box;
@@ -128,10 +128,29 @@
    }}
 
   });
+  const geo=root.NeuroMapCanvasGeometry;
   for(const rel of [...(state.relationships||[]),...(layout.presentationRelations||[])]){const a=layout.getLayout(rel.fromId),b=layout.getLayout(rel.toId);if(!a||!b)continue;
-   const c=renderer.computeRelationshipCurve(a,b),color=esc(rel.color||'#f43f5e'),angle=Math.atan2(c.y2-c.cp2y,c.x2-c.cp2x),head=t=>`${c.x2-11*Math.cos(angle+t)},${c.y2-11*Math.sin(angle+t)}`;
+   const c=renderer.computeRelationshipCurve(a,b,rel),color=esc(rel.color||'#f43f5e');
+   const dash=geo?.relationshipDash?geo.relationshipDash(rel.lineStyle):(rel.lineStyle==='solid'?[]:rel.lineStyle==='dotted'?[2,4]:rel.lineStyle==='long-dash'?[12,6]:[6,4]);
+   const arrowStyle=geo?.relationshipArrowStyle?geo.relationshipArrowStyle(rel.arrowStyle):(rel.arrowStyle==='none'||rel.arrowStyle==='both'?rel.arrowStyle:'end');
+   const dashAttr=dash.length?` stroke-dasharray="${dash.join(' ')}"`:'';
+   const capAttr=rel.lineStyle==='dotted'?' stroke-linecap="round"':'';
+   const arrowPoly=(tipX,tipY,angle)=>`<polygon points="${tipX},${tipY} ${tipX-11*Math.cos(angle-Math.PI/6)},${tipY-11*Math.sin(angle-Math.PI/6)} ${tipX-11*Math.cos(angle+Math.PI/6)},${tipY-11*Math.sin(angle+Math.PI/6)}" fill="${color}"/>`;
+   let arrows='';
+   if(arrowStyle==='end'||arrowStyle==='both'){
+    const endAngle=(c.tangentEnd&&Number.isFinite(c.tangentEnd.x)&&Number.isFinite(c.tangentEnd.y))
+     ?Math.atan2(c.tangentEnd.y,c.tangentEnd.x)
+     :(Math.hypot(c.x2-c.cp2x,c.y2-c.cp2y)>1e-4?Math.atan2(c.y2-c.cp2y,c.x2-c.cp2x):Math.atan2(c.y2-c.y1,c.x2-c.x1));
+    arrows+=arrowPoly(c.x2,c.y2,endAngle);
+   }
+   if(arrowStyle==='both'){
+    const startAngle=(c.tangentStart&&Number.isFinite(c.tangentStart.x)&&Number.isFinite(c.tangentStart.y))
+     ?Math.atan2(-c.tangentStart.y,-c.tangentStart.x)
+     :(Math.hypot(c.x1-c.cp1x,c.y1-c.cp1y)>1e-4?Math.atan2(c.y1-c.cp1y,c.x1-c.cp1x):Math.atan2(c.y1-c.y2,c.x1-c.x2));
+    arrows+=arrowPoly(c.x1,c.y1,startAngle);
+   }
    const label=rel.label||'Relazione',ctx=layout.measureCtx;ctx.save();ctx.font='600 11.5px Inter, -apple-system, sans-serif';const w=Math.max(54,ctx.measureText(label).width+18);ctx.restore();
-   relationships.push(`<path d="M ${c.x1} ${c.y1} C ${c.cp1x} ${c.cp1y} ${c.cp2x} ${c.cp2y} ${c.x2} ${c.y2}" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="6 4"/><polygon points="${c.x2},${c.y2} ${head(-Math.PI/6)} ${head(Math.PI/6)}" fill="${color}"/><rect x="${c.labelX-w/2}" y="${c.labelY-11}" width="${w}" height="22" rx="11" fill="#0f172a" stroke="${color}"/><text x="${c.labelX}" y="${c.labelY+4}" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600" font-family="Inter, -apple-system, sans-serif">${esc(label)}</text>`);
+   relationships.push(`<path d="M ${c.x1} ${c.y1} C ${c.cp1x} ${c.cp1y} ${c.cp2x} ${c.cp2y} ${c.x2} ${c.y2}" fill="none" stroke="${color}" stroke-width="2"${dashAttr}${capAttr}/>${arrows}<rect x="${c.labelX-w/2}" y="${c.labelY-11}" width="${w}" height="22" rx="11" fill="#0f172a" stroke="${color}"/><text x="${c.labelX}" y="${c.labelY+4}" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="600" font-family="Inter, -apple-system, sans-serif">${esc(label)}</text>`);
   }
   return {boundaries:boundaries.join('\n'),summaries:summaries.join('\n'),relationships:relationships.join('\n'),markers:(markers.length?'<defs><style>'+root.NeuroMapMarkers.fontCSS+'</style></defs>':'')+markers.join('\n')};
  }

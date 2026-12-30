@@ -68,7 +68,7 @@
  function clipboardReply(result){const request=clipboardPending.get(result.id);if(!request)return;clearTimeout(request.timer);clipboardPending.delete(result.id);if(result.error)request.reject(Error(result.error));else request.resolve(result.text);}
  function fingerprint(state){
   const walk=n=>{const out={...n};delete out.side;delete out.colorIndex;out.children=(n.children||[]).map(walk);return out;};
-  return JSON.stringify([walk(state.constructor.cloneTree(state.root)),state.constructor.cloneImages(state.images),state.constructor.cloneRelationships(state.relationships),state.balanceBias,state.compactness,state.branchGapX,state.strokeScale,state.activeThemeId,state.typographyPreset,state.typographyScale,state.branchStyle,state.defaultLabelWrapChars,state.wrapCustom]);
+  return JSON.stringify([walk(state.constructor.cloneTree(state.root)),state.constructor.cloneImages(state.images),state.constructor.cloneRelationships(state.relationships),state.balanceBias,state.compactness,state.branchGapX,state.rootBranchGap,state.strokeScale,state.activeThemeId,state.typographyPreset,state.typographyScale,state.branchStyle,state.defaultLabelWrapChars,state.wrapCustom]);
  }
  function saved(state){state._nmSavedFingerprint=fingerprint(state);}
  function sync(state){if(state._nmSavedFingerprint!=null)state.isDirty=fingerprint(state)!==state._nmSavedFingerprint;}

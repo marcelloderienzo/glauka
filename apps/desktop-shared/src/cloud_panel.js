@@ -284,9 +284,18 @@ function mount(){
  async function reload(){
   if(busy)return;
   updateText();providers.replaceChildren();window.GlaukaCloudLibrary?.reset();feedback.textContent='';
+  const secondaryWindow=window.neuromapDesktop?.isPrimaryWindow===false;
+  const secondaryNoticeText=window.GlaukaCloudSync?.secondaryWindowNotice?.()
+   ||t('La sincronizzazione Cloud è gestita dalla finestra principale.','Cloud Sync is managed from the main window.');
+  if(secondaryWindow){
+   const secBanner=create('p','gl-cloud-note gl-cloud-secondary-notice',secondaryNoticeText);
+   secBanner.id='gl-cloud-secondary-notice';
+   secBanner.setAttribute('role','status');
+   providers.append(secBanner);
+  }
   let status;
   try{status=await bridge().status()}catch(_){
-   feedback.textContent=t('Stato cloud non disponibile.','Cloud status unavailable.');return
+   feedback.textContent=secondaryWindow?secondaryNoticeText:t('Stato cloud non disponibile.','Cloud status unavailable.');return
   }
   syncGoogleAvatarState?.(status?.google?.connected);
   const configured=!!status.supported&&['google','dropbox','onedrive'].some(id=>status[id]?.configured);
@@ -309,7 +318,9 @@ function mount(){
     :!status.supported?t('OAuth non disponibile su questo dispositivo.','OAuth is not available on this device.')
     :configured?t('Cloud pronto per il collegamento','Cloud ready to connect')
     :t('Cloud non disponibile: configurazione mancante','Cloud unavailable: setup missing'));
-  const overviewDetail=create('small','',activeId
+  const overviewDetail=create('small','',secondaryWindow
+    ?secondaryNoticeText
+    :activeId
     ?t('Controllo sincronizzazione…','Checking synchronization…')
     :selectedId?t('Sincronizzazione disattivata · le mappe locali sono conservate','Sync is off · local maps are preserved')
     :configured?t('Collega un account nel browser ufficiale. La sincronizzazione resta disattivata finché non la abiliti.','Connect an account in the official browser. Sync stays off until you enable it.')
@@ -319,7 +330,7 @@ function mount(){
   overview.replaceChildren(overviewIcon,overviewText);
   const quick=document.getElementById('gl-cloud-quick');
   if(quick){quick.dataset.cloudState=activeId?'active':selectedId?'connected':overview.dataset.cloudState;quick.title=overviewTitle.textContent;}
-  if(activeId&&window.GlaukaCloudSync?.summary){
+  if(!secondaryWindow&&activeId&&window.GlaukaCloudSync?.summary){
     void window.GlaukaCloudSync.summary(activeId).then(value=>{
       if(overview.dataset.provider!==activeId||!overviewDetail.isConnected)return;
       stateChip.textContent=syncStateLabel(value);
@@ -353,7 +364,7 @@ function mount(){
     :t('Servizio non configurato dall’editore','Service not configured by the publisher'));
    const action=create('button',connected?'gl-cloud-disconnect':'',
     connected?t('Disconnetti','Disconnect'):(enabled&&!missingGoogleSecret)?t('Collega','Connect'):t('Dettagli','Details'));
-   action.type='button';action.disabled=!status.supported;
+   action.type='button';action.disabled=!status.supported||secondaryWindow;
    detail.hidden=false;
    meta.append(strong,detail);
    if(connected){
@@ -365,7 +376,7 @@ function mount(){
    }
    const branding=create('div','gl-cloud-brand');branding.append(cloudLogo(id),meta);
    row.append(branding,action);
-   if(connected||window.GlaukaCloudSync?.enabled(id)){
+   if(!secondaryWindow&&(connected||window.GlaukaCloudSync?.enabled(id))){
      const sync=create('div','gl-cloud-sync-controls');
      const label=create('label','gl-cloud-sync-toggle'),check=create('input');
      check.type='checkbox';check.className='gl-cloud-sync-switch';check.dataset.provider=id;
@@ -460,7 +471,7 @@ function mount(){
      });
      sync.append(syncNow);row.append(sync);
    }
-   if(connected){
+   if(connected&&!secondaryWindow){
     const browse=create('button','gl-cloud-find',t('Trova mappe','Find maps'));
     browse.type='button';
     browse.addEventListener('click',()=>{
@@ -528,7 +539,7 @@ function mount(){
        admin.append(redirect);
      }
      const save=create('button','gl-cloud-configure-save',t('Salva identificativo pubblico','Save public application ID'));
-     save.type='button';admin.append(save);
+     save.type='button';save.disabled=secondaryWindow;admin.append(save);
      const statusText=create('p','gl-cloud-feedback');statusText.setAttribute('role','status');admin.append(statusText);
      save.addEventListener('click',async()=>{
        save.disabled=true;
@@ -546,6 +557,7 @@ function mount(){
      row.append(setup);
    }
    action.addEventListener('click',async()=>{
+    if(secondaryWindow){feedback.textContent=secondaryNoticeText;return;}
     if(!enabled || missingGoogleSecret){
       if(setup){setup.hidden=!setup.hidden;action.setAttribute('aria-expanded',String(!setup.hidden));if(!setup.hidden){if(missingGoogleSecret)setup.querySelector('.gl-cloud-admin')?.setAttribute('open','');setup.focus()}}
       else feedback.textContent=t('OAuth non disponibile su questo dispositivo.','OAuth is not available on this device.');

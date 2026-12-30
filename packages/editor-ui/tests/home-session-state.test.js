@@ -74,3 +74,12 @@ test('a file-backed tab cannot be recycled even if flagged provisionally',()=>{
  assert.equal(window.neuroMapApp.tabs.length,2);
  assert.equal(window.neuroMapApp.tabs[0].state,existing);
 });
+
+test('placeholder left after closeAllTabs is reused cleanly by Home creation',()=>{
+ const cleanPlaceholder={root:{text:'Nuova Mappa',children:[]},isDirty:false};
+ window.neuroMapApp=app(cleanPlaceholder,{_nmHomePlaceholder:true});
+ createFromHome('flowchart');
+ assert.equal(window.neuroMapApp.tabs.length,1);
+ assert.equal(window.neuroMapApp.state.root.viewMode,'flowchart');
+ assert.equal(window.neuroMapApp._nmHomePlaceholder,false);
+});

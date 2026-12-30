@@ -19,6 +19,11 @@
           m.x+=dx;m.y+=dy;
           for(const field of ['attachInX','attachOutX'])if(Number.isFinite(m[field]))m[field]+=dx;
           for(const field of ['attachInY','attachOutY'])if(Number.isFinite(m[field]))m[field]+=dy;
+          if(m.bracketGeom){
+            m.bracketGeom={...m.bracketGeom};
+            for(const field of ['baseX','tipX'])if(Number.isFinite(m.bracketGeom[field]))m.bracketGeom[field]+=dx;
+            for(const field of ['minY','maxY','midY'])if(Number.isFinite(m.bracketGeom[field]))m.bracketGeom[field]+=dy;
+          }
         }
         if(!node.collapsed)for(const child of node.children||[])move(child,dx,dy);
       };
@@ -62,6 +67,11 @@
         $v5('v5-font-scale').value=Math.round((this.state.typographyScale||1)*100);
         $v5('v5-font-scale-value').textContent=Math.round((this.state.typographyScale||1)*100)+'%';
       }
+      if(this.state.selectedRelationshipId){
+        const activeRel=this.state.findRelationship(this.state.selectedRelationshipId);
+        if(activeRel)this.v5SyncRelationPanel(activeRel);
+        else $v5('v5-relation-panel')?.classList.add('hidden');
+      }
     };
     NeuroMapApp.prototype.v5BulkNodes=function(){
       const ids=this.state.selectedNodeIds?.length?this.state.selectedNodeIds:[this.state.selectedNodeId];
@@ -90,7 +100,7 @@
       for(const rel of this.state.relationships||[]){
         const a=this.layout.getLayout(rel.fromId),b=this.layout.getLayout(rel.toId);
         if(!a||!b)continue;
-        const c=this.renderer.computeRelationshipCurve(a,b);
+        const c=this.renderer.computeRelationshipCurve(a,b,rel);
         const labelHalf=Math.max(31,7*String(rel.label||'Relazione').length*.55)/zoom;
         if(Math.abs(world.x-c.labelX)<Math.max(30,labelHalf) && Math.abs(world.y-c.labelY)<Math.max(12,14/zoom))
           return {type:'relationship',item:rel};
@@ -105,6 +115,41 @@
       }
       return best?{type:'relationship',item:best}:null;
     };
+    // Control handles of the currently selected real relationship sit above nodes and images.
+    NeuroMapApp.prototype.v5RelationHandleHit=function(clientX,clientY,options=null){
+      const id=this.state.selectedRelationshipId;
+      if(!id||String(id).startsWith('nm-summary-link:'))return null;
+      const rel=this.state.findRelationship(id);
+      if(!rel)return null;
+      if(Array.isArray(this.layout?.presentationRelations)&&this.layout.presentationRelations.some(p=>p.id===id))return null;
+      const a=this.layout.getLayout(rel.fromId),b=this.layout.getLayout(rel.toId);
+      if(!a||!b)return null;
+      const c=this.renderer.computeRelationshipCurve(a,b,rel);
+      const world=this.renderer.screenToWorld(clientX,clientY);
+      const zoom=Math.max(0.05,Number(this.renderer.camera?.zoom)||1);
+      const tol=(options?.pointerType==='touch'?18:12)/zoom;
+      const d1=Math.hypot(world.x-c.cp1x,world.y-c.cp1y);
+      const d2=Math.hypot(world.x-c.cp2x,world.y-c.cp2y);
+      if(d1<=tol&&d1<=d2)return {type:'relationship-handle',item:rel,handle:'cp1'};
+      if(d2<=tol)return {type:'relationship-handle',item:rel,handle:'cp2'};
+      return null;
+    };
+    NeuroMapApp.prototype.v5CancelRelHandleDrag=function(){
+      const d=this._v5RelHandleDrag;
+      if(!d)return;
+      this._v5RelHandleDrag=null;
+      if(d.state===this.state){
+        const rel=this.state.findRelationship(d.relId);
+        if(rel){
+          if(d.originalControlPoints)rel.controlPoints={cp1:{...d.originalControlPoints.cp1},cp2:{...d.originalControlPoints.cp2}};
+          else delete rel.controlPoints;
+        }
+      }
+      if(this.renderer)this.renderer.hoveredRelHandle=null;
+      if(this.canvas?.hasPointerCapture?.(d.pointerId))this.canvas.releasePointerCapture(d.pointerId);
+      if(this.canvas?.style)this.canvas.style.cursor='grab';
+      this.requestRender();
+    };
     // The painted label is a fixed world-space pill. Prefer it over a node
     // that happens to contain the same point, without growing the box when
     // the map is zoomed out.
@@ -113,7 +158,7 @@
       for(const rel of this.state.relationships||[]){
         const a=this.layout.getLayout(rel.fromId),b=this.layout.getLayout(rel.toId);
         if(!a||!b)continue;
-        const c=this.renderer.computeRelationshipCurve(a,b);
+        const c=this.renderer.computeRelationshipCurve(a,b,rel);
         const label=String(rel.label||'Relazione');
         const halfW=Math.max(27,label.length*3.4+9),halfH=11;
         if(Math.abs(world.x-c.labelX)<=halfW&&Math.abs(world.y-c.labelY)<=halfH)
@@ -123,27 +168,59 @@
     };
     const v5Hit0=NeuroMapApp.prototype.findHit;
     NeuroMapApp.prototype.findHit=function(x,y){
+      const handle=this.v5RelationHandleHit(x,y);
+      if(handle)return handle;
       const label=this.v5RelationLabelHit(x,y);
       if(label)return label;
       const original=v5Hit0.call(this,x,y);return original||this.v5RelationHit(x,y);
+    };
+    NeuroMapApp.prototype.v5SyncRelationPanel=function(rel=null){
+      const target=rel||this.state.findRelationship(this.state.selectedRelationshipId);
+      if(!target){$v5('v5-relation-panel')?.classList.add('hidden');return;}
+      const labelEl=$v5('v5-rel-label');
+      if(labelEl&&document.activeElement!==labelEl)labelEl.value=target.label||'';
+      const colorEl=$v5('v5-rel-color');
+      if(colorEl)colorEl.value=/^#[0-9a-f]{6}$/i.test(target.color)?target.color:'#f43f5e';
+      const lineEl=$v5('v5-rel-line-style');
+      if(lineEl)lineEl.value=['solid','dotted','long-dash'].includes(target.lineStyle)?target.lineStyle:'dashed';
+      const arrowEl=$v5('v5-rel-arrow-style');
+      if(arrowEl)arrowEl.value=['none','both'].includes(target.arrowStyle)?target.arrowStyle:'end';
+      const resetEl=$v5('v5-rel-reset-curve');
+      if(resetEl)resetEl.disabled=!(target.controlPoints&&target.controlPoints.cp1&&target.controlPoints.cp2);
     };
     NeuroMapApp.prototype.v5SelectRelation=function(id){
       const rel=this.state.findRelationship(id);if(!rel)return;
       this.state.selectedRelationshipId=id;this.state.selectedNodeIds=[];this.state.selectedImageId=null;
       this.state.hoveredRelationshipId=id;
-      $v5('v5-rel-label').value=rel.label;
-      $v5('v5-rel-color').value=/^#[0-9a-f]{6}$/i.test(rel.color)?rel.color:'#f43f5e';
-      $v5('v5-relation-panel').classList.remove('hidden');
+      const labelEl=$v5('v5-rel-label');
+      if(labelEl)labelEl.value=rel.label;
+      this.v5SyncRelationPanel(rel);
+      $v5('v5-relation-panel')?.classList.remove('hidden');
       this.updateStatus();this.requestRender();
     };
     NeuroMapApp.prototype.v5CloseRelation=function(clear=true){
       $v5('v5-relation-panel').classList.add('hidden');
-      if(clear){this.state.selectedRelationshipId=null;this.state.hoveredRelationshipId=null;this.requestRender();}
+      if(clear){this.v5CancelRelHandleDrag?.();if(this.renderer)this.renderer.hoveredRelHandle=null;this.state.selectedRelationshipId=null;this.state.hoveredRelationshipId=null;this.requestRender();}
     };
     NeuroMapApp.prototype.v5ChangeRelation=function(updates){
       const rel=this.state.findRelationship(this.state.selectedRelationshipId);if(!rel)return;
-      if(Object.keys(updates).every(k=>rel[k]===updates[k]))return;
-      this.state.pushHistory();Object.assign(rel,updates);this.markChanged();
+      if(Object.keys(updates).every(k=>updates[k]===undefined?rel[k]===undefined:rel[k]===updates[k]))return;
+      this.state.pushHistory();
+      for(const [k,v] of Object.entries(updates)){
+        if(v===undefined)delete rel[k];
+        else rel[k]=v;
+      }
+      this.v5SyncRelationPanel(rel);
+      this.markChanged();
+    };
+    NeuroMapApp.prototype.v5ResetRelationCurve=function(){
+      const rel=this.state.findRelationship(this.state.selectedRelationshipId);
+      if(!rel||!rel.controlPoints)return false;
+      this.state.pushHistory();
+      delete rel.controlPoints;
+      this.v5SyncRelationPanel(rel);
+      this.markChanged();
+      return true;
     };
     NeuroMapApp.prototype.v5DeleteRelation=function(){
       const id=this.state.selectedRelationshipId;

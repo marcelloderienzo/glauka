@@ -181,6 +181,40 @@ func readJSON(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
 	return true
 }
 
+func readOptionalJSON(w http.ResponseWriter, r *http.Request, v any, limit int64) bool {
+	if r.Body == nil {
+		return true
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, limit)
+	decoder := json.NewDecoder(r.Body)
+	if err := decoder.Decode(v); err != nil {
+		if errors.Is(err, io.EOF) {
+			return true
+		}
+		responseJSON(w, 400, response{Message: "Richiesta non valida o troppo grande."})
+		return false
+	}
+	var extra any
+	if err := decoder.Decode(&extra); err != io.EOF {
+		responseJSON(w, 400, response{Message: "Richiesta JSON con dati aggiuntivi."})
+		return false
+	}
+	return true
+}
+
+func requestWorkspaceSlot(r *http.Request, bodySlot string) (string, error) {
+	qSlot := strings.TrimSpace(r.URL.Query().Get("slot"))
+	bSlot := strings.TrimSpace(bodySlot)
+	if qSlot != "" && bSlot != "" && qSlot != bSlot {
+		return "", errors.New("conflicting workspace slot")
+	}
+	raw := bSlot
+	if raw == "" {
+		raw = qSlot
+	}
+	return normalizeWorkspaceSlot(raw)
+}
+
 // A loopback port is not an authentication boundary: another local process
 // can read unauthenticated HTTP responses. Only the launched UI may bootstrap
 // the bearer through a one-time URL, then a HttpOnly session cookie.
@@ -320,6 +354,11 @@ func (s *service) routes() *http.ServeMux {
 			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 			return
 		}
+		slot, slotErr := normalizeWorkspaceSlot(r.URL.Query().Get("slot"))
+		if slotErr != nil {
+			http.Error(w, "Invalid workspace slot", http.StatusBadRequest)
+			return
+		}
 		// The initial UI navigation is explicitly launched with this one-time
 		// capability. Never put the API bearer in a public GET / response.
 		// After login, remove the capability from the URL immediately.
@@ -333,7 +372,14 @@ func (s *service) routes() *http.ServeMux {
 				HttpOnly: true, SameSite: http.SameSiteStrictMode,
 			})
 			w.Header().Set("Cache-Control", "no-store")
-			http.Redirect(w, r, "/", http.StatusSeeOther)
+			target := "/"
+			if slot != "primary" {
+				target = "/?slot=" + slot
+				if r.URL.Query().Get("blank") == "1" {
+					target += "&blank=1"
+				}
+			}
+			http.Redirect(w, r, target, http.StatusSeeOther)
 			return
 		}
 		cookie, err := r.Cookie("nm_local_ui")
@@ -537,7 +583,23 @@ func (s *service) routes() *http.ServeMux {
 		if !s.secure(w, r) {
 			return
 		}
-		path := filepath.Join(s.configDir, "workspace-autosave.json")
+		var input struct {
+			Slot string `json:"slot"`
+			JSON string `json:"json"`
+		}
+		if !readOptionalJSON(w, r, &input, 4096) {
+			return
+		}
+		slot, err := requestWorkspaceSlot(r, input.Slot)
+		if err != nil {
+			responseJSON(w, 400, response{Message: "Slot workspace non valido"})
+			return
+		}
+		path, _, err := workspaceRecoveryPath(s.configDir, slot)
+		if err != nil {
+			responseJSON(w, 400, response{Message: "Slot workspace non valido"})
+			return
+		}
 		s.workspaceMu.Lock()
 		payload, previous, err := readRecovery(path)
 		s.workspaceMu.Unlock()
@@ -552,9 +614,20 @@ func (s *service) routes() *http.ServeMux {
 			return
 		}
 		var input struct {
+			Slot string `json:"slot"`
 			JSON string `json:"json"`
 		}
 		if !readJSON(w, r, &input, maxWorkspace+4096) {
+			return
+		}
+		slot, err := requestWorkspaceSlot(r, input.Slot)
+		if err != nil {
+			responseJSON(w, 400, response{Message: "Slot workspace non valido"})
+			return
+		}
+		path, _, err := workspaceRecoveryPath(s.configDir, slot)
+		if err != nil {
+			responseJSON(w, 400, response{Message: "Slot workspace non valido"})
 			return
 		}
 		var doc struct {
@@ -565,7 +638,7 @@ func (s *service) routes() *http.ServeMux {
 			return
 		}
 		s.workspaceMu.Lock()
-		err := writeRecovery(filepath.Join(s.configDir, "workspace-autosave.json"), []byte(input.JSON))
+		err = writeRecovery(path, []byte(input.JSON))
 		s.workspaceMu.Unlock()
 		if err != nil {
 			responseJSON(w, 500, response{Message: "Impossibile scrivere il backup"})
@@ -580,8 +653,19 @@ func (s *service) routes() *http.ServeMux {
 		if !s.secure(w, r) {
 			return
 		}
+		var input struct {
+			Slot string `json:"slot"`
+		}
+		if !readOptionalJSON(w, r, &input, 2048) {
+			return
+		}
+		slot, err := requestWorkspaceSlot(r, input.Slot)
+		if err != nil {
+			responseJSON(w, 400, response{Message: "Slot workspace non valido"})
+			return
+		}
 		s.workspaceMu.Lock()
-		err := discardRecovery(filepath.Join(s.configDir, "workspace-autosave.json"))
+		err = discardRecoverySlot(s.configDir, slot)
 		s.workspaceMu.Unlock()
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			responseJSON(w, 500, response{Message: "Impossibile annullare il recupero temporaneo"})

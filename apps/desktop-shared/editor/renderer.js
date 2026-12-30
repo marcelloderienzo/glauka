@@ -632,36 +632,82 @@
         }
       }
 
-      computeRelationshipCurve(fromLayout, toLayout) {
+      computeRelationshipCurve(fromLayout, toLayout, rel = null) {
         const geo = globalThis.NeuroMapCanvasGeometry;
+        const cp = rel && rel.controlPoints;
         if (geo && fromLayout && toLayout && Number.isFinite(fromLayout.x) && Number.isFinite(toLayout.x))
-          return geo.computeSmartSpline(geo.rectFromLayout(fromLayout), geo.rectFromLayout(toLayout));
+          return geo.computeSmartSpline(
+            geo.rectFromLayout(fromLayout),
+            geo.rectFromLayout(toLayout),
+            cp ? { controlPoints: cp } : undefined
+          );
         const x1 = fromLayout.x;
         const y1 = fromLayout.y;
         const x2 = toLayout.x;
         const y2 = toLayout.y;
 
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const dist = Math.max(1, Math.hypot(dx, dy));
+        let cp1x, cp1y, cp2x, cp2y, isCustom = false;
+        if (
+          cp && cp.cp1 && cp.cp2 &&
+          Number.isFinite(cp.cp1.dx) && Number.isFinite(cp.cp1.dy) &&
+          Number.isFinite(cp.cp2.dx) && Number.isFinite(cp.cp2.dy)
+        ) {
+          const clamp = v => Math.max(-6000, Math.min(6000, v));
+          cp1x = x1 + clamp(cp.cp1.dx);
+          cp1y = y1 + clamp(cp.cp1.dy);
+          cp2x = x2 + clamp(cp.cp2.dx);
+          cp2y = y2 + clamp(cp.cp2.dy);
+          isCustom = true;
+        } else {
+          const dx = x2 - x1;
+          const dy = y2 - y1;
+          const dist = Math.max(1, Math.hypot(dx, dy));
 
-        const nx = -dy / dist;
-        const ny = dx / dist;
-        const curvature = Math.min(110, Math.max(42, dist * 0.24));
+          const nx = -dy / dist;
+          const ny = dx / dist;
+          const curvature = Math.min(110, Math.max(42, dist * 0.24));
 
-        const cp1x = x1 + dx * 0.25 + nx * curvature;
-        const cp1y = y1 + dy * 0.25 + ny * curvature;
-        const cp2x = x1 + dx * 0.75 + nx * curvature;
-        const cp2y = y1 + dy * 0.75 + ny * curvature;
+          cp1x = x1 + dx * 0.25 + nx * curvature;
+          cp1y = y1 + dy * 0.25 + ny * curvature;
+          cp2x = x1 + dx * 0.75 + nx * curvature;
+          cp2y = y1 + dy * 0.75 + ny * curvature;
+        }
 
         const labelX = 0.125 * x1 + 0.375 * cp1x + 0.375 * cp2x + 0.125 * x2;
         const labelY = 0.125 * y1 + 0.375 * cp1y + 0.375 * cp2y + 0.125 * y2;
+        const unit = (vx, vy, fx, fy) => {
+          let l = Math.hypot(vx, vy);
+          if (l < 1e-4) { vx = fx; vy = fy; l = Math.hypot(vx, vy); }
+          if (l < 1e-4) return { x: 1, y: 0 };
+          return { x: vx / l, y: vy / l };
+        };
+        const tangentStart = unit(cp1x - x1, cp1y - y1, x2 - x1, y2 - y1);
+        const tangentEnd = unit(x2 - cp2x, y2 - cp2y, x2 - x1, y2 - y1);
 
-        return { x1, y1, x2, y2, cp1x, cp1y, cp2x, cp2y, labelX, labelY };
+        return { x1, y1, x2, y2, cp1x, cp1y, cp2x, cp2y, labelX, labelY, tangentStart, tangentEnd, isCustom };
       }
 
       drawRelationshipsLayer() {
         const ctx = this.ctx;
+        const geo = globalThis.NeuroMapCanvasGeometry;
+        const presentationIds = Array.isArray(this.layout?.presentationRelations)
+          ? new Set(this.layout.presentationRelations.map(r => r.id))
+          : null;
+        const drawArrowhead = (tipX, tipY, angle, headLen, fill) => {
+          ctx.fillStyle = fill;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(
+            tipX - headLen * Math.cos(angle - Math.PI / 6),
+            tipY - headLen * Math.sin(angle - Math.PI / 6)
+          );
+          ctx.lineTo(
+            tipX - headLen * Math.cos(angle + Math.PI / 6),
+            tipY - headLen * Math.sin(angle + Math.PI / 6)
+          );
+          ctx.closePath();
+          ctx.fill();
+        };
 
         if (Array.isArray(this.state.relationships)) {
           this.state.relationships.forEach((rel) => {
@@ -669,7 +715,7 @@
             const toL = this.layout.getLayout(rel.toId);
             if (!fromL || !toL) return;
 
-            const curve = this.computeRelationshipCurve(fromL, toL);
+            const curve = this.computeRelationshipCurve(fromL, toL, rel);
             rel._runtimeCurve = curve;
             if (this._nmFastAuxActive && this._nmFastViewport &&
                 this._nmFastAuxShouldPaintRelationship &&
@@ -678,6 +724,12 @@
             const isSelected = this.state.selectedRelationshipId === rel.id;
             const isHovered = this.state.hoveredRelationshipId === rel.id;
             const color = rel.color || '#f43f5e';
+            const dash = geo?.relationshipDash
+              ? geo.relationshipDash(rel.lineStyle)
+              : (rel.lineStyle === 'solid' ? [] : rel.lineStyle === 'dotted' ? [2, 4] : rel.lineStyle === 'long-dash' ? [12, 6] : [6, 4]);
+            const arrowStyle = geo?.relationshipArrowStyle
+              ? geo.relationshipArrowStyle(rel.arrowStyle)
+              : (rel.arrowStyle === 'none' || rel.arrowStyle === 'both' ? rel.arrowStyle : 'end');
 
             ctx.save();
             if(this.visualFocusIds && !this._nmNavExport &&
@@ -687,30 +739,35 @@
             ctx.shadowBlur = isSelected ? 6 : 0;
             ctx.strokeStyle = isSelected ? '#ffffff' : color;
             ctx.lineWidth = isSelected ? 2.8 : (isHovered ? 2.4 : 2);
-            ctx.setLineDash([6, 4]);
+            ctx.lineCap = rel.lineStyle === 'dotted' ? 'round' : 'butt';
+            ctx.setLineDash(dash);
 
             ctx.beginPath();
             ctx.moveTo(curve.x1, curve.y1);
             ctx.bezierCurveTo(curve.cp1x, curve.cp1y, curve.cp2x, curve.cp2y, curve.x2, curve.y2);
             ctx.stroke();
             ctx.setLineDash([]);
-            if(!this._nmNavExport)globalThis.NeuroMapCanvasGeometry?.paintDirection?.(ctx,curve,{emphasize:isSelected||isHovered,zoom:this.camera.zoom});
+            ctx.lineCap = 'butt';
+            if(!this._nmNavExport && arrowStyle === 'end')geo?.paintDirection?.(ctx,curve,{emphasize:isSelected||isHovered,zoom:this.camera.zoom});
 
-            const angle = Math.atan2(curve.y2 - curve.cp2y, curve.x2 - curve.cp2x);
             const headLen = 11;
-            ctx.fillStyle = isSelected ? '#ffffff' : color;
-            ctx.beginPath();
-            ctx.moveTo(curve.x2, curve.y2);
-            ctx.lineTo(
-              curve.x2 - headLen * Math.cos(angle - Math.PI / 6),
-              curve.y2 - headLen * Math.sin(angle - Math.PI / 6)
-            );
-            ctx.lineTo(
-              curve.x2 - headLen * Math.cos(angle + Math.PI / 6),
-              curve.y2 - headLen * Math.sin(angle + Math.PI / 6)
-            );
-            ctx.closePath();
-            ctx.fill();
+            const headFill = isSelected ? '#ffffff' : color;
+            if (arrowStyle === 'end' || arrowStyle === 'both') {
+              const endAngle = (curve.tangentEnd && Number.isFinite(curve.tangentEnd.x) && Number.isFinite(curve.tangentEnd.y))
+                ? Math.atan2(curve.tangentEnd.y, curve.tangentEnd.x)
+                : (Math.hypot(curve.x2 - curve.cp2x, curve.y2 - curve.cp2y) > 1e-4
+                  ? Math.atan2(curve.y2 - curve.cp2y, curve.x2 - curve.cp2x)
+                  : Math.atan2(curve.y2 - curve.y1, curve.x2 - curve.x1));
+              drawArrowhead(curve.x2, curve.y2, endAngle, headLen, headFill);
+            }
+            if (arrowStyle === 'both') {
+              const startAngle = (curve.tangentStart && Number.isFinite(curve.tangentStart.x) && Number.isFinite(curve.tangentStart.y))
+                ? Math.atan2(-curve.tangentStart.y, -curve.tangentStart.x)
+                : (Math.hypot(curve.x1 - curve.cp1x, curve.y1 - curve.cp1y) > 1e-4
+                  ? Math.atan2(curve.y1 - curve.cp1y, curve.x1 - curve.cp1x)
+                  : Math.atan2(curve.y1 - curve.y2, curve.x1 - curve.x2));
+              drawArrowhead(curve.x1, curve.y1, startAngle, headLen, headFill);
+            }
 
             const labelText = rel.label || 'Relazione';
             ctx.font = '600 11.5px Inter, -apple-system, sans-serif';
@@ -732,6 +789,37 @@
             const label=this.devicePoint(curve.labelX, curve.labelY + 0.5);
             ctx.fillText(labelText, label.x, label.y);
             ctx.restore();
+
+            const isRealRel = !String(rel.id || '').startsWith('nm-summary-link:') && !(presentationIds && presentationIds.has(rel.id));
+            if (isSelected && !this._nmNavExport && isRealRel) {
+              const zoom = Math.max(0.05, Number(this.camera?.zoom) || 1);
+              ctx.save();
+              ctx.shadowBlur = 0;
+              ctx.setLineDash([4 / zoom, 3 / zoom]);
+              ctx.lineWidth = 1.2 / zoom;
+              ctx.strokeStyle = ColorUtils.rgba(color, 0.55);
+              ctx.beginPath();
+              ctx.moveTo(curve.x1, curve.y1);
+              ctx.lineTo(curve.cp1x, curve.cp1y);
+              ctx.moveTo(curve.x2, curve.y2);
+              ctx.lineTo(curve.cp2x, curve.cp2y);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              for (const [key, hx, hy] of [['cp1', curve.cp1x, curve.cp1y], ['cp2', curve.cp2x, curve.cp2y]]) {
+                const active = this.hoveredRelHandle?.relId === rel.id && this.hoveredRelHandle?.handle === key;
+                const r = (active ? 7.5 : 6) / zoom;
+                ctx.beginPath();
+                ctx.arc(hx, hy, r, 0, Math.PI * 2);
+                ctx.shadowColor = ColorUtils.rgba(color, active ? 0.55 : 0.25);
+                ctx.shadowBlur = active ? 8 / zoom : 4 / zoom;
+                ctx.fillStyle = active ? color : '#ffffff';
+                ctx.fill();
+                ctx.lineWidth = (active ? 2.4 : 2) / zoom;
+                ctx.strokeStyle = active ? '#ffffff' : color;
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
           });
         }
 

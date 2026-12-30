@@ -285,6 +285,28 @@
   width: auto;
   margin: 12px 8px;
   box-shadow: none;
+  color: var(--nm-skin-ink, inherit);
+}
+#inspector-sidebar #v5-relation-panel .v5-relation-grid {
+  grid-template-columns: 1fr;
+  gap: 9px;
+}
+#inspector-sidebar #v5-relation-panel label {
+  color: var(--nm-skin-muted, var(--text-secondary, #cdd5e6));
+}
+#inspector-sidebar #v5-relation-panel .v5-field {
+  background: var(--nm-skin-top, #101b31);
+  color: var(--nm-skin-ink, #e2e8f0);
+  border: 1px solid var(--nm-skin-stroke, rgba(148, 163, 184, 0.3));
+  padding: 7px 9px;
+}
+#inspector-sidebar #v5-relation-panel .v5-rel-color-label {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#inspector-sidebar #v5-relation-panel .v5-rel-reset-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 #nm-graphic-controls {
   display: grid;

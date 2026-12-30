@@ -243,7 +243,7 @@
   const bounds=p.nm612Bounds;p.nm612Bounds=function(id,...args){return this.layout.presentationRoot?root.NeuroMapGraphics.bounds(this,id):bounds.call(this,id,...args);};
   const hit=p.findHit;p.findHit=function(x,y){
    if(!this.layout.presentationRoot)return hit.call(this,x,y);
-   const initial=hit.call(this,x,y);if(initial?.type==='image'||initial?.type==='image-handle'||initial?.type==='note'||initial?.type==='link'||initial?.type==='badge')return initial;
+   const initial=hit.call(this,x,y);if(initial?.type==='relationship-handle'||initial?.type==='image'||initial?.type==='image-handle'||initial?.type==='note'||initial?.type==='link'||initial?.type==='badge')return initial;
    const point=this.renderer.screenToWorld(x,y);
    for(const [id,view]of [...this.layout.viewNodes].reverse()){
     const m=this.layout.nodeLayoutMap.get(id);if(!m)continue;

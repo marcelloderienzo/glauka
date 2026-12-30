@@ -207,6 +207,42 @@
         return true;
       }finally{this._nmClosingTabIds.delete(id);}
     };
+    const nmOldCloseAllTabs=NeuroMapApp.prototype.closeAllTabs;
+    NeuroMapApp.prototype.closeAllTabs=async function(){
+      if(this._nmClosingAllTabs||(this._nmClosingTabIds?.size||0)>0||(this._nm614SavingCount||0)>0)return false;
+      this._nmClosingAllTabs=true;
+      try{
+        this.closeEditor(true);
+        this.nmSettings?.finish?.();
+        const studio=this.aiStudio,studioEpoch=studio?.epoch;
+        if(studio?.hasPendingWork?.()&&!(await studio.confirmLeave()))return false;
+        if(globalThis.NeuroMapLifecycle?.confirmDrafts&&!(await globalThis.NeuroMapLifecycle.confirmDrafts()))return false;
+        const hasDirty=this.tabs.some(t=>t.state?.isDirty)||Boolean(this._workspaceBundleDirty);
+        if(hasDirty){
+          const en=document.documentElement.lang==='en';
+          const choice=await this.nmAsk({
+            title:globalThis.GlaukaI18n?.pair('Salvare le modifiche prima di chiudere tutte le schede?','Save changes before closing all tabs?')??(en?'Save changes before closing all tabs?':'Salvare le modifiche prima di chiudere tutte le schede?'),
+            message:globalThis.GlaukaI18n?.pair('Ci sono modifiche non salvate in una o più schede. «Chiudi senza salvare» le scarta solo in memoria senza toccare i file originali.','There are unsaved changes in one or more tabs. “Close without saving” discards them in memory only without touching original files.')??(en?'There are unsaved changes in one or more tabs. “Close without saving” discards them in memory only without touching original files.':'Ci sono modifiche non salvate in una o più schede. «Chiudi senza salvare» le scarta solo in memoria senza toccare i file originali.'),
+            choices:[
+              {value:'save',text:globalThis.GlaukaI18n?.pair('Salva tutto e chiudi','Save all and close')??(en?'Save all and close':'Salva tutto e chiudi'),primary:true},
+              {value:'discard',text:globalThis.GlaukaI18n?.pair('Chiudi senza salvare','Close without saving')??(en?'Close without saving':'Chiudi senza salvare'),danger:true},
+              {value:'cancel',text:globalThis.GlaukaI18n?.pair('Annulla','Cancel')??(en?'Cancel':'Annulla')}
+            ]
+          });
+          if(choice==='cancel'||(choice!=='save'&&choice!=='discard'))return false;
+          if(choice==='save'){
+            if(typeof this.saveAllTabs!=='function')return false;
+            const saved=await this.saveAllTabs();
+            if(!saved||this.tabs.some(t=>t.state?.isDirty)||Boolean(this._workspaceBundleDirty))return false;
+          }
+        }
+        if(studio&&studio.epoch===studioEpoch)studio.cancel?.();
+        await nmOldCloseAllTabs.call(this,{skipConfirm:true});
+        return true;
+      }finally{
+        this._nmClosingAllTabs=false;
+      }
+    };
     const nmOldDeleteCard=NeuroMapApp.prototype.v5DeleteCard;
     NeuroMapApp.prototype.v5DeleteCard=async function(){
       const c=this.v5CurrentCard();if(!c)return;

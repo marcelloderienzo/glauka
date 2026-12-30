@@ -122,6 +122,7 @@ function createLifecycleHarness({ discardError = null, askChoices = [] } = {}) {
   }
 
   return {
+    app,
     lifecycle: context.NeuroMapLifecycle,
     prompts,
     toasts,
@@ -175,4 +176,21 @@ test('successful discardRecovery closes immediately without showing the force-qu
   assert.deepEqual(h.removedKeys, ['neuromap.workspace.v2']);
   assert.equal(h.triggerBeforeUnload().defaultPrevented, false);
   assert.equal(h.persistCalls, 0);
+});
+
+test('dirty() returns true when _workspaceBundleDirty is true even if individual tabs are clean', async () => {
+  const h = createLifecycleHarness({
+    discardError: null,
+    askChoices: ['discard'],
+  });
+  h.app.tabs[0].state.isDirty = false;
+  h.app._workspaceBundleDirty = false;
+  assert.equal(h.lifecycle.dirty(), false);
+
+  h.app._workspaceBundleDirty = true;
+  assert.equal(h.lifecycle.dirty(), true);
+  const allowed = await h.lifecycle.requestClose();
+  assert.equal(allowed, true);
+  assert.equal(h.prompts.length, 1);
+  assert.equal(h.discardCalls, 1);
 });

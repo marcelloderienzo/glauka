@@ -46,5 +46,16 @@ const NM_DICT={
  'Seleziona un nodo':'Select a node','Senza titolo':'Untitled',
  'Salva e chiudi':'Save and close','Chiudi senza salvare':'Close without saving',
  'Tasti':'Shortcuts','Albero':'Tree','Relazione':'Relationship',
+ 'Stile linea':'Line style',
+ '─── Continua':'─── Solid',
+ '···· Puntini fitti':'···· Dotted',
+ '- - Tratteggio fine':'- - Fine dash',
+ '— — Tratteggio lungo':'— — Long dash',
+ 'Punte freccia':'Arrowheads',
+ '─── Nessuna':'─── None',
+ '──▶ Freccia singola':'──▶ Single arrow',
+ '◀─▶ Bidirezionale':'◀─▶ Bidirectional',
+ 'Ripristina curva':'Reset curve',
+ '↺ Ripristina curva':'↺ Reset curve',
  'Accesso Pro':'Pro access','Piano Free':'Free plan','Piano Pro':'Pro plan'
 };

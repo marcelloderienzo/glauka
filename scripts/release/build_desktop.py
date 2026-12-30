@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import re
 import shutil
 import subprocess
@@ -162,6 +163,30 @@ def build(target, destination, go='go', backend_only=False, windows_thumbprint=N
             clipboard_test = output/'clipboard-tests'
             run(['swiftc', '-framework', 'Cocoa', dest/'mac/Clipboard.swift', ROOT/'apps/macos/tests/clipboard/main.swift', '-o', clipboard_test], dest)
             run([clipboard_test], dest)
+            spotlight_src = ROOT/'apps/macos/spotlight'
+            spotlight_test = output/'spotlight-tests'
+            run(['clang', '-O2', '-fobjc-arc', '-Wall', '-Wextra',
+                 '-I', spotlight_src,
+                 '-framework', 'CoreFoundation', '-framework', 'Foundation', '-framework', 'CoreServices',
+                 spotlight_src/'GlaukaMetadataExtractor.m',
+                 ROOT/'apps/macos/tests/spotlight/main.m',
+                 '-o', spotlight_test], dest)
+            run([spotlight_test], dest)
+            spotlight_slices = []
+            for arch in ('arm64', 'x86_64'):
+                slice_bin = output/('GlaukaSpotlight-'+arch)
+                run(['clang', '-bundle', '-O2', '-fobjc-arc', '-Wall', '-Wextra',
+                     '-target', arch+'-apple-macos12.0',
+                     '-framework', 'CoreFoundation', '-framework', 'Foundation', '-framework', 'CoreServices',
+                     spotlight_src/'main.c',
+                     spotlight_src/'GlaukaMetadataExtractor.m',
+                     '-o', slice_bin], dest)
+                spotlight_slices.append(slice_bin)
+            importer = app/'Contents/Library/Spotlight/GlaukaSpotlight.mdimporter'
+            importer_macos = importer/'Contents/MacOS'
+            importer_macos.mkdir(parents=True)
+            run(['lipo', '-create', *spotlight_slices, '-output', importer_macos/'GlaukaSpotlight'], dest)
+            (importer_macos/'GlaukaSpotlight').chmod(0o755)
             native = []
             for arch in ('arm64', 'x86_64'):
                 binary = output/('NeuroMap-'+arch)
@@ -176,6 +201,11 @@ def build(target, destination, go='go', backend_only=False, windows_thumbprint=N
             for binary in mac.iterdir():
                 binary.chmod(binary.stat().st_mode | 0o111)
             shutil.copy2(dest/'mac/Info.plist', app/'Contents/Info.plist')
+            app_info = plistlib.loads((app/'Contents/Info.plist').read_bytes())
+            importer_info = plistlib.loads((spotlight_src/'Info.plist').read_bytes())
+            importer_info['CFBundleShortVersionString'] = app_info['CFBundleShortVersionString']
+            importer_info['CFBundleVersion'] = app_info['CFBundleVersion']
+            (importer/'Contents/Info.plist').write_bytes(plistlib.dumps(importer_info))
             shutil.copy2(dest/'mac/NativeMessages.json', resources/'NativeMessages.json')
             for localized in (dest/'mac').glob('*.lproj'):
                 shutil.copytree(localized, resources/localized.name)
@@ -186,14 +216,20 @@ def build(target, destination, go='go', backend_only=False, windows_thumbprint=N
                     filename = f'icon_{size}x{size}'+('@2x' if scale == 2 else '')+'.png'
                     run(['sips', '-s', 'format', 'png', '-z', size*scale, size*scale, desktop/'resources/icon.png', '--out', iconset/filename], dest)
             run(['iconutil', '-c', 'icns', '-o', resources/'Glauka.icns', iconset], dest)
+            run(['plutil', '-lint', importer/'Contents/Info.plist'], dest)
             run(['plutil', '-lint', app/'Contents/Info.plist'], dest)
             if developer:
-                run(['codesign', '--force', '--deep', '--sign', '-', app], dest)
+                sign_base = ['codesign', '--force', '--sign', '-']
             else:
                 # A trusted macOS release uses a Developer ID certificate,
                 # hardened runtime, a timestamp and Apple notarization.
-                run(['codesign', '--force', '--deep', '--options', 'runtime', '--timestamp',
-                     '--sign', mac_sign_identity, app], dest)
+                # Sign nested bundles and helpers inside-out instead of --deep.
+                sign_base = ['codesign', '--force', '--options', 'runtime', '--timestamp',
+                             '--sign', mac_sign_identity]
+            run([*sign_base, importer], dest)
+            run([*sign_base, mac/'neuromap-server'], dest)
+            run([*sign_base, app], dest)
+            run(['codesign', '--verify', '--strict', '--verbose=2', importer], dest)
             run(['codesign', '--verify', '--deep', '--strict', '--verbose=2', app], dest)
             if not developer:
                 notary_zip = output/'neuromap-notary-submission.zip'

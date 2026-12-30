@@ -48,12 +48,13 @@
  const drafts=new Set();
  function registerDraft(guard){drafts.add(guard);return ()=>drafts.delete(guard)}
  function hasDraft(){return [...drafts].some(guard=>guard.hasPending())}
+ async function confirmDrafts(){for(const guard of drafts)if(guard.hasPending()&&!await guard.confirmClose())return false;return true;}
  function app(){return root.neuroMapApp;}
  function text(it,en){return globalThis.GlaukaI18n?.pair(it,en)??(document.documentElement.lang==='en'?en:it);}
  function dirty(a=app()){
   if(!a)return false;
   const draft=a.editorNodeId&&document.getElementById('inline-editor-input')?.value.trim();
-  return a.tabs.some(t=>t.state.isDirty)||!!(draft&&draft!==a.state.findNode(a.editorNodeId)?.text);
+  return Boolean(a._workspaceBundleDirty)||a.tabs.some(t=>t.state.isDirty)||!!(draft&&draft!==a.state.findNode(a.editorNodeId)?.text);
  }
  async function flush(){
   const a=app();if(!a)return true;
@@ -82,7 +83,9 @@
   }
   // Desktop uses a native checkpoint, but previous versions can also leave
   // an origin-local fallback. Neither should restore discarded content.
-  localStorage.removeItem('neuromap.workspace.v2');
+  const slot=root.neuromapDesktop?.workspaceSlot;
+  const storageKey=slot&&slot!=='primary'?'neuromap.workspace.v2:'+slot:'neuromap.workspace.v2';
+  localStorage.removeItem(storageKey);
  }
  function requestClose(){
   if(closing)return closing;
@@ -147,7 +150,7 @@
  }
  function fingerprint(tab,a){
   const s=tab.state,stringify=root.NeuroMapSafeJSON?.stringify||JSON.stringify;
-  return stringify([s.root,s.images,s.relationships,s.thresholdY,s.balanceBias,s.compactness,s.branchGapX,s.wrapCustom,s.strokeScale,s.activeThemeId,s.typographyPreset,s.typographyScale,s.branchStyle,s.defaultLabelWrapChars,
+  return stringify([s.root,s.images,s.relationships,s.thresholdY,s.balanceBias,s.compactness,s.branchGapX,s.rootBranchGap,s.wrapCustom,s.strokeScale,s.activeThemeId,s.typographyPreset,s.typographyScale,s.branchStyle,s.defaultLabelWrapChars,
    a?.getStudyCardsForTab?.(tab.id)||[],(a?.learningAttempts||[]).filter(x=>x.tabId===tab.id),(a?.learningPlans||[]).filter(x=>x.tabId===tab.id)]);
  }
  async function androidSave(io,opts={}){
@@ -288,5 +291,5 @@
   }
   return 'none';
  }
- root.NeuroMapLifecycle={handleBack,install,androidExport,androidSave,androidOpenProject,androidOpenedProject,recentAndroidFiles,recordAndroidRecent,fingerprint,dirty,flush,requestClose,registerDraft,androidSaved(id,result){const resolve=pendingAndroid.get(id);if(resolve){pendingAndroid.delete(id);resolve(result);}}};
+ root.NeuroMapLifecycle={handleBack,install,androidExport,androidSave,androidOpenProject,androidOpenedProject,recentAndroidFiles,recordAndroidRecent,fingerprint,dirty,flush,requestClose,registerDraft,hasDraft,confirmDrafts,androidSaved(id,result){const resolve=pendingAndroid.get(id);if(resolve){pendingAndroid.delete(id);resolve(result);}}};
 })(globalThis);

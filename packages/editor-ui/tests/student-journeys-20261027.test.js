@@ -173,11 +173,16 @@ test('boundary: one course with 249 TXT paragraphs imports; 250 are rejected',as
  assert.equal(p.count,250);
  await assert.rejects(()=>Docs.preview(file('capitolo.txt',many(250))),/249 paragraphs/);
 });
-test('boundary: a workspace of 20 tabs is valid, 21 is rejected',()=>{
+test('boundary: a workspace of 100 tabs is valid, 101 is rejected (strict 20-tab option still supported)',()=>{
  const tabs=Array.from({length:20},(_,i)=>({root:{id:'r'+i,
     text:'Materia '+i,children:[]}}));
  assert.equal(Core.validateWorkspaceTabs(tabs),20);
- assert.throws(()=>Core.validateWorkspaceTabs([...tabs,tabs[0]]));
+ assert.equal(Core.validateWorkspaceTabs([...tabs,tabs[0]]),21);
+ assert.throws(()=>Core.validateWorkspaceTabs([...tabs,tabs[0]],{maxTabs:20}));
+ const tabs100=Array.from({length:100},(_,i)=>({root:{id:'t'+i,
+    text:'Materia '+i,children:[]}}));
+ assert.equal(Core.validateWorkspaceTabs(tabs100),100);
+ assert.throws(()=>Core.validateWorkspaceTabs([...tabs100,tabs100[0]]));
 });
 test('boundary: unsafe imports and invalid sources are rejected',async()=>{
  await assert.rejects(()=>Docs.preview(file('macro.js','alert(1)')));
@@ -189,10 +194,11 @@ test('boundary: unsafe imports and invalid sources are rejected',async()=>{
  const cycle={text:'a',children:[]};cycle.children.push(cycle);
  assert.throws(()=>AI.hierarchy(cycle));
 });
-test('boundary: 3,500 node workspace limit is enforced and deep structures bounded',()=>{
+test('boundary: workspace node limit is enforced (50,000 default, strict 3,500 option) and deep structures bounded',()=>{
  const root={id:'root',text:'Grande',children:[]};
  for(let i=0;i<3500;i++)root.children.push({id:'n'+i,text:'Nodo '+i,children:[]});
- assert.throws(()=>Core.validateWorkspaceTabs([{root}]));
+ assert.equal(Core.validateWorkspaceTabs([{root}]),3501);
+ assert.throws(()=>Core.validateWorkspaceTabs([{root}],{maxNodes:3500}));
  assert.throws(()=>Core.serializeMarkdown(root));
 });
 

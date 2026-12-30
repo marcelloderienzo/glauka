@@ -18,10 +18,13 @@ for(const platform of ['desktop','android']){
   await page.evaluate(()=>{neuroMapApp.selectNode(neuroMapApp.state.root.children[0].id);neuroMapApp.editSelected();});
   const input=page.locator('#inline-editor-input');await input.fill('1) Primo');await input.press('Enter');await expect(input).toBeHidden();expect(await page.evaluate(()=>neuroMapApp.state.root.children[0].text)).toBe('1) Primo');
   await page.locator(platform==='android'?'#glauka-style-open':'#btn-toggle-inspector').click();
-  const more=page.locator('#inspector-sidebar .glauka-text-more > summary');
-  await more.scrollIntoViewIfNeeded();
-  await more.click();
-  const setting=page.locator('#glauka-automatic-lists');await setting.check();await expect(setting).toBeChecked();
+  const setting=page.locator('#glauka-automatic-lists');
+  if(!await setting.isVisible().catch(()=>false)){
+   const more=page.locator('#inspector-sidebar .glauka-text-more > summary');
+   if(await more.isVisible().catch(()=>false)){await more.scrollIntoViewIfNeeded();await more.click();}
+  }
+  await setting.scrollIntoViewIfNeeded();
+  await setting.check();await expect(setting).toBeChecked();
   await page.evaluate(()=>neuroMapApp.editSelected());await input.fill('1) Primo');await input.press('End');await input.press('Enter');await expect(input).toHaveValue('1) Primo\n2) ');await input.press('Escape');
   await page.reload();await page.waitForFunction(()=>window.NeuroMapCaption?.automaticListsEnabled);expect(await page.evaluate(()=>NeuroMapCaption.automaticListsEnabled())).toBe(true);
  });

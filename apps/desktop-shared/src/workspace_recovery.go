@@ -9,12 +9,52 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 )
 
 const recoveryFormat = "GlaukaRecovery-v2"
 const legacyRecoveryFormat = "GlaukaRecovery-v1"
+
+var secondaryWorkspaceSlotPattern = regexp.MustCompile(`^win_[A-Za-z0-9_-]{1,32}$`)
+
+func normalizeWorkspaceSlot(raw string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" || raw == "primary" {
+		return "primary", nil
+	}
+	if secondaryWorkspaceSlotPattern.MatchString(raw) {
+		return raw, nil
+	}
+	return "", errors.New("invalid workspace slot")
+}
+
+func workspaceRecoveryPath(configDir, rawSlot string) (string, string, error) {
+	slot, err := normalizeWorkspaceSlot(rawSlot)
+	if err != nil {
+		return "", "", err
+	}
+	if slot == "primary" {
+		return filepath.Join(configDir, "workspace-autosave.json"), slot, nil
+	}
+	return filepath.Join(configDir, "workspaces", slot+".json"), slot, nil
+}
+
+func discardRecoverySlot(configDir, rawSlot string) error {
+	path, slot, err := workspaceRecoveryPath(configDir, rawSlot)
+	if err != nil {
+		return err
+	}
+	if err := discardRecovery(path); err != nil {
+		return err
+	}
+	if slot != "primary" {
+		_ = os.Remove(recoveryAssetDir(path))
+	}
+	return nil
+}
 
 func validRecoveryJSON(data []byte) bool {
 	if len(data) == 0 || len(data) > maxWorkspace || !utf8.Valid(data) || !json.Valid(data) {

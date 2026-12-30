@@ -111,6 +111,10 @@
               <span>Nuova Scheda Mappa</span>
               <kbd class="kbd-key">Ctrl+T</kbd>
             </button>
+            <button id="menu-new-window" class="dropdown-item" hidden>
+              <span>Nuova finestra</span>
+              <kbd class="kbd-key">Cmd+N</kbd>
+            </button>
             <button id="menu-save-file" class="dropdown-item">
               <span>Salva scheda corrente</span>
               <kbd class="kbd-key">Ctrl+S</kbd>
@@ -164,6 +168,9 @@
             <button id="menu-close-tab" class="dropdown-item" style="color:var(--nm-skin-danger,#fda4af);">
               <span>Chiudi Scheda</span>
               <kbd class="kbd-key">Ctrl+W</kbd>
+            </button>
+            <button id="menu-close-all-tabs" class="dropdown-item" style="color:var(--nm-skin-danger,#fda4af);">
+              <span>Chiudi tutte le schede</span>
             </button>
           </div>
         </div>
@@ -912,8 +919,32 @@
   <div id="v5-relation-panel" class="glass-panel v5-relation-panel hidden" role="dialog" aria-label="Modifica relazione">
     <div class="v5-relation-head"><strong>↝ Relazione</strong><button id="v5-rel-close" class="v5-icon-btn" aria-label="Chiudi">×</button></div>
     <label>Etichetta <input id="v5-rel-label" class="v5-field" maxlength="130" placeholder="Nome della relazione" /></label>
-    <div class="v5-relation-actions"><label>Colore <input id="v5-rel-color" type="color" value="#f43f5e" /></label><button id="v5-rel-reverse" class="v4-secondary">⇄ Inverti</button><button id="v5-rel-delete" class="v4-secondary">🗑 Elimina</button></div>
-    <div class="v5-note">Clic sulla curva o sull’etichetta per selezionare · doppio clic per rinominare · Canc elimina</div>
+    <div class="v5-relation-grid">
+      <label>Stile linea
+        <select id="v5-rel-line-style" class="v5-field" aria-label="Stile linea">
+          <option value="solid">─── Continua</option>
+          <option value="dotted">···· Puntini fitti</option>
+          <option value="dashed" selected>- - Tratteggio fine</option>
+          <option value="long-dash">— — Tratteggio lungo</option>
+        </select>
+      </label>
+      <label>Punte freccia
+        <select id="v5-rel-arrow-style" class="v5-field" aria-label="Punte freccia">
+          <option value="none">─── Nessuna</option>
+          <option value="end" selected>──▶ Freccia singola</option>
+          <option value="both">◀─▶ Bidirezionale</option>
+        </select>
+      </label>
+    </div>
+    <div class="v5-relation-actions">
+      <label class="v5-rel-color-label"><span>Colore</span><input id="v5-rel-color" type="color" value="#f43f5e" /></label>
+      <button id="v5-rel-reverse" type="button" class="v4-secondary">⇄ Inverti</button>
+      <button id="v5-rel-delete" type="button" class="v4-secondary">🗑 Elimina</button>
+    </div>
+    <div class="v5-relation-curve-row">
+      <button id="v5-rel-reset-curve" type="button" class="v4-secondary v5-rel-reset-btn" aria-label="Ripristina curva" disabled>↺ Ripristina curva</button>
+    </div>
+    <div class="v5-note">Clic sulla curva o sull’etichetta per selezionare · trascina le 2 maniglie per modellare la curva · doppio clic per rinominare · Canc elimina</div>
   </div>
   <div id="v5-study-preview" class="v4-backdrop hidden" role="dialog" aria-label="Anteprima domande AI"><div class="glass-panel v4-modal v5-review-modal"><div class="v4-modal-head"><div><strong>✨ Verifica le domande generate</strong><small>Puoi modificare domande e risposte prima di salvarle</small></div><button id="v5-study-preview-close" class="v4-x">×</button></div><textarea id="v5-study-preview-text" spellcheck="false"></textarea><div class="v5-study-top"><span id="v5-study-preview-count" class="v5-note"></span><button id="v5-study-preview-apply" class="v4-primary">✓ Salva nel mazzo</button></div></div></div>
   <div id="flash-modal" class="v4-backdrop hidden" role="dialog" aria-modal="true" aria-label="Flashcard · Studio e Ripasso">

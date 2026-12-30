@@ -36,12 +36,12 @@ function parseOutline(xml){
    stack.pop();
    continue;
   }
-  const m=/^<outline text="([^"]*)"\s*(\/?)>$/.exec(token);
+  const m=/^<outline text="([^"]*)"(?:\s+_note="([^"]*)")?(?:\s+url="([^"]*)")?\s*(\/?)>$/.exec(token);
   assert.ok(m,'unsupported outline structure: '+token.slice(0,100));
   const value={text:decode(m[1]),children:[]};
   if(stack.length)stack[stack.length-1].children.push(value);
   else roots.push(value);
-  if(!m[2])stack.push(value);
+  if(!m[4])stack.push(value);
  }
  assert.equal(stack.length,0,'unclosed outlines');
  assert.equal(roots.length,1,'exactly one root outline required');

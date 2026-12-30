@@ -124,7 +124,7 @@
    --nm-skin-stroke:#20334d;--nm-skin-ink:#0b1524;--nm-skin-muted:#1e293b;
    --nm-skin-danger:#9f1239;--nm-skin-accent-text:#312e81;--nm-skin-warn:#92400e;--nm-skin-success:#065f46;
  }
- body:is(.nm-orbit-workspace,.nm-workspace-v2)[data-nm-skin] :is(#menu-close-tab,#menu-delete-node,
+ body:is(.nm-orbit-workspace,.nm-workspace-v2)[data-nm-skin] :is(#menu-close-tab,#menu-close-all-tabs,#menu-delete-node,
    #context-menu .ctx-item-danger,#context-menu .nm-context-essential .ctx-item-danger){
    color:var(--nm-skin-danger,#fda4af);
  }

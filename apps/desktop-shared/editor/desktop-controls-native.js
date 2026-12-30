@@ -6,18 +6,22 @@
         .map(t=>({title:t.state.root.text,root:MindMapStateMachine.cloneTree(t.state.root),
           images:MindMapStateMachine.cloneImages(t.state.images),
           relationships:MindMapStateMachine.cloneRelationships(t.state.relationships),
-          thresholdY:t.state.thresholdY,balanceBias:t.state.balanceBias??50,compactness:t.state.compactness??100,branchGapX:nm68ClampGap(t.state.branchGapX),strokeScale:t.state.strokeScale,activeThemeId:t.state.activeThemeId,
+          thresholdY:t.state.thresholdY,balanceBias:t.state.balanceBias??50,compactness:t.state.compactness??100,branchGapX:nm68ClampGap(t.state.branchGapX),rootBranchGap:(typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap(t.state.rootBranchGap):(t.state.rootBranchGap!=null&&Number.isFinite(+t.state.rootBranchGap)?Math.round(Math.max(0,Math.min(48,+t.state.rootBranchGap))):14)),strokeScale:t.state.strokeScale,activeThemeId:t.state.activeThemeId,
           typographyPreset:t.state.typographyPreset,typographyScale:t.state.typographyScale,
           branchStyle:t.state.branchStyle||'neon',defaultLabelWrapChars:t.state.defaultLabelWrapChars||nm64PreferredWrap(),wrapCustom:!!t.state.wrapCustom,
           studyCards:this.getStudyCardsForTab?.(t.id)||[],
           learningAttempts:typeof NeuroMapLearningCore==='undefined'?[]:NeuroMapLearningCore.cleanAttempts(this.learningAttempts).filter(a=>a.tabId===t.id),
           learningPlan:typeof NeuroMapAdaptiveCore==='undefined'?null:NeuroMapAdaptiveCore.cleanPlans(this.learningPlans).find(p=>p.tabId===t.id)||null}));
     };
-    NeuroMapApp.prototype.v6SetOrigin=function(origin,before,replaceTab,importedTabIds,deferRefresh=false){
+    NeuroMapApp.prototype.v6SetOrigin=function(origin,before,replaceTab,importedTabIds,deferRefresh=false,options={}){
       if(!origin?.path)return [];
       const created=this.tabs.filter(t=>!before.has(t.id));
       const targets=Array.isArray(importedTabIds)?importedTabIds.map(id=>this.tabs.find(t=>t.id===id)).filter(Boolean):(created.length?created:[this.tabs.find(t=>t.id===(replaceTab||this.activeTabId))].filter(Boolean));
-      targets.forEach((t,i)=>{t.filePath=origin.path;t.fileName=origin.filename;t.originSheetIndex=i;});
+      targets.forEach((t,i)=>{t.filePath=origin.path;t.fileName=origin.filename;t.originSheetIndex=i;t.originSheetCount=targets.length;});
+      if(options?.linkWorkspaceBundle!==false&&targets.length&&targets.every(t=>t.batchFile)&&this.isBatchContainerPath?.(origin.path)){
+        const hasOther=Boolean(this._workspaceBundle?.filePath&&!this.sameBundlePath?.(this._workspaceBundle.filePath,origin.path))||this.tabs.some(t=>!targets.includes(t)&&Boolean(t.filePath)&&!this.sameBundlePath?.(t.filePath,origin.path));
+        if(!hasOther)this.setWorkspaceBundle?.({filePath:origin.path,fileName:origin.filename},false);
+      }
       // Reopen with the last saved workspace presentation; never mutate the file's nodes.
       if(typeof NeuroMapAtlasLibrary!=='undefined'){
         const archived=new Map((this._nmViewWorkspaceArchive||[]).map(item=>[NeuroMapAtlasLibrary.keyFor(item),item.viewWorkspace]));
@@ -61,16 +65,99 @@
       if(!newTab&&!original)throw Error('La scheda da sostituire non è più aperta.');
       const originalView=original?.viewWorkspace,originalCamera=original?.camera,originalTitle=original?.title;
       const bytes=payload.bytes;
+      const ext=String(payload.filename||'').split('.').pop().toLowerCase();
+      let preparedHierarchy=payload.preparedHierarchy;
+      if(!preparedHierarchy&&!payload.preparedArchive&&typeof this.parseTextHierarchy==='function'&&['gk','glk','neuromap','json'].includes(ext)){
+        preparedHierarchy=this.parseTextHierarchy(new TextDecoder().decode(bytes),ext);
+      }
+      const preExistingTabs=[...this.tabs];
+      let bundleLinkMode=null;
+      if(newTab&&preparedHierarchy?.batch===true&&payload?.path&&this.isBatchContainerPath?.(payload.path)){
+        const isPlaceholderOnly=Boolean(this._nmHomePlaceholder&&preExistingTabs.length===1&&!preExistingTabs[0].filePath&&!preExistingTabs[0].state?.isDirty);
+        const hasOtherSavedFiles=Boolean(this._workspaceBundle?.filePath&&!this.sameBundlePath?.(this._workspaceBundle.filePath,payload.path))||preExistingTabs.some(t=>Boolean(t.filePath)&&!this.sameBundlePath?.(t.filePath,payload.path));
+        if(hasOtherSavedFiles&&typeof this.nmAsk==='function'){
+          const en=document.documentElement.lang==='en';
+          const choice=await this.nmAsk({
+            title:globalThis.GlaukaI18n?.pair('Aprire il file multi-scheda come workspace?','Open multi-tab file as workspace?')??(en?'Open multi-tab file as workspace?':'Aprire il file multi-scheda come workspace?'),
+            message:globalThis.GlaukaI18n?.pair('Ci sono già altri file aperti in questa finestra. Vuoi sostituire lo workspace corrente collegandolo a questo file, oppure aggiungere le schede senza collegare la finestra?','Other files are already open in this window. Do you want to replace the current workspace and link it to this file, or add the tabs without linking the window?')??(en?'Other files are already open in this window. Do you want to replace the current workspace and link it to this file, or add the tabs without linking the window?':'Ci sono già altri file aperti in questa finestra. Vuoi sostituire lo workspace corrente collegandolo a questo file, oppure aggiungere le schede senza collegare la finestra?'),
+            choices:[
+              {value:'replace',text:globalThis.GlaukaI18n?.pair('Sostituisci workspace','Replace workspace')??(en?'Replace workspace':'Sostituisci workspace'),primary:true},
+              {value:'append',text:globalThis.GlaukaI18n?.pair('Aggiungi senza collegare','Add without linking')??(en?'Add without linking':'Aggiungi senza collegare')},
+              {value:'cancel',text:globalThis.GlaukaI18n?.pair('Annulla','Cancel')??(en?'Cancel':'Annulla')}
+            ]
+          });
+          if(choice==='cancel'||choice!=='replace'&&choice!=='append'){
+            Object.assign(outcome,{status:'ignored',code:'cancelled'});return false;
+          }
+          if(choice==='replace'){
+            if(this._workspaceBundleDirty||preExistingTabs.some(t=>t.state?.isDirty)){
+              const dirtyChoice=await this.nmAsk({
+                title:globalThis.GlaukaI18n?.pair('Salvare le modifiche correnti prima di sostituire lo workspace?','Save current changes before replacing the workspace?')??(en?'Save current changes before replacing the workspace?':'Salvare le modifiche correnti prima di sostituire lo workspace?'),
+                message:globalThis.GlaukaI18n?.pair('Ci sono modifiche non salvate. «Non salvare» scarta le modifiche in memoria senza toccare i file originali.','There are unsaved changes. “Don’t Save” discards in-memory changes without touching original files.')??(en?'There are unsaved changes. “Don’t Save” discards in-memory changes without touching original files.':'Ci sono modifiche non salvate. «Non salvare» scarta le modifiche in memoria senza toccare i file originali.'),
+                choices:[
+                  {value:'save',text:globalThis.GlaukaI18n?.pair('Salva','Save')??(en?'Save':'Salva'),primary:true},
+                  {value:'discard',text:globalThis.GlaukaI18n?.pair('Non salvare','Don’t Save')??(en?'Don’t Save':'Non salvare'),danger:true},
+                  {value:'cancel',text:globalThis.GlaukaI18n?.pair('Annulla','Cancel')??(en?'Cancel':'Annulla')}
+                ]
+              });
+              if(dirtyChoice==='cancel'||(dirtyChoice!=='save'&&dirtyChoice!=='discard')){
+                Object.assign(outcome,{status:'ignored',code:'cancelled'});return false;
+              }
+              if(dirtyChoice==='save'){
+                const saved=await this.saveAllTabs?.();
+                if(!saved||this._workspaceBundleDirty||this.tabs.some(t=>t.state?.isDirty)){
+                  Object.assign(outcome,{status:'ignored',code:'cancelled'});return false;
+                }
+              }
+            }
+            bundleLinkMode='replace';
+          }else{
+            bundleLinkMode='append-unlinked';
+          }
+        }else if(isPlaceholderOnly){
+          bundleLinkMode='replace';
+        }else{
+          bundleLinkMode='link';
+        }
+      }
       // File-like read-only adapter avoids a second full-size File/Blob copy.
       const file={name:payload.filename||'Mappa.gk',size:bytes.byteLength,
         text:async()=>new TextDecoder().decode(bytes),
         arrayBuffer:async()=>bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)};
       try{
         const imported=await this.importFiles([file],newTab,{throwOnError:true,quiet:!!context.quiet,nativeOpen:true,targetTabId:previous,
-          preparedHierarchy:payload.preparedHierarchy,preparedArchive:payload.preparedArchive,
+          preparedHierarchy,preparedArchive:payload.preparedArchive,
           onImportTab:tab=>created.push(tab.id)});
         if(!(imported>0)){Object.assign(outcome,{status:'ignored',code:'cancelled'});return false;}
-        this.v6SetOrigin(payload,before,previous,created.length?created:undefined);
+        if(bundleLinkMode==='replace'){
+          const replacedTabs=preExistingTabs.filter(t=>this.tabs.includes(t)&&!created.includes(t.id));
+          if(replacedTabs.length){
+            const isPlaceholder=replacedTabs.length===1&&!replacedTabs[0].filePath&&!replacedTabs[0].state?.isDirty&&!replacedTabs[0].state?.undoStack?.length;
+            if(!isPlaceholder){
+              if(typeof NeuroMapAtlasLibrary!=='undefined'&&typeof NeuroMapKnowledgeCore!=='undefined'){
+                this._nmAtlasArchive=NeuroMapAtlasLibrary.update(this._nmAtlasArchive,replacedTabs,NeuroMapKnowledgeCore);
+              }
+              this._nmViewWorkspaceArchive=nmArchiveViewWorkspaces(this._nmViewWorkspaceArchive,replacedTabs);
+            }
+            const replacedIds=new Set(replacedTabs.map(t=>t.id));
+            const candidates=replacedTabs.flatMap(t=>Array.isArray(t.state?.images)?t.state.images.map(img=>img?.src).filter(src=>typeof src==='string'):[]);
+            this.tabs=this.tabs.filter(t=>!replacedIds.has(t.id));
+            this.studyCards=(this.studyCards||[]).filter(c=>!replacedIds.has(c.sourceTabId));
+            this.learningAttempts=(this.learningAttempts||[]).filter(a=>!replacedIds.has(a.tabId));
+            this.learningPlans=(this.learningPlans||[]).filter(p=>!replacedIds.has(p.tabId));
+            if(candidates.length&&this.renderer?.releaseClosedRasterImages){
+              const retained=new Set();
+              for(const t of this.tabs)for(const img of t.state?.images||[])if(img?.src)retained.add(img.src);
+              this.renderer.releaseClosedRasterImages(candidates,retained);
+            }
+          }
+        }
+        const linkWorkspaceBundle=bundleLinkMode!=='append-unlinked';
+        this.v6SetOrigin(payload,before,previous,created.length?created:undefined,false,{linkWorkspaceBundle});
+        if(bundleLinkMode==='replace'||bundleLinkMode==='link'){
+          this.setWorkspaceBundle?.({filePath:payload.path,fileName:payload.filename},false);
+        }
+        if(bundleLinkMode==='replace')this.renderTabBar();
         Object.assign(outcome,{status:'opened',tabId:this.activeTabId,pathWarning:!!payload.pathWarning});return true;
       }catch(error){
         // Remove only tabs created by this import, never tabs the user created

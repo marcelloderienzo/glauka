@@ -41,7 +41,11 @@
     "documentDeliveryFailed": "Non è stato possibile inviare un documento",
     "documentDeliveryHint": "Il servizio locale non ha confermato l'apertura del file. Puoi riprovare senza perdere gli altri progetti oppure saltare questo documento.",
     "documentRetry": "Riprova",
-    "documentSkip": "Salta questo file"
+    "documentSkip": "Salta questo file",
+    "newWindow": "Nuova finestra",
+    "newTab": "Nuova scheda",
+    "closeTab": "Chiudi scheda",
+    "closeAllTabs": "Chiudi tutte le schede"
   },
   "en": {
     "serviceError": "Unable to start the local service.",
@@ -85,7 +89,11 @@
     "documentDeliveryFailed": "A document could not be delivered",
     "documentDeliveryHint": "The local service has not confirmed that the document was accepted. Retry without losing other projects, or skip this document.",
     "documentRetry": "Try again",
-    "documentSkip": "Skip this file"
+    "documentSkip": "Skip this file",
+    "newWindow": "New window",
+    "newTab": "New tab",
+    "closeTab": "Close tab",
+    "closeAllTabs": "Close all tabs"
   },
   "de": {
     "serviceError": "Der lokale Dienst konnte nicht gestartet werden.",
@@ -129,7 +137,11 @@
     "documentDeliveryFailed": "Dokument konnte nicht übergeben werden",
     "documentDeliveryHint": "Der lokale Dienst hat das Öffnen nicht bestätigt. Erneut versuchen oder dieses Dokument überspringen.",
     "documentRetry": "Erneut versuchen",
-    "documentSkip": "Datei überspringen"
+    "documentSkip": "Datei überspringen",
+    "newWindow": "Neues Fenster",
+    "newTab": "Neuer Tab",
+    "closeTab": "Tab schließen",
+    "closeAllTabs": "Alle Tabs schließen"
   },
   "es": {
     "serviceError": "No se ha podido iniciar el servicio local.",
@@ -173,7 +185,11 @@
     "documentDeliveryFailed": "No se pudo entregar un documento",
     "documentDeliveryHint": "El servicio local no confirmó la apertura del archivo. Puedes reintentar o saltar este documento.",
     "documentRetry": "Reintentar",
-    "documentSkip": "Omitir archivo"
+    "documentSkip": "Omitir archivo",
+    "newWindow": "Nueva ventana",
+    "newTab": "Nueva pestaña",
+    "closeTab": "Cerrar pestaña",
+    "closeAllTabs": "Cerrar todas las pestañas"
   },
   "fr": {
     "serviceError": "Impossible de démarrer le service local.",
@@ -217,7 +233,11 @@
     "documentDeliveryFailed": "Un document n'a pas pu être transmis",
     "documentDeliveryHint": "Le service local n'a pas confirmé l'ouverture du fichier. Réessayez ou ignorez ce document.",
     "documentRetry": "Réessayer",
-    "documentSkip": "Ignorer ce fichier"
+    "documentSkip": "Ignorer ce fichier",
+    "newWindow": "Nouvelle fenêtre",
+    "newTab": "Nouvel onglet",
+    "closeTab": "Fermer l'onglet",
+    "closeAllTabs": "Fermer tous les onglets"
   },
   "pt": {
     "serviceError": "Não foi possível iniciar o serviço local.",
@@ -261,7 +281,11 @@
     "documentDeliveryFailed": "Não foi possível enviar um documento",
     "documentDeliveryHint": "O serviço local não confirmou a abertura do ficheiro. Tente novamente ou ignore este documento.",
     "documentRetry": "Tentar novamente",
-    "documentSkip": "Ignorar ficheiro"
+    "documentSkip": "Ignorar ficheiro",
+    "newWindow": "Nova janela",
+    "newTab": "Novo separador",
+    "closeTab": "Fechar separador",
+    "closeAllTabs": "Fechar todos os separadores"
   },
   "ar": {
     "serviceError": "تعذّر بدء الخدمة المحلية.",
@@ -305,7 +329,11 @@
     "documentDeliveryFailed": "تعذر إرسال مستند",
     "documentDeliveryHint": "لم تؤكد الخدمة المحلية استلام الملف. يمكنك إعادة المحاولة أو تخطي هذا المستند.",
     "documentRetry": "إعادة المحاولة",
-    "documentSkip": "تخطي الملف"
+    "documentSkip": "تخطي الملف",
+    "newWindow": "نافذة جديدة",
+    "newTab": "علامة تبويب جديدة",
+    "closeTab": "إغلاق علامة التبويب",
+    "closeAllTabs": "إغلاق جميع علامات التبويب"
   },
   "zh-CN": {
     "serviceError": "无法启动本地服务。",
@@ -349,6 +377,10 @@
     "documentDeliveryFailed": "无法传送文档",
     "documentDeliveryHint": "本地服务尚未确认接收文件。你可以重试或跳过此文档，不会影响其他项目。",
     "documentRetry": "重试",
-    "documentSkip": "跳过此文件"
+    "documentSkip": "跳过此文件",
+    "newWindow": "新建窗口",
+    "newTab": "新建标签页",
+    "closeTab": "关闭标签页",
+    "closeAllTabs": "关闭所有标签页"
   }
 }

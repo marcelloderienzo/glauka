@@ -759,6 +759,24 @@ test('shared popover modules use capture-phase outside dismiss and menu-item cli
     'canvas-area-selection.js #nm-area-lasso must close menus on click'
   );
 
+  assert.match(
+    topbarCuration,
+    /gl-chrome-close-all-tabs[\s\S]*more\.open=false/,
+    'topbar-curation.js #gl-chrome-close-all-tabs must close #gl-chrome-more on click'
+  );
+
+  const bindUi = read('apps/desktop-shared/editor/app-bind-ui.js');
+  assert.match(
+    bindUi,
+    /on\('menu-close-all-tabs',\(\)=>this\.closeAllTabs\(\)\)/,
+    'app-bind-ui.js #menu-close-all-tabs must bind via on() so menus dismiss on click'
+  );
+  assert.match(
+    bindUi,
+    /on\('menu-new-window',\(\)=>window\.neuromapDesktop\?\.openNewWindow\?\.\(\)\)/,
+    'app-bind-ui.js #menu-new-window must bind via on() so menus dismiss on click'
+  );
+
   // Standalone scripts modified must also parse cleanly
   for (const rel of [
     'packages/editor-ui/topbar-curation.js',

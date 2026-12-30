@@ -148,7 +148,7 @@
   }
   function available(id){
     const element=get(id);
-    return !!(element&&!element.disabled&&element.isConnected!==false&&typeof element.click==='function');
+    return !!(element&&!element.disabled&&!element.hidden&&element.isConnected!==false&&typeof element.click==='function');
   }
   function find(query){
     return core.search(query,document.documentElement.lang,available);

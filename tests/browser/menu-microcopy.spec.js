@@ -17,8 +17,8 @@ test('desktop four menus: compact labels, real statuses and separate workspace e
     }
     return result;
   });
-  expect(menus.file.labels.slice(0,8)).toEqual([
-    'Nuova scheda','Duplica scheda','Apri file...','Apri file recenti','Salva','Salva con nome...','Salva tutto il workspace','Salvataggio automatico...'
+  expect(menus.file.labels.slice(0,9)).toEqual([
+    'Nuova scheda','Duplica scheda','Apri file...','Apri file recenti','Salva','Salva con nome...','Salva tutto il workspace','Salva tutto in un unico file (.gk)…','Salvataggio automatico...'
   ]);
   expect(menus.file.sections).toEqual(['Progetto','Importa','Esporta scheda','Esporta workspace (tutte le schede)','Scheda attiva']);
   expect(menus.file.exportTab).toEqual(['png','svg','pdf','md','opml','json']);
@@ -30,6 +30,7 @@ test('desktop four menus: compact labels, real statuses and separate workspace e
   }
   await expect(page.locator('#menu-new-map')).toHaveClass(/nm-ux-warning/);
   await expect(page.locator('#menu-close-tab')).toHaveClass(/nm-ux-danger/);
+  await expect(page.locator('#menu-close-all-tabs')).toHaveClass(/nm-ux-danger/);
   await expect(page.locator('#menu-invert-branch kbd')).toHaveCount(0);
   await page.evaluate(()=>document.querySelectorAll('.nm6-shade').forEach(e=>e.classList.add('hidden')));
   await page.locator('#btn-menu-file').click();
@@ -52,6 +53,7 @@ test('desktop menu language and width: English, no two-line items',async({page})
   await expect(page.locator('#menu-new-tab span')).toHaveText('New tab');
   await expect(page.locator('#menu-save-all-tabs span')).toHaveText('Save entire workspace');
   await expect(page.locator('#menu-close-tab span')).toHaveText('Close tab');
+  await expect(page.locator('#menu-close-all-tabs span')).toHaveText('Close all tabs');
   await page.setViewportSize({width:1024,height:768});
   await page.locator('#btn-menu-file').click();
   const sizes=await page.locator('#dropdown-file').evaluate(panel=>({
