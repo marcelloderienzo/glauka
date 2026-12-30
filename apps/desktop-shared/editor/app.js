@@ -34,6 +34,17 @@
         if (startsBlank) {
           this._desktopRecoveryPending=false;
           this._desktopRecoveryReady=Promise.resolve();
+          if (window.neuromapDesktop?.initialOpenId && typeof window.neuromapDesktop?.takeInitialOpen === 'function') {
+            this._nmInitialOpenPending=window.neuromapDesktop.takeInitialOpen().then(payload=>{
+              if(!payload?.bytes)return;
+              return this.v6ImportNative
+                ? this.v6ImportNative(payload,true,{quiet:false,forceCurrentWindow:true})
+                : this.importFiles([new File([payload.bytes],payload.filename||'Glauka-mappe.gk')],true);
+            }).catch(error=>{
+              console.warn('Apertura iniziale nuova finestra:',error);
+              this.showToast('Apertura progetto non riuscita: '+error.message,'ERRORE');
+            });
+          }
         } else if (recoveryBridge) {
           // Native autosave is stored in AppData, not in Chromium's small localStorage quota.
           this._desktopRecoveryPending=true;

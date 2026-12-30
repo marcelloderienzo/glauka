@@ -257,6 +257,7 @@ test('opening schede mix.glk, adding SCHEDA 6, and pressing Save updates the .gl
   assert.deepEqual({ ...h.app._workspaceBundle }, {
     filePath: '/Users/test/schede mix.glk',
     fileName: 'schede mix.glk',
+    originSheetCount: 5,
   });
   assert.equal(h.app._workspaceBundleDirty, false);
   assert.ok(h.app.tabs.every(t => t.batchFile === true && t.filePath === '/Users/test/schede mix.glk'));
@@ -336,6 +337,7 @@ test('saveOne(true) detaches only the active tab as SingleTab-v6 without breakin
   assert.deepEqual({ ...h.app._workspaceBundle }, {
     filePath: '/Users/test/schede.glk',
     fileName: 'schede.glk',
+    originSheetCount: 2,
   });
   assert.equal(h.app._workspaceBundleDirty, true);
 
@@ -422,6 +424,7 @@ test('opening a .glk batch on a populated window prompts and respects append vs 
   assert.deepEqual({ ...hReplace.app._workspaceBundle }, {
     filePath: '/Users/test/mix.glk',
     fileName: 'mix.glk',
+    originSheetCount: 2,
   });
 });
 
@@ -445,4 +448,127 @@ test('persistWorkspace and loadAutosave preserve batchFile and _workspaceBundle 
     assert.deepEqual({ ...h.app._workspaceBundle }, { filePath, fileName });
     assert.equal(h.app._workspaceBundleDirty, true);
   }
+});
+
+test('originSheetCount survives persist/loadAutosave and blocks silent deletion of closed 5th tab on Save and SaveAll', async () => {
+  const h = createBatchHarness({ askQueue: ['cancel', 'cancel', 'overwrite'] });
+  const toasts = [];
+  h.app.showToast = (msg, kind) => toasts.push({ msg, kind });
+
+  await h.app.v6ImportNative({
+    path: '/Users/test/cinque.gk',
+    filename: 'cinque.gk',
+    bytes: makeBatchBytes(['Mappa 1', 'Mappa 2', 'Mappa 3', 'Mappa 4', 'Mappa 5']),
+  }, true);
+  assert.equal(h.app.tabs.length, 5);
+  assert.equal(h.app._workspaceBundle.originSheetCount, 5);
+  assert.ok(h.app.tabs.every(t => t.originSheetCount === 5));
+
+  // Simulate app restart via persistWorkspace -> loadAutosave using serialized snapshot
+  let savedSnapshot = null;
+  h.context.NeuroMapWorkspaceWriteQueue = {
+    create(fn) {
+      return {
+        isIdle() { return true; },
+        write(json) { return Promise.resolve(fn(json)); },
+      };
+    },
+  };
+  h.context.window.neuromapDesktop.writeWorkspace = async json => { savedSnapshot = json; return { saved: true }; };
+  await h.app.persistWorkspace();
+  assert.ok(savedSnapshot, 'expected workspace snapshot to be written');
+  const parsedSnap = JSON.parse(savedSnapshot);
+  assert.equal(parsedSnap.workspaceBundle.originSheetCount, 5);
+  assert.ok(parsedSnap.tabs.every(t => t.originSheetCount === 5));
+
+  // Restore into a clean app instance
+  const h2 = createBatchHarness({ askQueue: ['cancel', 'cancel', 'overwrite'] });
+  const toasts2 = [];
+  h2.app.showToast = (msg, kind) => toasts2.push({ msg, kind });
+  const restored = h2.app.loadAutosave(savedSnapshot);
+  assert.equal(restored, true);
+  assert.equal(h2.app.tabs.length, 5);
+  assert.equal(h2.app._workspaceBundle.originSheetCount, 5);
+  assert.ok(h2.app.tabs.every(t => t.originSheetCount === 5));
+
+  // Close map #5 -> toast warns, originSheetCount preserved at 5 on siblings and bundle
+  h2.app.closeTab(h2.app.tabs[4].id);
+  assert.equal(h2.app.tabs.length, 4);
+  assert.equal(h2.app._workspaceBundle.originSheetCount, 5);
+  assert.ok(h2.app.tabs.every(t => t.originSheetCount === 5));
+  assert.ok(toasts2.some(t => /5 schede/.test(t.msg)));
+
+  // Ctrl+S -> blocked with warning, 'cancel' writes nothing
+  const cancelledSave = await h2.app.saveActiveTabSafe(false);
+  assert.equal(cancelledSave, false);
+  assert.equal(h2.saveRequests.length, 0);
+  assert.equal(h2.prompts.length, 1);
+  assert.match(h2.prompts[0].title, /5 schede/);
+
+  // Save All -> also blocked with warning, 'cancel' writes nothing
+  const cancelledSaveAll = await h2.app.saveAllTabs();
+  assert.equal(cancelledSaveAll, false);
+  assert.equal(h2.saveRequests.length, 0);
+  assert.equal(h2.prompts.length, 2);
+
+  // Explicit 'overwrite' writes the 4 remaining tabs and updates originSheetCount to 4
+  const overwritten = await h2.app.saveActiveTabSafe(false);
+  assert.equal(overwritten, true);
+  assert.equal(h2.saveRequests.length, 1);
+  assert.equal(JSON.parse(h2.saveRequests[0].json).tabs.length, 4);
+  assert.equal(h2.app._workspaceBundle.originSheetCount, 4);
+  assert.ok(h2.app.tabs.every(t => t.originSheetCount === 4));
+});
+
+test('opening a multi-map .gk or .xmind on a populated Desktop window opens it in a NEW window without touching current tabs', async () => {
+  const openedInNewWindow = [];
+  const h = createBatchHarness();
+  h.context.window.neuromapDesktop.openInNewWindow = async p => {
+    openedInNewWindow.push(p);
+    return { ok: true, opened: true, slot: 'win_test1234' };
+  };
+
+  // Pre-existing unsaved tab in current window
+  h.app._nmHomePlaceholder = false;
+  h.app.tabs[0].title = 'Mappa esistente';
+  h.app.tabs[0].state.root.text = 'Mappa esistente';
+  h.app.tabs[0].state.isDirty = true;
+
+  // Open 10-map .gk file -> routed to new window
+  const okGk = await h.app.v6ImportNative({
+    path: '/Users/test/dieci.gk',
+    filename: 'dieci.gk',
+    bytes: makeBatchBytes(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+  }, true);
+  assert.equal(okGk, true);
+  assert.deepEqual(openedInNewWindow, ['/Users/test/dieci.gk']);
+  assert.equal(h.app.tabs.length, 1);
+  assert.equal(h.app.tabs[0].title, 'Mappa esistente');
+  assert.equal(h.app._workspaceBundle, null);
+
+  // Open multi-sheet .xmind file -> routed to new window too
+  const okXm = await h.app.v6ImportNative({
+    path: '/Users/test/multi.xmind',
+    filename: 'multi.xmind',
+    bytes: new Uint8Array([1, 2, 3]),
+    preparedArchive: { contentJsonText: JSON.stringify([{ title: 'S1' }, { title: 'S2' }]) },
+  }, true);
+  assert.equal(okXm, true);
+  assert.deepEqual(openedInNewWindow, ['/Users/test/dieci.gk', '/Users/test/multi.xmind']);
+  assert.equal(h.app.tabs.length, 1);
+
+  // Inside the newly spawned blank window (forceCurrentWindow: true), all 10 maps load cleanly
+  const hNew = createBatchHarness();
+  hNew.context.window.neuromapDesktop.openInNewWindow = async p => {
+    openedInNewWindow.push('SHOULD_NOT_HAPPEN:' + p);
+  };
+  const okChild = await hNew.app.v6ImportNative({
+    path: '/Users/test/dieci.gk',
+    filename: 'dieci.gk',
+    bytes: makeBatchBytes(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']),
+  }, true, { forceCurrentWindow: true });
+  assert.equal(okChild, true);
+  assert.equal(openedInNewWindow.length, 2);
+  assert.equal(hNew.app.tabs.length, 10);
+  assert.equal(hNew.app._workspaceBundle.originSheetCount, 10);
 });

@@ -20,7 +20,7 @@
       targets.forEach((t,i)=>{t.filePath=origin.path;t.fileName=origin.filename;t.originSheetIndex=i;t.originSheetCount=targets.length;});
       if(options?.linkWorkspaceBundle!==false&&targets.length&&targets.every(t=>t.batchFile)&&this.isBatchContainerPath?.(origin.path)){
         const hasOther=Boolean(this._workspaceBundle?.filePath&&!this.sameBundlePath?.(this._workspaceBundle.filePath,origin.path))||this.tabs.some(t=>!targets.includes(t)&&Boolean(t.filePath)&&!this.sameBundlePath?.(t.filePath,origin.path));
-        if(!hasOther)this.setWorkspaceBundle?.({filePath:origin.path,fileName:origin.filename},false);
+        if(!hasOther)this.setWorkspaceBundle?.({filePath:origin.path,fileName:origin.filename,originSheetCount:targets.length},false);
       }
       // Reopen with the last saved workspace presentation; never mutate the file's nodes.
       if(typeof NeuroMapAtlasLibrary!=='undefined'){
@@ -71,9 +71,40 @@
         preparedHierarchy=this.parseTextHierarchy(new TextDecoder().decode(bytes),ext);
       }
       const preExistingTabs=[...this.tabs];
+      const isPlaceholderOnly=Boolean(this._nmHomePlaceholder&&preExistingTabs.length===1&&!preExistingTabs[0].filePath&&!preExistingTabs[0].state?.isDirty);
+      const isMultiBatch=Boolean(preparedHierarchy?.batch===true&&payload?.path&&this.isBatchContainerPath?.(payload.path));
+      let isMultiXmind=false;
+      if(ext==='xmind'&&payload?.path&&!context.forceCurrentWindow&&!isPlaceholderOnly&&typeof window.neuromapDesktop?.openInNewWindow==='function'){
+        try{
+          const archive=payload.preparedArchive||(await this.io?.parseZipArchiveInMemory?.(bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)));
+          if(archive){
+            payload.preparedArchive=archive;
+            if(archive.nativeWorkspaceText){
+              const ws=JSON.parse(archive.nativeWorkspaceText||'{}');
+              if(Array.isArray(ws.tabs)&&ws.tabs.length>1)isMultiXmind=true;
+            }else if(archive.contentJsonText){
+              const cj=JSON.parse(archive.contentJsonText||'[]');
+              if(Array.isArray(cj)&&cj.length>1)isMultiXmind=true;
+            }else if(archive.contentXmlText){
+              const doc=new DOMParser().parseFromString(archive.contentXmlText,'text/xml');
+              if(doc.querySelectorAll('sheet').length>1)isMultiXmind=true;
+            }
+          }
+        }catch{}
+      }
+      const hasOtherAnyTabs=preExistingTabs.some(t=>!t.filePath||!this.sameBundlePath?.(t.filePath,payload.path));
+      if(newTab&&!context.forceCurrentWindow&&(isMultiBatch||isMultiXmind)&&!isPlaceholderOnly&&hasOtherAnyTabs&&typeof window.neuromapDesktop?.openInNewWindow==='function'){
+        await window.neuromapDesktop.openInNewWindow(payload.path);
+        const en=document.documentElement?.lang==='en';
+        this.showToast(
+          en?`Opened in a new window: ${payload.filename||''}`:`Aperto in una nuova finestra: ${payload.filename||''}`,
+          en?'NEW WINDOW':'NUOVA FINESTRA'
+        );
+        Object.assign(outcome,{status:'opened',openedInNewWindow:true});
+        return true;
+      }
       let bundleLinkMode=null;
-      if(newTab&&preparedHierarchy?.batch===true&&payload?.path&&this.isBatchContainerPath?.(payload.path)){
-        const isPlaceholderOnly=Boolean(this._nmHomePlaceholder&&preExistingTabs.length===1&&!preExistingTabs[0].filePath&&!preExistingTabs[0].state?.isDirty);
+      if(newTab&&isMultiBatch){
         const hasOtherSavedFiles=Boolean(this._workspaceBundle?.filePath&&!this.sameBundlePath?.(this._workspaceBundle.filePath,payload.path))||preExistingTabs.some(t=>Boolean(t.filePath)&&!this.sameBundlePath?.(t.filePath,payload.path));
         if(hasOtherSavedFiles&&typeof this.nmAsk==='function'){
           const en=document.documentElement.lang==='en';
@@ -155,7 +186,7 @@
         const linkWorkspaceBundle=bundleLinkMode!=='append-unlinked';
         this.v6SetOrigin(payload,before,previous,created.length?created:undefined,false,{linkWorkspaceBundle});
         if(bundleLinkMode==='replace'||bundleLinkMode==='link'){
-          this.setWorkspaceBundle?.({filePath:payload.path,fileName:payload.filename},false);
+          this.setWorkspaceBundle?.({filePath:payload.path,fileName:payload.filename,originSheetCount:created.length||this.tabs.length},false);
         }
         if(bundleLinkMode==='replace')this.renderTabBar();
         Object.assign(outcome,{status:'opened',tabId:this.activeTabId,pathWarning:!!payload.pathWarning});return true;

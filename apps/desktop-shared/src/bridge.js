@@ -26,6 +26,9 @@
   const workspaceSlot=/^win_[A-Za-z0-9_-]{1,32}$/.test(rawSlot)?rawSlot:'primary';
   const isPrimaryWindow=workspaceSlot==='primary';
   const startsBlank=!isPrimaryWindow&&readLaunchParam('blank')==='1';
+  const rawOpenId=!isPrimaryWindow?readLaunchParam('open'):'';
+  const initialOpenId=/^[A-Za-z0-9_-]{43}$/.test(rawOpenId)?rawOpenId:'';
+  const nativeWindowsEnabled=/* @glauka-native-windows */ false;
   window.GlaukaBootMessages=/* @glauka-boot-messages */ {};
   const uiText=message=>window.GlaukaI18n?.translate(message)||message;
   const headers={'X-NeuroMap-Session':token,'Content-Type':'application/json'};
@@ -71,12 +74,33 @@
     workspaceSlot,
     isPrimaryWindow,
     startsBlank,
-    canOpenNewWindow: Boolean(window.webkit?.messageHandlers?.neuromapNewWindow),
+    initialOpenId,
+    canOpenNewWindow: Boolean(window.webkit?.messageHandlers?.neuromapNewWindow||nativeWindowsEnabled),
     openNewWindow(){
       const handler=window.webkit?.messageHandlers?.neuromapNewWindow;
-      if(!handler?.postMessage)return false;
-      handler.postMessage({});
-      return true;
+      if(handler?.postMessage){
+        handler.postMessage({});
+        return true;
+      }
+      if(nativeWindowsEnabled){
+        api('window/open',{}).catch(err=>{try{window.neuroMapApp?.showToast?.(err?.message||'Impossibile aprire una nuova finestra','ERRORE');}catch{}});
+        return true;
+      }
+      return false;
+    },
+    ...(nativeWindowsEnabled?{
+      openInNewWindow:filePath=>api('window/open',{path:String(filePath||'')}),
+    }:{}),
+    takeInitialOpen:async()=>{
+      if(!initialOpenId||isPrimaryWindow)return null;
+      const response=await fetch('/__desktop/window/take-open',{method:'POST',headers,body:JSON.stringify({slot:workspaceSlot,id:initialOpenId}),cache:'no-store'});
+      if(response.status===404)return null;
+      if(!response.ok){const error=await response.json().catch(()=>({}));throw Error(uiText(error.message||'Apertura nella nuova finestra non riuscita'));}
+      return {
+        filename:fromHeader(response.headers.get('X-NeuroMap-Filename')),
+        path:fromHeader(response.headers.get('X-NeuroMap-Path')),
+        bytes:new Uint8Array(await response.arrayBuffer())
+      };
     },
     writeClipboardPNG:data=>api('clipboard/png',{data}),
     initialLocale: /* @glauka-initial-locale */ "it",

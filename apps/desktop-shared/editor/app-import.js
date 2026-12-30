@@ -170,11 +170,20 @@
           // Validate every sheet before committing any of this file's tabs.
           if(this.tabs.length+roots.length-(options.newTab===false?1:0)>(globalThis.GlaukaNativeOpen?.MAX_TABS||100))throw Error('Troppe schede aperte: chiudine alcune prima di importare.');
           for(const root of roots){let count=0;const stack=[{node:root,depth:0}];while(stack.length){const {node,depth}=stack.pop();if(++count>3500)throw Error('La mappa contiene oltre 3500 nodi: limite di sicurezza raggiunto.');if(depth>100)throw Error('La struttura contiene troppi livelli di annidamento.');for(const child of node.children||[])stack.push({node:child,depth:depth+1});}}
+          const beforeXmind=new Set(this.tabs.map(t=>t.id));
           let total=0;
           for(let i=0;i<roots.length;i++){
             const imported=this.importHierarchy(roots[i],{...options,newTab:i===0?options.newTab!==false:true});
             if(!imported)break;
             total+=imported;
+          }
+          if(roots.length>1){
+            const xmindTabs=this.tabs.filter(t=>!beforeXmind.has(t.id));
+            if(options.newTab===false){
+              const replaced=this.tabs.find(t=>t.id===(options.targetTabId||this.activeTabId));
+              if(replaced&&!xmindTabs.includes(replaced))xmindTabs.unshift(replaced);
+            }
+            xmindTabs.forEach((t,i)=>{t.originSheetIndex=i;t.originSheetCount=roots.length;});
           }
           return total;
         }
@@ -217,7 +226,7 @@
           let lastTab;const opened=[];
           for (const {state, sourceId, studyCards, learningAttempts, learningPlan} of prepared) {
             lastTab=this.addTab(state,state.root.text,false);options.onImportTab?.(lastTab);
-            if(parsed.batch){lastTab.batchFile=true;lastTab._nmSourceTabId=sourceId;}
+            if(parsed.batch){lastTab.batchFile=true;lastTab._nmSourceTabId=sourceId;lastTab.originSheetIndex=opened.length;lastTab.originSheetCount=prepared.length;}
             opened.push(lastTab);
             this.studyCards.push(...studyCards.map(c=>({...c,sourceTabId:lastTab.id})));
             this.learningAttempts=NeuroMapLearningCore.cleanAttempts([

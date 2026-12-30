@@ -54,6 +54,9 @@ type service struct {
 	externalLastConfirmedID string
 	approvedPaths           map[string]bool
 	lanPair                 lanPairingManager
+	listenAddr              string
+	windowOpenMu            sync.Mutex
+	windowOpens             map[string]windowOpenEntry
 }
 
 type response struct {
@@ -328,6 +331,7 @@ func (s *service) routes() *http.ServeMux {
 	cloudSyncUI, _ := content.ReadFile("cloud_sync_ui.js")
 	bridgeStr := strings.ReplaceAll(string(bridge), "{{TOKEN}}", s.secret)
 	bridgeStr = strings.ReplaceAll(bridgeStr, "{{DEV_EDITION}}", fmt.Sprint(developerEdition()))
+	bridgeStr = strings.Replace(bridgeStr, "/* @glauka-native-windows */ false", fmt.Sprint(supportsNativeWindows()), 1)
 	// CSP nonces and the API bearer token have different security purposes.
 	// Reusing one secret here would unnecessarily couple script permission to
 	// native file/AI authorization. Both are random per process launch.
@@ -377,6 +381,9 @@ func (s *service) routes() *http.ServeMux {
 				target = "/?slot=" + slot
 				if r.URL.Query().Get("blank") == "1" {
 					target += "&blank=1"
+				}
+				if openID := r.URL.Query().Get("open"); openDeliveryIDPattern.MatchString(openID) {
+					target += "&open=" + openID
 				}
 			}
 			http.Redirect(w, r, target, http.StatusSeeOther)
@@ -527,6 +534,7 @@ func (s *service) routes() *http.ServeMux {
 	mux.HandleFunc("/__desktop/clipboard/png", s.clipboardPNGRoute)
 	mux.HandleFunc("/__desktop/window/closed", s.windowClosedRoute)
 	mux.HandleFunc("/__desktop/window/live", s.windowLiveRoute)
+	s.registerWindowOpenRoutes(mux)
 
 	s.editorPreferencesRoutes(mux)
 	// Native Time Machine endpoints are restricted to approved project paths.
@@ -1223,6 +1231,9 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("Impossibile avviare il servizio locale: %w", err)
 	}
+	s.mu.Lock()
+	s.listenAddr = ln.Addr().String()
+	s.mu.Unlock()
 	server := &http.Server{Handler: localOnlyHeaders(s.cspNonce, s.routes()), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 120 * time.Second, IdleTimeout: 65 * time.Second, MaxHeaderBytes: 1 << 18}
 	defer func() {
 		s.beginShutdown()

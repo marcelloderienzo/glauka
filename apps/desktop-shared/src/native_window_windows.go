@@ -9,6 +9,7 @@ import (
 	"github.com/jchv/go-webview2/webviewloader"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"syscall"
 	"unsafe"
 )
@@ -37,11 +38,19 @@ func nativeWindowIconID() uint {
 	return iconID
 }
 
-// Glauka owns the HWND and taskbar identity. WebView2 is an embedded runtime;
-// no Edge browser window, browser app profile or debugging pipe is launched.
-func runNativeDesktop(address, configDir string) error {
+func supportsNativeWindows() bool {
+	return true
+}
+
+func runNativeWindowInstance(address, configDir string, ready chan<- error) error {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	signalReady := func(err error) {
+		if ready != nil {
+			ready <- err
+			ready = nil
+		}
+	}
 	appID := "Glauka.Desktop"
 	if developerEdition() {
 		appID += ".Developer"
@@ -49,7 +58,9 @@ func runNativeDesktop(address, configDir string) error {
 	id, _ := syscall.UTF16PtrFromString(appID)
 	syscall.NewLazyDLL("shell32.dll").NewProc("SetCurrentProcessExplicitAppUserModelID").Call(uintptr(unsafe.Pointer(id)))
 	if version, err := webviewloader.GetInstalledVersion(); err != nil || version == "" {
-		return errors.New("Installa Microsoft WebView2 Runtime per aprire Glauka: https://developer.microsoft.com/microsoft-edge/webview2/")
+		err = errors.New("Installa Microsoft WebView2 Runtime per aprire Glauka: https://developer.microsoft.com/microsoft-edge/webview2/")
+		signalReady(err)
+		return err
 	}
 	profile := "webview-profile"
 	if developerEdition() {
@@ -71,17 +82,21 @@ func runNativeDesktop(address, configDir string) error {
 	}
 	view := webview.NewWithOptions(webview.WebViewOptions{DataPath: filepath.Join(configDir, profile), AutoFocus: true, Debug: false, WindowOptions: webview.WindowOptions{Title: title, Width: width, Height: height, IconId: nativeWindowIconID(), Center: true}})
 	if view == nil {
-		return errors.New("Impossibile inizializzare la finestra Glauka. Installa Microsoft WebView2 Runtime, quindi riapri Glauka.")
+		err := errors.New("Impossibile inizializzare la finestra Glauka. Installa Microsoft WebView2 Runtime, quindi riapri Glauka.")
+		signalReady(err)
+		return err
 	}
 	defer view.Destroy()
 	view.SetSize(min(720, int(width)), min(480, int(height)), webview.HintMin)
 	hwnd := uintptr(view.Window())
 	clipboardOwner.Store(hwnd)
-	defer clipboardOwner.Store(0)
+	defer clipboardOwner.CompareAndSwap(hwnd, 0)
 	user := syscall.NewLazyDLL("user32.dll")
 	oldProc, _, getErr := user.NewProc("GetWindowLongPtrW").Call(hwnd, ^uintptr(3))
 	if oldProc == 0 {
-		return fmt.Errorf("Impossibile leggere la procedura della finestra Windows: %v", getErr)
+		err := fmt.Errorf("Impossibile leggere la procedura della finestra Windows: %v", getErr)
+		signalReady(err)
+		return err
 	}
 	closing := false
 	closePending := false
@@ -103,6 +118,7 @@ func runNativeDesktop(address, configDir string) error {
 			}
 		})
 	}); err != nil {
+		signalReady(err)
 		return err
 	}
 	// A hung WebView2 must not trap the native window. The longer timeout
@@ -163,11 +179,34 @@ func runNativeDesktop(address, configDir string) error {
 	})
 	installed, _, setErr := user.NewProc("SetWindowLongPtrW").Call(hwnd, ^uintptr(3), callback)
 	if installed == 0 {
-		return fmt.Errorf("Impossibile inizializzare la gestione della finestra Windows: %v", setErr)
+		err := fmt.Errorf("Impossibile inizializzare la gestione della finestra Windows: %v", setErr)
+		signalReady(err)
+		return err
 	}
 	view.Navigate(address)
+	signalReady(nil)
 	view.Run()
 	stopCloseTimer()
 	runtime.KeepAlive(callback)
 	return nil
+}
+
+// Glauka owns the HWND and taskbar identity. WebView2 is an embedded runtime;
+// no Edge browser window, browser app profile or debugging pipe is launched.
+func runNativeDesktop(address, configDir string) error {
+	var wg sync.WaitGroup
+	setNativeWindowSpawner(func(childAddress string) error {
+		ready := make(chan error, 1)
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_ = runNativeWindowInstance(childAddress, configDir, ready)
+		}()
+		return <-ready
+	})
+	defer func() {
+		setNativeWindowSpawner(nil)
+		wg.Wait()
+	}()
+	return runNativeWindowInstance(address, configDir, nil)
 }

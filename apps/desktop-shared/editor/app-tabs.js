@@ -102,10 +102,12 @@
       }
       setWorkspaceBundle(bundle, dirty = false) {
         if (bundle && ((bundle.filePath && this.isBatchContainerPath(bundle.filePath)) || bundle.fileHandle)) {
+          const count = Number.isInteger(bundle.originSheetCount) && bundle.originSheetCount > 0 ? bundle.originSheetCount : 0;
           this._workspaceBundle = {
             filePath: bundle.filePath || null,
             fileName: bundle.fileName || null,
-            ...(bundle.fileHandle ? { fileHandle: bundle.fileHandle } : {})
+            ...(bundle.fileHandle ? { fileHandle: bundle.fileHandle } : {}),
+            ...(count > 0 ? { originSheetCount: count } : {})
           };
           this._workspaceBundleDirty = Boolean(dirty);
         } else {
@@ -162,7 +164,19 @@
           this._nmAtlasArchive=NeuroMapAtlasLibrary.update(this._nmAtlasArchive,[this.tabs[idx]],NeuroMapKnowledgeCore);
         }
         this._nmViewWorkspaceArchive=nmArchiveViewWorkspaces(this._nmViewWorkspaceArchive,[this.tabs[idx]]);
-        const wasInBundle = this.isTabInWorkspaceBundle(this.tabs[idx]);
+        const closingTab = this.tabs[idx];
+        const wasInBundle = this.isTabInWorkspaceBundle(closingTab);
+        const closingPath = closingTab?.filePath || null;
+        const isLinkedXmind = Boolean(closingPath && /\.xmind$/i.test(closingPath));
+        const isLinkedBatch = Boolean(closingTab?.batchFile && closingPath && this.isBatchContainerPath(closingPath));
+        const sameGroupBefore = (isLinkedBatch || isLinkedXmind)
+          ? this.tabs.filter(t => t !== closingTab && t.filePath && this.sameBundlePath(t.filePath, closingPath) && (!isLinkedBatch || t.batchFile))
+          : (wasInBundle ? this.tabs.filter(t => t !== closingTab && this.isTabInWorkspaceBundle(t)) : []);
+        const preservedOriginCount = Math.max(
+          Number(closingTab?.originSheetCount) || 0,
+          wasInBundle ? (Number(this._workspaceBundle?.originSheetCount) || 0) : 0,
+          ...sameGroupBefore.map(t => Number(t.originSheetCount) || 0)
+        );
         const wasActive = id === this.activeTabId;
         this.tabs.splice(idx, 1);
         if (!this.tabs.length) {
@@ -174,6 +188,18 @@
           window.NeuroMapHome?.open?.();
         } else {
           this.syncWorkspaceBundleAfterTabRemoval(wasInBundle);
+          if (sameGroupBefore.length > 0 && preservedOriginCount > sameGroupBefore.length) {
+            for (const sib of sameGroupBefore) sib.originSheetCount = preservedOriginCount;
+            if (wasInBundle && this._workspaceBundle) this._workspaceBundle.originSheetCount = preservedOriginCount;
+            const en = typeof document !== 'undefined' && document.documentElement?.lang === 'en';
+            const title = closingTab?.title || closingTab?.state?.root?.text || '';
+            this.showToast?.(
+              en
+                ? `Tab closed (“${title}”). The file on disk still has ${preservedOriginCount} tabs; saving will ask before removing it.`
+                : `Scheda chiusa («${title}»). Il file su disco contiene ancora ${preservedOriginCount} schede: salvando ti verrà chiesto prima di rimuoverla.`,
+              en ? 'MULTI-TAB FILE' : 'FILE MULTI-SCHEDA'
+            );
+          }
           if (wasActive) {
             this.activeTabId = null;
             this.activateTab(this.tabs[Math.min(idx, this.tabs.length - 1)].id, false);

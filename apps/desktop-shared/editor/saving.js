@@ -88,7 +88,8 @@ const NM614 = {
       const batch=Boolean(bundleTarget);
       const linked=!batch && !!tab.filePath && /\.xmind$/i.test(tab.filePath);
       const siblings=batch?this.bundleTabsFor(app,bundleTarget,tab):(linked?app.tabs.filter(t=>this.samePath(t.filePath,tab.filePath)):[tab]);
-      const expectedCount=(batch||linked)&&!saveAs?Math.max(0,...siblings.map(t=>Number(t.originSheetCount)||0)):0;
+      const bundleOriginCount=batch&&app._workspaceBundle&&((bundleTarget.filePath&&this.samePath(app._workspaceBundle.filePath,bundleTarget.filePath))||(bundleTarget.fileHandle&&app._workspaceBundle.fileHandle===bundleTarget.fileHandle))?(Number(app._workspaceBundle.originSheetCount)||0):0;
+      const expectedCount=(batch||linked)&&!saveAs?Math.max(0,bundleOriginCount,...siblings.map(t=>Number(t.originSheetCount)||0)):0;
       if(expectedCount>siblings.length&&typeof app.nmAsk==='function'){
         const en=document.documentElement?.lang==='en';
         const missing=expectedCount-siblings.length;
@@ -124,7 +125,7 @@ const NM614 = {
           for(const t of group){t.filePath=result.path;t.fileName=result.name;t.batchFile=true;t.originSheetCount=group.length;}
           const wbPath=app._workspaceBundle?.filePath;
           if(wbPath&&this.samePath(wbPath,targetFilePath||result.path)){
-            app._workspaceBundle={filePath:result.path,fileName:result.name};
+            app._workspaceBundle={filePath:result.path,fileName:result.name,originSheetCount:group.length};
             const currentOrder=this.bundleTabsFor(app,app._workspaceBundle,tab).map(t=>t.id).join('\0');
             if(currentOrder===savedBundleOrder)app._workspaceBundleDirty=false;
           }
@@ -137,6 +138,9 @@ const NM614 = {
               if(remaining.length){
                 app._workspaceBundleDirty=true;
                 for(const r of remaining)r.originSheetCount=remaining.length;
+                if(app._workspaceBundle&&this.samePath(app._workspaceBundle.filePath,previousBundlePath)){
+                  app._workspaceBundle.originSheetCount=remaining.length;
+                }
               }
               else{app._workspaceBundle=null;app._workspaceBundleDirty=false;}
             }
@@ -170,9 +174,9 @@ const NM614 = {
         try{await writer.write(json);await writer.close();}catch(error){await writer.abort?.().catch(()=>{});throw error;}
         const group=(linked||batch)&&!saveAs?siblings:[tab];
         if(batch){
-          for(const t of group){t.fileHandle=handle;t.fileName=handle.name||t.fileName||filename;t.batchFile=true;}
+          for(const t of group){t.fileHandle=handle;t.fileName=handle.name||t.fileName||filename;t.batchFile=true;t.originSheetCount=group.length;}
           if(app._workspaceBundle&&(!app._workspaceBundle.fileHandle||app._workspaceBundle.fileHandle===bundleTarget.fileHandle||app._workspaceBundle.fileHandle===handle)){
-            app._workspaceBundle={filePath:app._workspaceBundle.filePath||null,fileName:handle.name||app._workspaceBundle.fileName||filename,fileHandle:handle};
+            app._workspaceBundle={filePath:app._workspaceBundle.filePath||null,fileName:handle.name||app._workspaceBundle.fileName||filename,fileHandle:handle,originSheetCount:group.length};
             const currentOrder=this.bundleTabsFor(app,app._workspaceBundle,tab).map(t=>t.id).join('\0');
             if(currentOrder===savedBundleOrder)app._workspaceBundleDirty=false;
           }
@@ -281,7 +285,7 @@ const NM614 = {
             t.filePath=result.path;t.fileName=result.name;t.batchFile=true;t.originSheetCount=tabs.length;
             t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);
           }
-          app._workspaceBundle={filePath:result.path,fileName:result.name};
+          app._workspaceBundle={filePath:result.path,fileName:result.name,originSheetCount:tabs.length};
           app._workspaceBundleDirty=app.tabs.filter(t=>t?.state?.root).map(t=>t.id).join('\0')!==savedOrder;
           app.renderTabBar();app.scheduleSave();
           app.showToast('Tutte le schede sono in un unico file: '+result.name,'SALVATO');
@@ -293,10 +297,10 @@ const NM614 = {
           const writer=await handle.createWritable();
           try{await writer.write(json);await writer.close();}catch(error){await writer.abort?.().catch(()=>{});throw error;}
           for(const t of tabs){
-            t.fileHandle=handle;t.batchFile=true;t.fileName=handle.name||filename;
+            t.fileHandle=handle;t.batchFile=true;t.fileName=handle.name||filename;t.originSheetCount=tabs.length;
             t.state.isDirty=this.fingerprint(app,t)!==savedFingerprints.get(t.id);
           }
-          app._workspaceBundle={filePath:null,fileName:handle.name||filename,fileHandle:handle};
+          app._workspaceBundle={filePath:null,fileName:handle.name||filename,fileHandle:handle,originSheetCount:tabs.length};
           app._workspaceBundleDirty=app.tabs.filter(t=>t?.state?.root).map(t=>t.id).join('\0')!==savedOrder;
         }else{
           const dlOk=await app.io.triggerDownload(new Blob([json],{type:'application/json'}),filename);

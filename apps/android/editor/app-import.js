@@ -177,11 +177,20 @@
             const count=doc.querySelectorAll('sheet').length||1;
             roots=Array.from({length:count},(_,i)=>this.io.parseXMindXmlToHierarchy(contentXmlText,resourceMap,i));
           }
+          const beforeXmind=new Set(this.tabs.map(t=>t.id));
           let total=0;
           for(let i=0;i<roots.length;i++){
             const imported=await this.importHierarchyPreview(roots[i],{newTab:i===0?options.newTab!==false:true});
             if(!imported)break;
             total+=imported;
+          }
+          if(roots.length>1){
+            const xmindTabs=this.tabs.filter(t=>!beforeXmind.has(t.id));
+            if(options.newTab===false){
+              const replaced=this.tabs.find(t=>t.id===this.activeTabId);
+              if(replaced&&!xmindTabs.includes(replaced))xmindTabs.unshift(replaced);
+            }
+            xmindTabs.forEach((t,i)=>{t.originSheetIndex=i;t.originSheetCount=roots.length;});
           }
           return total;
         }
@@ -225,7 +234,7 @@
           let lastTab;const opened=[];
           for (const {state, sourceId, studyCards, learningAttempts, learningPlan} of prepared) {
             lastTab=this.addTab(state,state.root.text,false);
-            if(parsed.batch){lastTab.batchFile=true;lastTab._nmSourceTabId=sourceId;}
+            if(parsed.batch){lastTab.batchFile=true;lastTab._nmSourceTabId=sourceId;lastTab.originSheetIndex=opened.length;lastTab.originSheetCount=prepared.length;}
             opened.push(lastTab);
             this.studyCards.push(...studyCards.map(c=>({...c,sourceTabId:lastTab.id})));
             this.learningAttempts.push(...learningAttempts

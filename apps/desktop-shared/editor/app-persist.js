@@ -20,8 +20,8 @@
           const clampRootGap=typeof nmClampRootBranchGap==='function'?nmClampRootBranchGap:(v=>v!=null&&Number.isFinite(+v)?Math.round(Math.max(0,Math.min(48,+v))):14);
           const isBatchPath = p => this.isBatchContainerPath ? this.isBatchContainerPath(p) : /\.(?:gk|glk)$/i.test(String(p || ''));
           const doc={version:3,viewWorkspaceArchive:this._nmViewWorkspaceArchive,atlasLibrary:(this._nmAtlasArchive||[]),atlasEdges:(this._nmAtlasEdges||[]).slice(0,500),journeyProgress:this._nmJourneyProgress||{},editorDraft:this.editorNodeId?{nodeId:this.editorNodeId,text:document.getElementById('inline-editor-input')?.value??'',tabId:this.activeTabId}:null,studyCards:this.studyCards||[],learningAttempts:NeuroMapLearningCore.cleanAttempts(this.learningAttempts||[]),learningPlans:NeuroMapAdaptiveCore.cleanPlans(this.learningPlans),activeTabId:this.activeTabId,
-            workspaceBundle:this._workspaceBundle?.filePath&&isBatchPath(this._workspaceBundle.filePath)?{filePath:this._workspaceBundle.filePath,fileName:this._workspaceBundle.fileName||null,dirty:!!this._workspaceBundleDirty}:null,
-            tabs:this.tabs.map(t=>({id:t.id,title:t.title,filePath:t.filePath||null,fileName:t.fileName||null,originSheetIndex:t.originSheetIndex??null,batchFile:!!t.batchFile,
+            workspaceBundle:this._workspaceBundle?.filePath&&isBatchPath(this._workspaceBundle.filePath)?{filePath:this._workspaceBundle.filePath,fileName:this._workspaceBundle.fileName||null,dirty:!!this._workspaceBundleDirty,...(Number.isInteger(this._workspaceBundle.originSheetCount)&&this._workspaceBundle.originSheetCount>0?{originSheetCount:this._workspaceBundle.originSheetCount}:{})}:null,
+            tabs:this.tabs.map(t=>({id:t.id,title:t.title,filePath:t.filePath||null,fileName:t.fileName||null,originSheetIndex:t.originSheetIndex??null,originSheetCount:(Number.isInteger(t.originSheetCount)&&t.originSheetCount>0?t.originSheetCount:null),batchFile:!!t.batchFile,
             isDirty:!!t.state.isDirty,root:t.state.root,images:t.state.images,relationships:t.state.relationships,
             thresholdY:t.state.thresholdY,balanceBias:t.state.balanceBias??50,compactness:t.state.compactness??100,branchGapX:nm68ClampGap(t.state.branchGapX),rootBranchGap:clampRootGap(t.state.rootBranchGap),strokeScale:t.state.strokeScale,activeThemeId:t.state.activeThemeId,
             typographyPreset:t.state.typographyPreset,typographyScale:t.state.typographyScale,branchStyle:t.state.branchStyle,defaultLabelWrapChars:t.state.defaultLabelWrapChars,wrapCustom:!!t.state.wrapCustom,camera:nmCleanCanvasCamera(t.camera),
@@ -111,6 +111,7 @@
             state.isDirty=obj.isDirty!==false;
             restored.push({id:obj.id||state.generateId(),title:obj.title||state.root.text,state,
               filePath:window.neuromapDesktop && typeof obj.filePath==='string'?obj.filePath:null,fileName:obj.fileName||null,originSheetIndex:obj.originSheetIndex??null,
+              originSheetCount:(Number.isInteger(obj.originSheetCount)&&obj.originSheetCount>0?obj.originSheetCount:null),
               batchFile:Boolean(obj.batchFile)&&isBatchPath(obj.filePath),
               camera:nmCleanCanvasCamera(obj.camera),viewWorkspace:nmCleanViewWorkspace(obj.viewWorkspace)});
           }
@@ -128,7 +129,11 @@
           this.tabs=restored;
           const wb=data.workspaceBundle;
           if(window.neuromapDesktop&&wb&&typeof wb.filePath==='string'&&isBatchPath(wb.filePath)&&restored.some(t=>t.batchFile&&sameBundle(t.filePath,wb.filePath))){
-            this._workspaceBundle={filePath:wb.filePath,fileName:typeof wb.fileName==='string'?wb.fileName:null};
+            const bundleCount=Math.max(
+              Number.isInteger(wb.originSheetCount)&&wb.originSheetCount>0?wb.originSheetCount:0,
+              ...restored.filter(t=>t.batchFile&&sameBundle(t.filePath,wb.filePath)).map(t=>Number.isInteger(t.originSheetCount)&&t.originSheetCount>0?t.originSheetCount:0)
+            );
+            this._workspaceBundle={filePath:wb.filePath,fileName:typeof wb.fileName==='string'?wb.fileName:null,...(bundleCount>0?{originSheetCount:bundleCount}:{})};
             this._workspaceBundleDirty=Boolean(wb.dirty);
           }else{
             this._workspaceBundle=null;
