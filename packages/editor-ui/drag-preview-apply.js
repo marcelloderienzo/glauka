@@ -69,9 +69,10 @@
     }
     const rootMetric=projected.getLayout(state.root.id);
     if(metric&&!projected.presentationRoot){
+     const rootX=Number.isFinite(rootMetric?.x)?rootMetric.x:0;
      const buffer=(rootMetric?.width||100)/2+(metric.width||80)/2+
         Math.max(40,projected.primaryGapX||120);
-     const targetX=intent.side==='left'?Math.min(world.x,-buffer):Math.max(world.x,buffer);
+     const targetX=intent.side==='left'?Math.min(world.x,rootX-buffer):Math.max(world.x,rootX+buffer);
      const clamp=v=>Math.max(-3500,Math.min(3500,v));
      source.manualOffset={dx:clamp(targetX-metric.x),dy:clamp(world.y-metric.y)};
     }

@@ -393,7 +393,7 @@ def prepare(platform, destination):
     assets = bundles()
     if platform == 'android':
         assets['lifecycle'] += '\n' + read(ROOT/'apps/desktop-shared/editor/workspace-save-queue.js')
-        assets['graphics'] += '\n' + read(ROOT/'apps/desktop-shared/editor/fast-canvas.js')
+        assets['graphics'] += '\n' + read(ROOT/'apps/desktop-shared/editor/fast-canvas-spatial.js') + '\n' + read(ROOT/'apps/desktop-shared/editor/fast-canvas.js')
         assets['creative-tools'] += '\n' + read(UI/'node-text-tools.js')
         assets['localization'] += '\n' + 'globalThis.GlaukaMobile=true;\n' + interface_locales.compose(UI) + '\n' + read(UI/'language-menu.js') + '\n' + read(UI/'android-languages.js')
         # One audited set of portable desktop cores, bundled for the WebView

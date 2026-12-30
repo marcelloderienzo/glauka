@@ -312,8 +312,10 @@
         const turn=(Math.sin(Math.atan2(dy,dx)*2)*0.06)*extent;
         const control={x:(start.x+end.x)/2+nx*turn,y:(start.y+end.y)/2+ny*turn};
         const depth=c.depth||1,scale=this.state.strokeScale||1;
-        const wide=(parent.side==='root'?48:Math.max(12,34-depth*4.2))*scale;
-        const thin=Math.max(2.2,7-depth*.7)*scale;
+        const siblings=Math.max(1,(parent.children||[]).filter(x=>!x.isSummary).length);
+        const wide=Math.max(2,Math.min((parent.side==='root'?48:Math.max(12,34-depth*4.2))*scale,
+          (parent.side==='root'?27:21)/(1+0.12*(siblings-1))));
+        const thin=Math.min(8,Math.max(1.5,7-depth*.7)*scale);
         const left=[],right=[];
         const samples=Math.max(32,Math.min(1024,Math.ceil(extent/2)));
         for(let i=0;i<=samples;i++){
@@ -405,7 +407,7 @@
           // Sculptural tapered cubic ribbon with rounded origin and smooth transition into label underline.
           const scale=this.state.strokeScale||1,isPrimary=(g.pLayout?g.pLayout.depth===0:parent?.side==='root');
           const startW=Math.max(2.2,(isPrimary?5.6:3.3)*scale);
-          const endW=Math.max(1.2,(isPrimary?2.1:1.45)*scale);
+          const endW=Number.isFinite(g.endWidth)?g.endWidth:Math.max(1.2,(isPrimary?2.1:1.45)*scale);
           const steps=28,upper=[],lower=[];
           for(let i=0;i<=steps;i++){
             const t=i/steps,u=1-t;
@@ -429,7 +431,7 @@
           const trunkX=g.startX+(g.endX-g.startX)*0.24,span=Math.abs(g.endX-trunkX);
           const cp1x=trunkX+dir*span*0.62,cp2x=g.endX-dir*span*0.16;
           if(isPrimary){
-            const startW=Math.max(3.2,7.2*scale),endW=Math.max(1.6,2.4*scale);
+            const startW=Math.max(3.2,7.2*scale),endW=Number.isFinite(g.endWidth)?g.endWidth:Math.max(1.6,2.4*scale);
             const steps=24,upper=[],lower=[];
             for(let i=0;i<=steps;i++){
               const t=i/steps,u=1-t;
@@ -502,49 +504,58 @@
 
       drawBoundariesRecursive(node) {
         if (!node) return;
+        const stack = [node];
+        const seen = new Set();
+        while (stack.length) {
+          const current = stack.pop();
+          if (!current || seen.has(current)) continue;
+          seen.add(current);
 
-        if (node.boundary && node.boundary.enabled) {
-          const box = this.layout.getSubtreeBoundingBox(node, false);
-          if (box) {
-            const ctx = this.ctx;
-            const padX = 16;
-            const padY = 14;
-            const bx = box.minX - padX;
-            const by = box.minY - padY;
-            const bw = box.width + padX * 2;
-            const bh = box.height + padY * 2;
-            const bColor = node.boundary.color || node.color || '#a855f7';
+          if (current.boundary && current.boundary.enabled) {
+            const box = this.layout.getSubtreeBoundingBox(current, false);
+            if (box) {
+              const ctx = this.ctx;
+              const padX = 16;
+              const padY = 14;
+              const bx = box.minX - padX;
+              const by = box.minY - padY;
+              const bw = box.width + padX * 2;
+              const bh = box.height + padY * 2;
+              const bColor = current.boundary.color || current.color || '#a855f7';
 
-            ctx.save();
-            ctx.shadowColor = ColorUtils.rgba(bColor, 0.35);
-            ctx.shadowBlur = this.hoveredBoundaryId === (node.logicalId || node.id) ? 22 : 8;
+              ctx.save();
+              ctx.shadowColor = ColorUtils.rgba(bColor, 0.35);
+              ctx.shadowBlur = this.hoveredBoundaryId === (current.logicalId || current.id) ? 22 : 8;
 
-            this.roundRectPath(bx, by, bw, bh, 18);
-            ctx.fillStyle = ColorUtils.rgba(bColor, 0.09);
-            ctx.fill();
+              this.roundRectPath(bx, by, bw, bh, 18);
+              ctx.fillStyle = ColorUtils.rgba(bColor, 0.09);
+              ctx.fill();
 
-            ctx.setLineDash([7, 5]);
-            ctx.lineWidth = this.hoveredBoundaryId === (node.logicalId || node.id) ? 3 / this.camera.zoom : 1.8;
-            ctx.strokeStyle = ColorUtils.rgba(bColor, this.hoveredBoundaryId === (node.logicalId || node.id) ? 1 : 0.78);
-            ctx.stroke();
-            ctx.setLineDash([]);
-            const caption=String(node.boundary.title||'').trim().slice(0,110);
-            if(caption){
-              ctx.font='600 13px Inter,system-ui,sans-serif';
-              const tw=Math.min(Math.max(85,ctx.measureText(caption).width+24),Math.max(110,bw));
-              const tx=bx+14,ty=by-27;
-              ctx.shadowBlur=5;ctx.fillStyle='#111a31';ctx.strokeStyle=ColorUtils.rgba(bColor,.75);
-              this.roundRectPath(tx,ty,tw,24,8);ctx.fill();ctx.lineWidth=1;ctx.stroke();
-              ctx.shadowBlur=0;ctx.fillStyle='#eef2ff';ctx.textBaseline='middle';
-              const cap=this.devicePoint(tx+12,ty+12);
-              ctx.fillText(caption,cap.x,cap.y,tw-22);
+              ctx.setLineDash([7, 5]);
+              ctx.lineWidth = this.hoveredBoundaryId === (current.logicalId || current.id) ? 3 / this.camera.zoom : 1.8;
+              ctx.strokeStyle = ColorUtils.rgba(bColor, this.hoveredBoundaryId === (current.logicalId || current.id) ? 1 : 0.78);
+              ctx.stroke();
+              ctx.setLineDash([]);
+              const caption=String(current.boundary.title||'').trim().slice(0,110);
+              if(caption){
+                ctx.font='600 13px Inter,system-ui,sans-serif';
+                const tw=Math.min(Math.max(85,ctx.measureText(caption).width+24),Math.max(110,bw));
+                const tx=bx+14,ty=by-27;
+                ctx.shadowBlur=5;ctx.fillStyle='#111a31';ctx.strokeStyle=ColorUtils.rgba(bColor,.75);
+                this.roundRectPath(tx,ty,tw,24,8);ctx.fill();ctx.lineWidth=1;ctx.stroke();
+                ctx.shadowBlur=0;ctx.fillStyle='#eef2ff';ctx.textBaseline='middle';
+                const cap=this.devicePoint(tx+12,ty+12);
+                ctx.fillText(caption,cap.x,cap.y,tw-22);
+              }
+              ctx.restore();
             }
-            ctx.restore();
           }
-        }
 
-        if (!node.collapsed && node.children) {
-          node.children.forEach(c => this.drawBoundariesRecursive(c));
+          if (!current.collapsed && Array.isArray(current.children)) {
+            for (let i = current.children.length - 1; i >= 0; i--) {
+              stack.push(current.children[i]);
+            }
+          }
         }
       }
 

@@ -813,8 +813,15 @@
         }
       }
       const canvas=this.canvas;
+      const activePointers=new Set();
+      globalThis.addEventListener?.('blur',()=>activePointers.clear());
       // Hit testing + dragging are intercepted in capture phase so pan and image drag keep working unchanged.
       canvas.addEventListener('pointerdown',e=>{
+        activePointers.add(e.pointerId);
+        if(activePointers.size>1){
+          if(this._v5Candidate||this._v5RelHandleDrag)this.nmCancelDrag();
+          return;
+        }
         // Recall owns canvas gestures; do not start a competing node drag.
         const recall=this.renderer._nmLearnRecall;
         if(recall?.state===this.state&&recall.tabId===this.activeTabId)return;
@@ -918,6 +925,7 @@
         const id=r?.item.id||null;if(this.state.hoveredRelationshipId!==id){this.state.hoveredRelationshipId=id;this.requestRender();}
       },true);
       const finish=e=>{
+        activePointers.delete(e.pointerId);
         const hd=this._v5RelHandleDrag;
         if(hd&&e.pointerId===hd.pointerId){
           e.preventDefault();e.stopImmediatePropagation();
@@ -952,9 +960,11 @@
       };
       canvas.addEventListener('pointerup',finish,true);
       canvas.addEventListener('pointercancel',e=>{
+        activePointers.delete(e.pointerId);
         if(this._v5RelHandleDrag?.pointerId===e.pointerId){this.v5CancelRelHandleDrag?.();return;}
         if(this._v5Candidate?.pointerId===e.pointerId)this.nmCancelDrag();
       },true);
+      canvas.addEventListener('lostpointercapture',e=>{activePointers.delete(e.pointerId);},true);
       canvas.addEventListener('dblclick',e=>{const hit=this.v5RelationHit(e.clientX,e.clientY);
         if(hit){e.stopImmediatePropagation();this.v5SelectRelation(hit.item.id);$v5('v5-rel-label').focus();$v5('v5-rel-label').select();}},true);
       canvas.addEventListener('contextmenu',e=>{const hit=this.v5RelationHit(e.clientX,e.clientY);

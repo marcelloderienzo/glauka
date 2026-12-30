@@ -342,7 +342,7 @@ class StagingTests(unittest.TestCase):
             self.assertEqual((assets/'drag-preview.js').read_text(encoding='utf-8'),
                              bundles()['drag-preview'])
             self.assertNotIn('data-neuromap-build="workspace"',(dest/'app/src/main/assets/app/index.html').read_text(encoding='utf-8'))
-            self.assertEqual((assets/'graphics.js').read_text(),bundles()['graphics']+'\n'+(ROOT/'apps/desktop-shared/editor/fast-canvas.js').read_text())
+            self.assertEqual((assets/'graphics.js').read_text(),bundles()['graphics']+'\n'+(ROOT/'apps/desktop-shared/editor/fast-canvas-spatial.js').read_text()+'\n'+(ROOT/'apps/desktop-shared/editor/fast-canvas.js').read_text())
             self.assertIn('NeuroMapGentleMotion',(assets/'graphics.js').read_text())
             self.assertNotIn('/* @neuromap-motion-styles */',(assets/'graphics.js').read_text())
             self.assertEqual((assets/'ai-workflows.js').read_text(),bundles()['ai-workflows'])

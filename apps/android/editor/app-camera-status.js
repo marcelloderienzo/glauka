@@ -10,12 +10,13 @@
           this.layout.typographyPreset=this.state.typographyPreset||'uniform';
           this.layout.typographyScale=Number(this.state.typographyScale)||1;
           this.layout.defaultLabelWrapChars=Number(this.state.defaultLabelWrapChars)||18;
+          this.layout.balanceBias=this.state.balanceBias??50;
           this.layout._nmBias=this.state.thresholdY;
           this.layout.compactness=this.state.compactness??100;
           this.layout.branchGapX=this.state.branchGapX??150;
           this.layout.rootBranchGap=nmClampRootBranchGap(this.state.rootBranchGap);
           this.layout.branchStyle=this.state.branchStyle||'neon';
-          this.splitMetrics = this.layout.computeLayout(this.state.root, this.state.thresholdY);
+          this.splitMetrics = this.layout.computeLayout(this.state.root, this.state.thresholdY, this.state.images);
           // Skip paint outside the viewport on large maps; exports always paint the full map.
           this.renderer.highPerformanceCanvas=this.layout.nodeLayoutMap.size>300;
         }

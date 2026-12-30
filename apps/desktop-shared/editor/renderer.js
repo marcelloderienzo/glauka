@@ -430,7 +430,7 @@
           // Sculptural tapered cubic ribbon with rounded origin and smooth transition into label underline.
           const scale=this.state.strokeScale||1,isPrimary=(g.pLayout?g.pLayout.depth===0:parent?.side==='root');
           const startW=Math.max(2.2,(isPrimary?5.6:3.3)*scale);
-          const endW=Math.max(1.2,(isPrimary?2.1:1.45)*scale);
+          const endW=Number.isFinite(g.endWidth)?g.endWidth:Math.max(1.2,(isPrimary?2.1:1.45)*scale);
           const steps=28,upper=[],lower=[];
           for(let i=0;i<=steps;i++){
             const t=i/steps,u=1-t;
@@ -454,7 +454,7 @@
           const trunkX=g.startX+(g.endX-g.startX)*0.24,span=Math.abs(g.endX-trunkX);
           const cp1x=trunkX+dir*span*0.62,cp2x=g.endX-dir*span*0.16;
           if(isPrimary){
-            const startW=Math.max(3.2,7.2*scale),endW=Math.max(1.6,2.4*scale);
+            const startW=Math.max(3.2,7.2*scale),endW=Number.isFinite(g.endWidth)?g.endWidth:Math.max(1.6,2.4*scale);
             const steps=24,upper=[],lower=[];
             for(let i=0;i<=steps;i++){
               const t=i/steps,u=1-t;

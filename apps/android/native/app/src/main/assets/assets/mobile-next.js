@@ -163,11 +163,8 @@
             return count;
           }
           const mdDocs=String(source||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split(/^\s*---\s*$/m).map(s=>s.trimEnd()).filter(s=>s.trim());
-          if(window.NeuroMapCore?.parseMarkdownDocuments&&(/^\s*#{1,6}\s+/m.test(source)||mdDocs.length>1)){
+          if(window.NeuroMapCore?.parseMarkdownDocuments&&mdDocs.length>1){
             const docs=window.NeuroMapCore.parseMarkdownDocuments(source);
-            if(docs.length>0&&docs.length<=20&&docs.every(doc=>countTreeNodes(doc)<=125)){
-              return originalImport(file,options);
-            }
             let count=0;
             for(let i=0;i<docs.length;i++){
               const importOptions={newTab:i===0?options.newTab!==false:true};

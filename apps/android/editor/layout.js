@@ -28,8 +28,7 @@
         const base=series[Math.min(depth,series.length-1)];
         const fontSize=node.fontSize != null ? Number(node.fontSize) :
           Math.max(9, Math.min(48,base*(Number(this.typographyScale)||1)));
-        const fontWeight=node.fontWeight != null ? Number(node.fontWeight) :
-          (depth<=1 ? 700 : depth===2 ? 600 : 500);
+        const fontWeight=node.fontWeight != null ? Number(node.fontWeight) : 400;
         return {fontSize, fontWeight};
       }
 
@@ -94,10 +93,22 @@
           let childHeight=0;
           for(const child of regular)childHeight+=(heights.get(child)||0);
           if(regular.length>1)childHeight+=gap*(regular.length-1);
-          const total=Math.max(frame.size.height,childHeight);
+          const half=frame.size.height/2;
+          let extraAbove=0,extraBelow=0;
+          for(const img of this._nmAttachedPictures?.get(current.id)||[]){
+            const dy=Number(img.offset?.dy);
+            const yOff=Number.isFinite(dy)?dy:-84;
+            const h=Number(img.height)>0?Number(img.height):100;
+            const imgTop=yOff-h/2,imgBottom=yOff+h/2;
+            extraAbove=Math.max(extraAbove,Math.max(0,-imgTop-half)+16);
+            extraBelow=Math.max(extraBelow,Math.max(0,imgBottom-half)+16);
+          }
+          const total=Math.max(frame.size.height,childHeight)+extraAbove+extraBelow;
           heights.set(current,total);
           this.nodeLayoutMap.set(current.id,{
-            ...frame.size,depth:frame.depth,subtreeHeight:total,x:0,y:0
+            ...frame.size,depth:frame.depth,subtreeHeight:total,x:0,y:0,
+            _nmImageClearance:extraAbove+extraBelow>0,
+            _nmImageShift:(extraAbove-extraBelow)/2
           });
         }
         return heights.get(node)||0;
@@ -142,10 +153,18 @@
         return metrics;
       }
 
-      computeLayout(root, thresholdY = 50) {
+      computeLayout(root, thresholdY = 50, images) {
+        if(Array.isArray(images))this._nmImages=images;
+        const attached=new Map();
+        for(const img of this._nmImages||[]){
+          if(!img||img.graphic||img.mode!=='attached'||!img.attachedNodeId)continue;
+          const list=attached.get(img.attachedNodeId)||[];
+          list.push(img);attached.set(img.attachedNodeId,list);
+        }
+        this._nmAttachedPictures=attached;
         this.nodeLayoutMap.clear();
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
-        const gap=Math.max(30,Math.min(220,Number(this.branchGapX)||150));this.levelGapX=gap;this.primaryGapX=Math.max(36,Math.round(gap*185/150))+rootGap;
+        const gap=Number.isFinite(+this.branchGapX)?Math.max(30,Math.min(220,+this.branchGapX)):150;this.levelGapX=gap;this.primaryGapX=Math.max(36,Math.round(gap*185/150))+rootGap;
         const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));this.verticalGap=Math.max(10,Math.round(24*compact/100));this.primaryGroupGap=Math.max(18,Math.round(38*compact/100));
         if (!root) return { H_R: 0, H_L: 0, rightCount: 0, leftCount: 0, splitIndex: 0, totalPrimary: 0 };
 
@@ -163,7 +182,7 @@
         });
 
         const splitMetrics = root.layoutMode==='balanced'&&root.layoutBalanceMode==='geometry' ?
-          this.computeGeometryBalancedSplit(root) : this.computeDynamicClockwiseSplit(root, thresholdY);
+          this.computeGeometryBalancedSplit(root) : this.computeDynamicClockwiseSplit(root, this.balanceBias ?? 50);
         const primaries = (root.children || []).filter(c => !c.isSummary && !c.isFloating);
         const S = splitMetrics.splitIndex;
 
@@ -412,7 +431,8 @@
           }
           const current=task.node,metrics=this.nodeLayoutMap.get(current.id);
           if(!metrics)continue;
-          const x=task.x,y=task.y,forward=task.dir;
+          const x=task.x,forward=task.dir;
+          const y=task.y+(metrics._nmImageShift||0);
           metrics.x=x;metrics.y=y;
           const offset=metrics.height/2-2;
           metrics.attachInX=x+(forward===1?-1:1)*metrics.width/2;

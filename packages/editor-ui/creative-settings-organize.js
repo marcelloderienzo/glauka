@@ -123,14 +123,20 @@
           ?.closest(".nm54-control");
         if (shape) {
           shape.id = shape.id || "gl-branches-control";
-          let park = document.getElementById("gl-appearance-park");
-          if (!park) {
-            park = document.createElement("div");
-            park.id = "gl-appearance-park";
-            park.hidden = true;
-            document.body.append(park);
+          if (globalThis.GlaukaMobile) {
+            const branches = fold("Rami e collegamenti", "Branches and links");
+            branches.body.append(shape);
+            shape.querySelector('[data-style="radial"]')?.remove();
+          } else {
+            let park = document.getElementById("gl-appearance-park");
+            if (!park) {
+              park = document.createElement("div");
+              park.id = "gl-appearance-park";
+              park.hidden = true;
+              document.body.append(park);
+            }
+            park.append(shape);
           }
-          park.append(shape);
         }
         const palette = map.querySelector(".theme-grid");
         for (const item of [palette?.previousElementSibling, palette])

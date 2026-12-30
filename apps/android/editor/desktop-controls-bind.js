@@ -227,6 +227,8 @@
           message:'Il contenuto della scheda corrente sarà sostituito da una mappa vuota. Esporta prima un backup se vuoi conservare il contenuto attuale.',
           choices:[{value:'cancel',text:'Annulla'},{value:'yes',text:'Pulisci scheda',danger:true}]});
         if(answer==='yes'){
+          const activeTab=this.tabs.find(t=>t.id===this.activeTabId);
+          if(activeTab){activeTab.filePath=null;activeTab.fileName=null;activeTab.fileHandle=null;activeTab.batchFile=false;activeTab.originSheetIndex=null;activeTab.originSheetCount=null;activeTab.androidDocId=null;activeTab.androidDocWritable=false;activeTab.androidDocPersistent=false;}
           this.state=this.newState();this.renderer.state=this.state;this.saveActiveTabSnapshot();
           this.markChanged();this.fitToScreen();this.renderTabBar();
         }

@@ -181,6 +181,6 @@
    }else preview(this,d,x,y);
   };p.v5DragVisualClear=function(){clear(this);};
   p.nmDragCommit=function(id,intent,x,y,nodeIds=[id]){if(!applyGroup(this,this.state,nodeIds,intent,this.renderer.screenToWorld(x,y),true,id))return false;this.markChanged();return true;};
-  p.nmCancelDrag=function(){const d=this._v5Candidate;this._v5Candidate=null;clear(this);if(d&&this.canvas.hasPointerCapture(d.pointerId))this.canvas.releasePointerCapture(d.pointerId);this.v5CancelRelHandleDrag?.();this.canvas.style.cursor='grab';};
+  p.nmCancelDrag=function(){const d=this._v5Candidate;this._v5Candidate=null;clear(this);try{if(d&&d.pointerId!=null&&this.canvas.hasPointerCapture?.(d.pointerId))this.canvas.releasePointerCapture(d.pointerId);}catch{}this.v5CancelRelHandleDrag?.();this.canvas.style.cursor='grab';};
   const bind=p.bindUI;p.bindUI=function(...args){const result=bind.apply(this,args);window.addEventListener('blur',()=>this.nmCancelDrag());document.addEventListener('visibilitychange',()=>{if(document.hidden)this.nmCancelDrag();});this.canvas.addEventListener('lostpointercapture',e=>{if(this._v5Candidate?.pointerId===e.pointerId||this._v5RelHandleDrag?.pointerId===e.pointerId)this.nmCancelDrag();});return result;};
  }

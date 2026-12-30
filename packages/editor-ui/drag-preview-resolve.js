@@ -70,25 +70,45 @@
   let parent=app.state.findNode(from.parentId);
   if(!parent)return {kind:'keep'};
   const side=x<centre.x?'left':'right';
-  const floatZoneBounds=floatRoot=>{
+  const floatZoneBounds=(floatRoot,skipFloating=false)=>{
    const fm=visible.get(floatRoot.id)?.metric||app.layout.getLayout(floatRoot.id),fp=point(floatRoot);
    if(!fm||!fp)return null;
    const b={minX:fp.x-fm.width*zoom/2,maxX:fp.x+fm.width*zoom/2,minY:fp.y-fm.height*zoom/2,maxY:fp.y+fm.height*zoom/2};
    const stack=[...(floatRoot.collapsed?[]:floatRoot.children||[])];
    while(stack.length){
-    const curr=stack.pop();if(!curr||curr.isSummary||excluded.has(curr.id))continue;
+    const curr=stack.pop();if(!curr||curr.isSummary||excluded.has(curr.id)||(skipFloating&&curr.isFloating))continue;
     const cm=visible.get(curr.id)?.metric||app.layout.getLayout(curr.id),cp=point(curr);
     if(cm&&cp){b.minX=Math.min(b.minX,cp.x-cm.width*zoom/2);b.maxX=Math.max(b.maxX,cp.x+cm.width*zoom/2);b.minY=Math.min(b.minY,cp.y-cm.height*zoom/2);b.maxY=Math.max(b.maxY,cp.y+cm.height*zoom/2);}
     if(!curr.collapsed)for(const ch of curr.children||[])stack.push(ch);
    }
    return b;
   };
+  const boxDist=(b,px,py)=>{
+   if(!b)return Infinity;
+   const dx=px<b.minX?b.minX-px:px>b.maxX?px-b.maxX:0;
+   const dy=py<b.minY?b.minY-py:py>b.maxY?py-b.maxY:0;
+   return Math.hypot(dx,dy);
+  };
+  let ownFloat=null;
+  for(let cur=from;cur&&cur!==rootNode;cur=app.state.findNode(cur.parentId)){
+   if(cur.isFloating){ownFloat=cur;break;}
+  }
   const floatRoots=(rootNode.children||[]).filter(n=>n.isFloating&&!excluded.has(n.id)&&!(rootNode.logicalId&&n.logicalId===rootNode.logicalId));
-  let activeFloat=null,activeFloatPoint=null,activeFloatMetric=null;
+  let activeFloat=null,activeFloatPoint=null,activeFloatMetric=null,bestFloatDist=Infinity;
   for(const fr of floatRoots){
    const fb=floatZoneBounds(fr),fp=point(fr),fm=visible.get(fr.id)?.metric||app.layout.getLayout(fr.id);
    if(fb&&fp&&fm&&x>=fb.minX-85&&x<=fb.maxX+85&&y>=fb.minY-75&&y<=fb.maxY+75){
-    activeFloat=fr;activeFloatPoint=fp;activeFloatMetric=fm;break;
+    const dist=boxDist(fb,x,y);
+    if(dist<bestFloatDist){bestFloatDist=dist;activeFloat=fr;activeFloatPoint=fp;activeFloatMetric=fm;}
+   }
+  }
+  // Keep a floating island's own branches scoped to that island unless the
+  // pointer deliberately moves closer to the central tree or onto another island.
+  if(!activeFloat&&ownFloat&&!options.altKey&&!options.childIntent&&!target){
+   const ofb=floatZoneBounds(ownFloat),ofp=point(ownFloat),ofm=visible.get(ownFloat.id)?.metric||app.layout.getLayout(ownFloat.id);
+   const cb=floatZoneBounds(rootNode,true);
+   if(ofb&&ofp&&ofm&&boxDist(ofb,x,y)<boxDist(cb,x,y)){
+    activeFloat=ownFloat;activeFloatPoint=ofp;activeFloatMetric=ofm;
    }
   }
   // Candidate lanes belong to the destination tree (central map or floating island).
