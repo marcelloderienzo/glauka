@@ -8,19 +8,27 @@
 An offline-first mind-mapping, PDF OCR, and multi-view knowledge workspace for Desktop & Android Free.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPLv3-5b21b6?style=for-the-badge)](LICENSE)
-[![Android Free](https://img.shields.io/badge/Android_Free-v0.6.22-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marcelloderienzo/glauka/releases/tag/v0.6.22)
-[![Desktop Core](https://img.shields.io/badge/Desktop_Core-v1.0.4-334155?style=for-the-badge)](https://glauka.it)
-[![Telemetry](https://img.shields.io/badge/Telemetry-Zero-0f172a?style=for-the-badge)](https://github.com/marcelloderienzo/glauka)
+[![Windows EXE](https://img.shields.io/badge/Windows_EXE-v1.0.4-4f46e5?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/marcelloderienzo/glauka/releases/download/v1.0.4/Glauka-Setup-1.0.4-Release.exe)
+[![Android APK](https://img.shields.io/badge/Android_APK-v0.6.22-16a34a?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marcelloderienzo/glauka/releases/download/v0.6.22/Glauka-Android-Free-0.6.22-Release.apk)
+[![macOS DMG](https://img.shields.io/badge/macOS_DMG-v1.0.4_Beta-334155?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/marcelloderienzo/glauka/releases)
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/marcelloderienzo)
 
-[**Download Android APK (v0.6.22)**](https://github.com/marcelloderienzo/glauka/releases/download/v0.6.22/Glauka-Android-Free-0.6.22-Release.apk) · [**Watch 60s Live Tour (`glauka.it`)**](https://glauka.it/#tour) · [**Official Website & Pro**](https://glauka.it/#download)
+[**Download Windows (.exe)**](https://github.com/marcelloderienzo/glauka/releases/download/v1.0.4/Glauka-Setup-1.0.4-Release.exe) · [**Download Android (.apk)**](https://github.com/marcelloderienzo/glauka/releases/download/v0.6.22/Glauka-Android-Free-0.6.22-Release.apk) · [**macOS (.dmg / Releases)**](https://github.com/marcelloderienzo/glauka/releases) · [**Official Website (`glauka.it`)**](https://glauka.it/#download)
 
 </div>
 
 ---
 
+## Direct Downloads
+
+| Platform | Version | Package | Download |
+| :--- | :---: | :---: | :--- |
+| **Windows (10/11)** | `v1.0.4` | Setup `.exe` | [**Download `Glauka-Setup-1.0.4-Release.exe`**](https://github.com/marcelloderienzo/glauka/releases/download/v1.0.4/Glauka-Setup-1.0.4-Release.exe) |
+| **Android Free (API 26+)** | `v0.6.22` | Signed `.apk` | [**Download `Glauka-Android-Free-0.6.22-Release.apk`**](https://github.com/marcelloderienzo/glauka/releases/download/v0.6.22/Glauka-Android-Free-0.6.22-Release.apk) |
+| **macOS (12+, Universal)** | `v1.0.4` Beta | `.dmg` Image | [**Releases / `glauka.it`**](https://glauka.it/#download) *(published from macOS build host)* |
+
 <p align="center">
-  <img src="docs/assets/nervous-mappa-en.png" alt="Glauka Prisma Organic Mind Map Canvas" width="100%">
+  <img src="docs/assets/nervous-mappa-en.png" alt="Glauka Prisma Organic Mind Map Canvas (2x Retina)" width="100%">
 </p>
 
 ## Why Glauka?
@@ -36,34 +44,36 @@ Most note-taking and mind-mapping apps trap your ideas behind subscriptions, slu
 
 ---
 
-## Visual Tour
+## Visual Tour (fresh 2× Retina captures)
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/ocr-studio.png" alt="Offline PDF OCR Studio" width="100%">
-      <br><sub><b>Offline PDF OCR Studio</b> — line-by-line translucent preview &amp; one-click new balanced maps per page</sub>
+      <img src="docs/assets/view-orgchart.png" alt="Synchronized Organization Chart View" width="100%">
+      <br><sub><b>7 Synchronized Views — Org Chart</b> rendered live from the same mind map tree</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/math-formulas.png" alt="MathJax Formulas Mind Map" width="100%">
-      <br><sub><b>Crisp MathJax &amp; Scientific Maps</b> — clean formulas, branch typography &amp; high-res exports</sub>
+      <img src="docs/assets/view-kanban.png" alt="Synchronized Kanban Board View" width="100%">
+      <br><sub><b>Kanban Board</b> — track tasks and status columns without duplicating files</sub>
     </td>
   </tr>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/assets/view-orgchart.png" alt="Synchronized Organization Chart View" width="100%">
-      <br><sub><b>7 Synchronized Views</b> — instant Org Chart, Tree, Kanban Board, Flowchart &amp; Timeline</sub>
+      <img src="docs/assets/flashcards.png" alt="SM-2 Active Recall Flashcards" width="100%">
+      <br><sub><b>SM-2 Spaced Repetition Flashcards</b> — real `easeFactor`, `reps` &amp; paginated archive</sub>
     </td>
     <td width="50%" align="center">
-      <img src="docs/assets/flashcards.png" alt="SM-2 Active Recall Flashcards" width="100%">
-      <br><sub><b>Built-In SM-2 Flashcards</b> — active recall &amp; spaced repetition tied directly to map branches</sub>
+      <img src="docs/assets/ocr-studio.png" alt="Offline PDF OCR Studio" width="100%">
+      <br><sub><b>Offline PDF OCR Studio</b> — line-by-line translucent preview &amp; balanced maps per page</sub>
     </td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/assets/lan-share.png" alt="Encrypted PC to Phone LAN Transfer" width="68%">
-  <br><sub><b>Encrypted PC ↔ Phone Handoff</b> — local QR Wi-Fi pairing &amp; AES-256-GCM password-locked backups</sub>
+  <img src="docs/assets/android-mobile.png" alt="Glauka Android Free mobile editor" width="28%">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/assets/android-style-branches.png" alt="Glauka Android Free branch style inspector" width="28%">
+  <br><sub><b>Android Free (v0.6.22)</b> — clean mobile canvas &amp; branch style picker directly in the Style inspector</sub>
 </p>
 
 ---
