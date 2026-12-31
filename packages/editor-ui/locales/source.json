@@ -61141,6 +61141,294 @@
         "apps/desktop-shared/editor/app.js",
         "packages/editor-ui/localization.js"
       ]
+    },
+    "m7f38c885dce9": {
+      "it": "Appunti rapidi · scrivi e aggiungi alla mappa…",
+      "en": "Quick notes · write and add to your map…",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m230f0bb5131d": {
+      "it": "Cerca tra le tue mappe",
+      "en": "Search your maps",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m8c0455566b70": {
+      "it": "Che mappa vuoi creare?",
+      "en": "What map do you want to create?",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m4c18680a0a80": {
+      "it": "Come disporre i rami (tutte le mappe)",
+      "en": "How to arrange branches (all maps)",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mdd3df8982918": {
+      "it": "Come vuoi vedere la mappa?",
+      "en": "How do you want to see your map?",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mbc0456a63a78": {
+      "it": "Con Invio, continua l’elenco puntato",
+      "en": "Pressing Enter continues the bullet list",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m3ca6db2e4104": {
+      "it": "Controlla il risultato qui sotto: la mappa aperta non viene toccata. Quando è tutto a posto, crea le nuove mappe.",
+      "en": "Check the result below: your open map is not touched. When it looks right, create the new maps.",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m5dbf7ead5ada": {
+      "it": "Cosa vuoi ripassare?",
+      "en": "What do you want to review?",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m11c04a1b5198": {
+      "it": "Crea mappe dal testo che hai incollato",
+      "en": "Create maps from the text you pasted",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m2fa387c70e3d": {
+      "it": "Crea questa mappa",
+      "en": "Create this map",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m13709a7e30a7": {
+      "it": "Crea una mappa vuota",
+      "en": "Create a blank map",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mf4c0893c9f9a": {
+      "it": "Da dove parti?",
+      "en": "Where do you start?",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mee8dee55f60f": {
+      "it": "Dove applico le modifiche?",
+      "en": "Where do changes apply?",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mb33254fad5e0": {
+      "it": "Duplica questa mappa",
+      "en": "Duplicate this map",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mb82a42f0062a": {
+      "it": "Equilibrata a destra e sinistra",
+      "en": "Balanced left and right",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "me54e3897cf9b": {
+      "it": "Hai cambiato ramo: riapri gli Appunti rapidi.",
+      "en": "You changed branch: reopen Quick notes.",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mb089341e6117": {
+      "it": "Inizia in tre passi semplici",
+      "en": "Start in three simple steps",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m4f03ac3e0dd9": {
+      "it": "Intorno al centro, in senso orario",
+      "en": "Around the center, clockwise",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "md3306dc19900": {
+      "it": "Mostra tutta la mappa",
+      "en": "Show the whole map",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m9c7ce69e9013": {
+      "it": "Nasconde tutto il resto: resta solo la mappa",
+      "en": "Hides everything else: only your map remains",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m9e7ef6aa83d1": {
+      "it": "Nome della mappa",
+      "en": "Map name",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m9cb3cadd592a": {
+      "it": "Più mappe, in ordine",
+      "en": "Several maps, in order",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m9c7ae499373f": {
+      "it": "Quante mappe vuoi?",
+      "en": "How many maps?",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m9bff93ff5435": {
+      "it": "Rami massimi per mappa",
+      "en": "Maximum branches per map",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m1e56720c69de": {
+      "it": "Scrivi il nome di una mappa…",
+      "en": "Type the name of a map…",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m16aa5dfaef10": {
+      "it": "Togli la formattazione",
+      "en": "Remove formatting",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m24bd4a1923b7": {
+      "it": "Tutti i rami a destra",
+      "en": "All branches on the right",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "md474d59b80a9": {
+      "it": "Tutti i rami a sinistra",
+      "en": "All branches on the left",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mda7d895b7d3c": {
+      "it": "Una sola mappa sarebbe enorme (oltre 3500 rami): scegli «Più mappe».",
+      "en": "One map would be huge (over 3500 branches): choose “Several maps”.",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m86733dbac01e": {
+      "it": "Verrebbero troppe mappe: aumenta i rami massimi per mappa.",
+      "en": "That would create too many maps: raise the maximum branches per map.",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "mdd74839275cc": {
+      "it": "rami → ",
+      "en": "branches → ",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m9b46deaa3929": {
+      "it": "— I rami selezionati differiscono —",
+      "en": "— Selected branches differ —",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m30ce5127a205": {
+      "it": "◈ Concentrazione totale",
+      "en": "◈ Full focus",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m1dbc1fc056de": {
+      "it": "Copia di sicurezza aggiornata",
+      "en": "Safety copy up to date",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m799e032eb4c8": {
+      "it": "Crea una mappa da un documento…",
+      "en": "Create a map from a document…",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
+    },
+    "m3d126a59a34b": {
+      "it": "Crea una mappa da un documento",
+      "en": "Create a map from a document",
+      "known": true,
+      "origins": [
+        "muse-buzan8 copy audit"
+      ]
     }
   },
   "aliases": {
@@ -72216,6 +72504,78 @@
     "🤖 Generate with AI or Google AI Mode · Export / Import deck": "mc0247772e094",
     "🧠 Spiega": "m1557e718ad01",
     "🧠 Spiega & etimologia AI": "ma06c2ba89633",
-    "🧠 Spiegazione AI": "mdcad48929718"
+    "🧠 Spiegazione AI": "mdcad48929718",
+    "Appunti rapidi · scrivi e aggiungi alla mappa…": "m7f38c885dce9",
+    "Quick notes · write and add to your map…": "m7f38c885dce9",
+    "Cerca tra le tue mappe": "m230f0bb5131d",
+    "Search your maps": "m230f0bb5131d",
+    "Che mappa vuoi creare?": "m8c0455566b70",
+    "What map do you want to create?": "m8c0455566b70",
+    "Come disporre i rami (tutte le mappe)": "m4c18680a0a80",
+    "How to arrange branches (all maps)": "m4c18680a0a80",
+    "Come vuoi vedere la mappa?": "mdd3df8982918",
+    "How do you want to see your map?": "mdd3df8982918",
+    "Con Invio, continua l’elenco puntato": "mbc0456a63a78",
+    "Pressing Enter continues the bullet list": "mbc0456a63a78",
+    "Controlla il risultato qui sotto: la mappa aperta non viene toccata. Quando è tutto a posto, crea le nuove mappe.": "m3ca6db2e4104",
+    "Check the result below: your open map is not touched. When it looks right, create the new maps.": "m3ca6db2e4104",
+    "Cosa vuoi ripassare?": "m5dbf7ead5ada",
+    "What do you want to review?": "m5dbf7ead5ada",
+    "Crea mappe dal testo che hai incollato": "m11c04a1b5198",
+    "Create maps from the text you pasted": "m11c04a1b5198",
+    "Crea questa mappa": "m2fa387c70e3d",
+    "Create this map": "m2fa387c70e3d",
+    "Crea una mappa vuota": "m13709a7e30a7",
+    "Create a blank map": "m13709a7e30a7",
+    "Da dove parti?": "mf4c0893c9f9a",
+    "Where do you start?": "mf4c0893c9f9a",
+    "Dove applico le modifiche?": "mee8dee55f60f",
+    "Where do changes apply?": "mee8dee55f60f",
+    "Duplica questa mappa": "mb33254fad5e0",
+    "Duplicate this map": "mb33254fad5e0",
+    "Equilibrata a destra e sinistra": "mb82a42f0062a",
+    "Balanced left and right": "mb82a42f0062a",
+    "Hai cambiato ramo: riapri gli Appunti rapidi.": "me54e3897cf9b",
+    "You changed branch: reopen Quick notes.": "me54e3897cf9b",
+    "Inizia in tre passi semplici": "mb089341e6117",
+    "Start in three simple steps": "mb089341e6117",
+    "Intorno al centro, in senso orario": "m4f03ac3e0dd9",
+    "Around the center, clockwise": "m4f03ac3e0dd9",
+    "Mostra tutta la mappa": "md3306dc19900",
+    "Show the whole map": "md3306dc19900",
+    "Nasconde tutto il resto: resta solo la mappa": "m9c7ce69e9013",
+    "Hides everything else: only your map remains": "m9c7ce69e9013",
+    "Nome della mappa": "m9e7ef6aa83d1",
+    "Map name": "m9e7ef6aa83d1",
+    "Più mappe, in ordine": "m9cb3cadd592a",
+    "Several maps, in order": "m9cb3cadd592a",
+    "Quante mappe vuoi?": "m9c7ae499373f",
+    "How many maps?": "m9c7ae499373f",
+    "Rami massimi per mappa": "m9bff93ff5435",
+    "Maximum branches per map": "m9bff93ff5435",
+    "Scrivi il nome di una mappa…": "m1e56720c69de",
+    "Type the name of a map…": "m1e56720c69de",
+    "Togli la formattazione": "m16aa5dfaef10",
+    "Remove formatting": "m16aa5dfaef10",
+    "Tutti i rami a destra": "m24bd4a1923b7",
+    "All branches on the right": "m24bd4a1923b7",
+    "Tutti i rami a sinistra": "md474d59b80a9",
+    "All branches on the left": "md474d59b80a9",
+    "Una sola mappa sarebbe enorme (oltre 3500 rami): scegli «Più mappe».": "mda7d895b7d3c",
+    "One map would be huge (over 3500 branches): choose “Several maps”.": "mda7d895b7d3c",
+    "Verrebbero troppe mappe: aumenta i rami massimi per mappa.": "m86733dbac01e",
+    "That would create too many maps: raise the maximum branches per map.": "m86733dbac01e",
+    "rami →": "mdd74839275cc",
+    "branches →": "mdd74839275cc",
+    "— I rami selezionati differiscono —": "m9b46deaa3929",
+    "— Selected branches differ —": "m9b46deaa3929",
+    "◈ Concentrazione totale": "m30ce5127a205",
+    "◈ Full focus": "m30ce5127a205",
+    "Copia di sicurezza aggiornata": "m1dbc1fc056de",
+    "Safety copy up to date": "m1dbc1fc056de",
+    "Crea una mappa da un documento…": "m799e032eb4c8",
+    "Create a map from a document…": "m799e032eb4c8",
+    "Crea una mappa da un documento": "m3d126a59a34b",
+    "Create a map from a document": "m3d126a59a34b"
   }
 }
