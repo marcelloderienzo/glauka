@@ -53,8 +53,15 @@
         if(buzanMode==='extend')lines=this.wrapNodeText(text,60);
         else if(buzanMode==='wrap')lines=this.wrapNodeText(text,charLimit);
         else if(buzanMode==='hybrid'){
-          const capPx=depth<=1?400:340;
-          let limit=depth<=1?44:38;
+          // Extreme text widens the branch cap instead of stacking dozens
+          // of lines: ~400px up to ~500 chars, growing to 760/640px so a
+          // 2000-char branch stays near twenty reserved lines. The flat
+          // label run keeps every line inside its lane at any width.
+          const chars=String(text||'').length;
+          const capPx=depth<=1?Math.min(760,400+Math.max(0,chars-500)*.28)
+            :Math.min(640,340+Math.max(0,chars-500)*.24);
+          let limit=depth<=1?Math.min(84,Math.max(44,Math.round(2*Math.sqrt(chars))))
+            :Math.min(72,Math.max(38,Math.round(1.8*Math.sqrt(chars))));
           lines=this.wrapNodeText(text,limit);
           for(let pass=0;pass<3;pass++){
             const w=Math.max(0,...lines.map(l=>this.measureCtx.measureText(l).width));
@@ -82,6 +89,7 @@
           Math.ceil(textWidth+iconSize+iconGap+marksGap+marksWidth+padX*2),objectArtSize?objectArtSize+18:0);
         return {width,height,textWidth,fontSize,fontWeight,lines,lineHeight,iconSize,iconGap,marksWidth,marksGap,objectArtSize};
       }
+
 
       computeSubtreeHeight(node, depth = 0) {
         // Calculate all visible descendants bottom-up without relying on the
@@ -115,8 +123,10 @@
           const half=frame.size.height/2;
           let extraAbove=0,extraBelow=0;
           for(const img of this._nmAttachedPictures?.get(current.id)||[]){
+            const eff=this.branchStyle==='buzan-curve'&&globalThis.NeuroMapGraphics?.buzanImageOffset
+              ?NeuroMapGraphics.buzanImageOffset(img,frame.size):null;
             const dy=Number(img.offset?.dy);
-            const yOff=Number.isFinite(dy)?dy:-84;
+            const yOff=eff?eff.dy:(Number.isFinite(dy)?dy:-84);
             const h=Number(img.height)>0?Number(img.height):100;
             const imgTop=yOff-h/2,imgBottom=yOff+h/2;
             extraAbove=Math.max(extraAbove,Math.max(0,-imgTop-half)+16);
@@ -183,8 +193,14 @@
         this._nmAttachedPictures=attached;
         this.nodeLayoutMap.clear();
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
-        const gap=Math.round((Number.isFinite(+this.branchGapX)?Math.max(30,Math.min(220,+this.branchGapX)):150)*(this.branchStyle==='buzan-curve'?.85:1));this.levelGapX=this.branchStyle==='buzan-curve'?Math.max(38,Math.min(108,Math.round(gap*.96))):gap;this.primaryGapX=this.branchStyle==='buzan-curve'?Math.max(54,Math.min(134,Math.round(gap*.98)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
-        const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));this.verticalGap=Math.max(10,Math.round(24*compact/100*(this.branchStyle==='buzan-curve'?.78:1)));this.primaryGroupGap=Math.max(18,Math.round(38*compact/100*(this.branchStyle==='buzan-curve'?.84:1)));
+        const buzan=this.branchStyle==='buzan-curve';
+        const rawGap=Number.isFinite(+this.branchGapX)?Math.max(30,Math.min(220,+this.branchGapX)):150;
+        const gap=Math.round(rawGap*(buzan?.85:1));
+        this.levelGapX=buzan?Math.max(70,Math.min(170,Math.round(rawGap*1.8))):gap;
+        this.primaryGapX=buzan?Math.max(88,Math.min(200,Math.round(rawGap*2)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
+        const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));
+        this.verticalGap=buzan?Math.max(14,Math.round(24*compact/100)):Math.max(10,Math.round(24*compact/100));
+        this.primaryGroupGap=buzan?Math.max(22,Math.round(38*compact/100*.95)):Math.max(18,Math.round(38*compact/100));
         if (!root) return { H_R: 0, H_L: 0, rightCount: 0, leftCount: 0, splitIndex: 0, totalPrimary: 0 };
 
         const rootSize = this.measureNode(root, 0);
@@ -358,17 +374,19 @@
         summaryWalk(root);
       }
 
+
       layoutSideBranches(root, branches, side, totalSideHeight) {
         if (branches.length === 0) return;
         const dir = side === 'right' ? 1 : -1;
         const rootMetrics = this.nodeLayoutMap.get(root.id);
+        const groupExtra=this.buzanGroupExtra(branches,dir);
 
         if (side === 'right') {
           let cursorY = -totalSideHeight / 2;
           branches.forEach((branch) => {
             const bMetrics = this.nodeLayoutMap.get(branch.id);
             const branchCenterY = cursorY + bMetrics.subtreeHeight / 2;
-            const branchCenterX = dir * (rootMetrics.width / 2 + this.primaryGapX + bMetrics.width / 2);
+            const branchCenterX = this.branchStyle==='buzan-curve' ? dir * ((dir===1?rootMetrics._nmOccupiedRight:rootMetrics._nmOccupiedLeft)??rootMetrics.width/2) + dir*(this.primaryGapX+groupExtra+bMetrics.width/2) : dir * (rootMetrics.width / 2 + this.primaryGapX + bMetrics.width / 2);
 
             this.positionSubtreeRecursive(branch, branchCenterX, branchCenterY, dir, 1);
             cursorY += bMetrics.subtreeHeight + this.primaryGroupGap;
@@ -378,7 +396,7 @@
           branches.forEach((branch) => {
             const bMetrics = this.nodeLayoutMap.get(branch.id);
             const branchCenterY = cursorY - bMetrics.subtreeHeight / 2;
-            const branchCenterX = dir * (rootMetrics.width / 2 + this.primaryGapX + bMetrics.width / 2);
+            const branchCenterX = this.branchStyle==='buzan-curve' ? dir * ((dir===1?rootMetrics._nmOccupiedRight:rootMetrics._nmOccupiedLeft)??rootMetrics.width/2) + dir*(this.primaryGapX+groupExtra+bMetrics.width/2) : dir * (rootMetrics.width / 2 + this.primaryGapX + bMetrics.width / 2);
 
             this.positionSubtreeRecursive(branch, branchCenterX, branchCenterY, dir, 1);
             cursorY -= (bMetrics.subtreeHeight + this.primaryGroupGap);
@@ -410,12 +428,13 @@
           if (!branches.length) return;
           const total = branches.reduce((s, c, i) => s + (this.nodeLayoutMap.get(c.id)?.subtreeHeight || 0) + (i < branches.length - 1 ? this.verticalGap : 0), 0);
           let cursor = y - total / 2;
+          const groupExtra=this.buzanGroupExtra(branches,dir);
           for (const child of branches) {
             const cm = this.nodeLayoutMap.get(child.id);
             if (!cm) continue;
             const cy = cursor + cm.subtreeHeight / 2;
             const occP = (dir === 1 ? fm._nmOccupiedRight : fm._nmOccupiedLeft) ?? fm.width / 2;
-            const occC = (dir === 1 ? cm._nmOccupiedLeft : cm._nmOccupiedRight) ?? cm.width / 2;
+            const occC = this.branchStyle==='buzan-curve' ? groupExtra + cm.width / 2 : ((dir === 1 ? cm._nmOccupiedLeft : cm._nmOccupiedRight) ?? cm.width / 2);
             const cx = fx + dir * (occP + this.levelGapX + occC);
             this.positionSubtreeRecursive(child, cx, cy, dir, 2);
             cursor += cm.subtreeHeight + this.verticalGap;
@@ -469,6 +488,7 @@
             return sum+(childMetrics?.subtreeHeight||0)+(i<regular.length-1?this.verticalGap:0);
           },0);
           let cursor=y-total/2;
+          const groupExtra=this.buzanGroupExtra(regular,forward);
           const frames=[];
           for(const child of regular){
             const m=this.nodeLayoutMap.get(child.id);
@@ -476,7 +496,8 @@
             const childY=cursor+m.subtreeHeight/2;
             const childX=x+forward*(((forward===1?metrics._nmOccupiedRight:
               metrics._nmOccupiedLeft)??metrics.width/2)+this.levelGapX+
-              ((forward===1?m._nmOccupiedLeft:m._nmOccupiedRight)??m.width/2));
+              (this.branchStyle==='buzan-curve'?groupExtra+m.width/2:
+              ((forward===1?m._nmOccupiedLeft:m._nmOccupiedRight)??m.width/2)));
             frames.push({kind:'node',node:child,x:childX,y:childY,dir:forward,
               depth:task.depth+1});
             cursor+=m.subtreeHeight+this.verticalGap;
@@ -540,6 +561,22 @@
         return this.nodeLayoutMap.get(nodeId) || null;
       }
 
+      buzanGroupExtra(children,dir){
+        // Buzan: siblings share one label column. If one sibling's picture
+        // reserve pushed only itself outward, its branch would still be
+        // travelling vertically where a nearer sibling's label already
+        // starts, crossing those letters. The widest reserve in the group
+        // therefore sets the column for everyone.
+        if(this.branchStyle!=='buzan-curve')return 0;
+        let extra=0;
+        for(const child of children){
+          const m=this.nodeLayoutMap.get(child.id);if(!m)continue;
+          const occ=(dir===1?m._nmOccupiedLeft:m._nmOccupiedRight)??m.width/2;
+          extra=Math.max(extra,occ-m.width/2);
+        }
+        return Math.max(0,extra);
+      }
+
       computeBoundingBox(images = []) {
         let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
         for (const m of this.nodeLayoutMap.values()) {
@@ -556,8 +593,10 @@
             if (img.mode === 'attached' && img.attachedNodeId) {
               const nm = this.nodeLayoutMap.get(img.attachedNodeId);
               if (!nm) return;
-              cx = nm.x + (img.offset?.dx ?? 0);
-              cy = nm.y + (img.offset?.dy ?? -84);
+              const eff=this.branchStyle==='buzan-curve'&&globalThis.NeuroMapGraphics?.buzanImageOffset
+                ?NeuroMapGraphics.buzanImageOffset(img,nm):null;
+              cx = nm.x + (eff?eff.dx:(img.offset?.dx ?? 0));
+              cy = nm.y + (eff?eff.dy:(img.offset?.dy ?? -84));
             }
             minX = Math.min(minX, cx - img.width / 2 - 20);
             maxX = Math.max(maxX, cx + img.width / 2 + 20);

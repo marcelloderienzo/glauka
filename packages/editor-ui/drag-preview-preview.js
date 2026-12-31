@@ -63,7 +63,7 @@
   const {canvas,state,layout}=p,dpr=app.renderer.dpr||1;
   if(canvas.width!==Math.round(innerWidth*dpr)||canvas.height!==Math.round(innerHeight*dpr)){canvas.width=Math.round(innerWidth*dpr);canvas.height=Math.round(innerHeight*dpr);}
   canvas.dataset.sourceIds=JSON.stringify(nodeIds);canvas.dataset.count=String(nodeIds.length);canvas.dataset.intent=intent.kind;canvas.dataset.drop='valid';canvas.dataset.sourceId=d.nodeId;canvas.dataset.targetId=intent.targetId||'';canvas.dataset.parentId=p.parentId;
-  const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(dpr,dpr);ctx.translate(app.renderer.camera.x,app.renderer.camera.y);ctx.scale(app.renderer.camera.zoom,app.renderer.camera.zoom);ctx.globalAlpha=.64;
+  const ctx=canvas.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.scale(dpr,dpr);ctx.translate(app.renderer.camera.x,app.renderer.camera.y);ctx.scale(app.renderer.camera.zoom,app.renderer.camera.zoom);ctx.globalAlpha=app.state.branchStyle==='buzan-curve'?.5:.64;
   // A reorder placeholder sits in the visible insertion gap. The committed
   // layout remains separately available: existing topics reflow only at drop.
   let displayLayout=layout;

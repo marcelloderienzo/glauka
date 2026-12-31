@@ -273,32 +273,42 @@
           const anchor=labelAlign==='left'?'start':labelAlign==='right'?'end':'middle';
           const baseFill=globalThis.GlaukaNodeText?.color(node)||(isRoot?'#fff':NeuroMapGraphics.light()?'#152139':'#f1f5f9');
           const svgFam=globalThis.GlaukaNodeText?.svgFamily(node)||'Inter, -apple-system, sans-serif';
+          const buzanSvgLabel=this.app.state.branchStyle==='buzan-curve'&&!isRoot&&!node.objectArt?this._buzanLabels?.get(node.logicalId||node.id):null;
+          const svgRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&globalThis.GlaukaNodeText?.styleRunsForLines?GlaukaNodeText.styleRunsForLines(node,lines,{fontWeight:m.fontWeight??node.fontWeight??400,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:baseFill,highlight:node.fontHighlight}):null;
           lines.forEach((line,i)=>{
             const highlight=/^#[0-9a-f]{6}$/i.test(node.fontHighlight||'')?node.fontHighlight:null;
-            if(highlight&&line){
+            if(highlight&&line&&!buzanSvgLabel){
               const tx=labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0);
               const textWidth=Math.min(m.textWidth||240,String(line).length*(m.fontSize||18)*.65);
               const xx=tx-(labelAlign==='right'?textWidth:labelAlign==='center'?textWidth/2:0);
               const yy=m.y+(isRoot?0:-2)+(i-(lines.length-1)/2)*lineH;
               nodeElements.push('<rect x="'+(xx-2).toFixed(2)+'" y="'+(yy-lineH*.45).toFixed(2)+'" width="'+(textWidth+4).toFixed(2)+'" height="'+(lineH*.94).toFixed(2)+'" rx="3" fill="'+highlight+'" fill-opacity=".54"/>');
             }
-            const buzanLabel=this.app.state.branchStyle==='buzan-curve'&&!node.illustration?.svg&&!node.objectArt&&!node.fontUnderline&&!node.fontStrike?this._buzanLabels?.get(node.logicalId||node.id):null;
+            const buzanLabel=buzanSvgLabel;
             if(buzanLabel&&line){
               const meas=this.app.layout.measureCtx;
-              if(meas)meas.font=`${node.fontItalic?'italic ':''}${m.fontWeight??400} ${m.fontSize||18}px ${svgFam}`;
+              const charStyle=[];
+              if(svgRuns&&svgRuns[i])for(const r of svgRuns[i])for(const ch of r.text)charStyle.push(r);
               const graphemes=typeof Intl!=='undefined'&&Intl.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(line)].map(x=>x.segment):[...line];
-              const widths=graphemes.map(ch=>meas?meas.measureText(ch).width:(m.fontSize||18)*.55);
+              const widths=graphemes.map((ch,gi)=>{
+                const r=charStyle[gi];
+                if(meas)meas.font=`${(r?r.italic:node.fontItalic)?'italic ':''}${r?r.weight:(m.fontWeight??400)} ${m.fontSize||18}px ${svgFam}`;
+                return meas?meas.measureText(ch).width:(m.fontSize||18)*.55;
+              });
               const total=widths.reduce((a,b)=>a+b,0)||1,scaleW=Math.min(1,buzanLabel.textWidth/total);
               const lineWidth=total*scaleW,lift=(lines.length-1-i)*lineH;
               let cursor=0;
               graphemes.forEach((ch,gi)=>{
                 const center=(cursor+widths[gi]/2)*scaleW;cursor+=widths[gi];
-                if(!ch.trim())return;
-                const fromEnd=lineWidth-center;
-                const dist=buzanLabel.endInset+(buzanLabel.dir===1?fromEnd:buzanLabel.textWidth-fromEnd);
+                const r=charStyle[gi];
+                const hl=r?.highlight||(!svgRuns?highlight:null);
+                if(!ch.trim()&&!hl)return;
+                const dist=NeuroMapGraphics.buzanGlyphDist(buzanLabel,buzanLabel.dir,lines.length,center,lineWidth);
                 const pt=NeuroMapGraphics.buzanLabelPoint({label:buzanLabel},dist);
                 const px=pt.x+Math.sin(pt.angle)*lift,py=pt.y-Math.cos(pt.angle)*lift;
-                nodeElements.push(`<text transform="rotate(${(pt.angle*180/Math.PI).toFixed(2)} ${px.toFixed(2)} ${py.toFixed(2)})" x="${px.toFixed(2)}" y="${py.toFixed(2)}" fill="${baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="middle">${escapeXml(ch)}</text>`);
+                const deg=(pt.angle*180/Math.PI).toFixed(2);
+                if(hl)nodeElements.push(`<rect transform="rotate(${deg} ${px.toFixed(2)} ${py.toFixed(2)})" x="${(px-widths[gi]*scaleW/2).toFixed(2)}" y="${(py-lineH*.8).toFixed(2)}" width="${(widths[gi]*scaleW).toFixed(2)}" height="${(lineH*.94).toFixed(2)}" fill="${hl}" fill-opacity=".54"/>`);
+                if(ch.trim())nodeElements.push(`<text transform="rotate(${deg} ${px.toFixed(2)} ${py.toFixed(2)})" x="${px.toFixed(2)}" y="${py.toFixed(2)}" fill="${r?.color||baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${r?r.weight:(m.fontWeight??400)}" font-style="${(r?r.italic:node.fontItalic)?'italic':'normal'}" text-decoration="${[(r?r.underline:node.fontUnderline)?'underline':'',(r?r.strike:node.fontStrike)?'line-through':''].filter(Boolean).join(' ')||'none'}" text-anchor="middle">${escapeXml(ch)}</text>`);
               });
             }else{
             nodeElements.push(`<text x="${(labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0)).toFixed(2)}" y="${(m.y+(isRoot?0:-2)+(i-(lines.length-1)/2)*lineH).toFixed(2)}" dominant-baseline="central" fill="${globalThis.GlaukaNodeText?.color(node)||(isRoot?'#fff':NeuroMapGraphics.light()?'#152139':'#f1f5f9')}" font-family="${globalThis.GlaukaNodeText?.svgFamily(node)||'Inter, -apple-system, sans-serif'}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-decoration="${[node.fontUnderline?'underline':'',node.fontStrike?'line-through':''].filter(Boolean).join(' ')||'none'}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="${anchor}">${escapeXml(line)}</text>`);

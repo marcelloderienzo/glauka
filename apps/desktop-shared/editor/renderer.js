@@ -163,8 +163,10 @@
           if (!nodeMetrics) return null;
           anchorX = nodeMetrics.x;
           anchorY = nodeMetrics.y;
-          cx = nodeMetrics.x + (imgItem.offset?.dx ?? 0);
-          cy = nodeMetrics.y + (imgItem.offset?.dy ?? -84);
+          const eff=this.state.branchStyle==='buzan-curve'&&globalThis.NeuroMapGraphics?.buzanImageOffset
+            ?NeuroMapGraphics.buzanImageOffset(imgItem,nodeMetrics):null;
+          cx = nodeMetrics.x + (eff?eff.dx:(imgItem.offset?.dx ?? 0));
+          cy = nodeMetrics.y + (eff?eff.dy:(imgItem.offset?.dy ?? -84));
         }
 
         const w = Number(imgItem.width || 135);
@@ -285,6 +287,18 @@
         }
         const underlineEndX = cLayout.attachOutX;
         const underlineEndY = cLayout.attachOutY;
+        let imageOverhang=0;
+        if(this.state.branchStyle==='buzan-curve'&&globalThis.NeuroMapGraphics?.buzanImageOffset){
+          for(const img of this.state.images||[]){
+            if(img.mode!=='attached'||img.attachedNodeId!==parent.id)continue;
+            const eff=NeuroMapGraphics.buzanImageOffset(img,pLayout);
+            const w=Number(img.width)||135;
+            imageOverhang=Math.max(imageOverhang,dir===1
+              ?pLayout.x+eff.dx+w/2-startX
+              :startX-(pLayout.x+eff.dx-w/2));
+          }
+          imageOverhang=Math.max(0,imageOverhang);
+        }
 
         const dx = endX - startX;
         const dy = endY - startY;
@@ -310,6 +324,7 @@
           endY,
           underlineEndX,
           underlineEndY,
+          imageOverhang,
           cp1x,
           cp1y,
           cp2x,
@@ -1007,34 +1022,85 @@
 
 
       drawBuzanLabel(ctx,node,m,label){
-        // Every line follows the branch curve glyph by glyph. The bottom
-        // line rests 2.2px above the ribbon; upper lines stack on parallel
-        // curves, all anchored at the junction end of the branch.
+        // Every line follows the branch curve glyph by glyph, including
+        // mixed formatting: bold/italic/colour/highlight/underline/strike
+        // are painted per glyph on the curve, never as a rotated block
+        // whose bottom line sinks into the ribbon. The bottom line rests
+        // 2.2px above the ribbon; upper lines stack on parallel curves.
         const lines=(m.lines&&m.lines.length?m.lines:[node.text]);
         const dir=node.side==='left'?-1:1;
         const lineHeight=m.lineHeight||Math.ceil((m.fontSize||15)*1.24);
+        const fontSize=m.fontSize||15;
+        const baseColor=globalThis.GlaukaNodeText?.color(node)||ctx.fillStyle;
+        const lineRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&globalThis.GlaukaNodeText?.styleRunsForLines
+          ?GlaukaNodeText.styleRunsForLines(node,lines,{fontWeight:m.fontWeight??node.fontWeight??400,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:baseColor,highlight:node.fontHighlight}):null;
+        const baseFont=ctx.font;
         ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';
         lines.forEach((text,lineIndex)=>{
           const graphemes=typeof Intl!=='undefined'&&Intl.Segmenter
             ?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(s=>s.segment)
             :[...text];
-          const widths=graphemes.map(ch=>ctx.measureText(ch).width);
+          // Per-character style from the runs of this line.
+          const charStyle=[];
+          if(lineRuns&&lineRuns[lineIndex]){
+            for(const run of lineRuns[lineIndex])for(const ch of run.text)charStyle.push(run);
+          }
+          const styleAt=i=>charStyle[i]||null;
+          const widths=graphemes.map((ch,i)=>{
+            const run=styleAt(i);
+            ctx.font=run&&globalThis.GlaukaNodeText?.runCssFont?GlaukaNodeText.runCssFont(node,run,fontSize):baseFont;
+            return ctx.measureText(ch).width;
+          });
           const total=widths.reduce((a,b)=>a+b,0)||1;
           const scale=Math.min(1,label.textWidth/total);
           const lineWidth=total*scale;
           const lift=(lines.length-1-lineIndex)*lineHeight;
-          let cursor=0;
+          let cursor=0,charIndex=0;
           graphemes.forEach((ch,i)=>{
             const center=(cursor+widths[i]/2)*scale;cursor+=widths[i];
-            if(!ch.trim())return;
-            const fromEnd=lineWidth-center;
-            const dist=label.endInset+(dir===1?fromEnd:label.textWidth-fromEnd);
+            const run=styleAt(charIndex);charIndex+=ch.length;
+            if(!ch.trim()&&!(run?.highlight))return;
+            const dist=NeuroMapGraphics.buzanGlyphDist(label,dir,lines.length,center,lineWidth);
             const pt=NeuroMapGraphics.buzanLabelPoint({label},dist);
             const nx=Math.sin(pt.angle),ny=-Math.cos(pt.angle);
             ctx.save();ctx.translate(pt.x+nx*lift,pt.y+ny*lift);ctx.rotate(pt.angle);
-            ctx.fillText(ch,0,0);ctx.restore();
+            const highlight=run?.highlight||(!lineRuns&&/^#[0-9a-f]{6}$/i.test(node.fontHighlight||'')?node.fontHighlight:null);
+            if(highlight){
+              ctx.save();ctx.globalAlpha*=.54;ctx.fillStyle=highlight;
+              ctx.fillRect(-widths[i]*scale/2,-lineHeight*.8,widths[i]*scale,lineHeight*.94);
+              ctx.restore();
+            }
+            ctx.font=run&&globalThis.GlaukaNodeText?.runCssFont?GlaukaNodeText.runCssFont(node,run,fontSize):baseFont;
+            ctx.fillStyle=run?.color||baseColor;
+            if(ch.trim())ctx.fillText(ch,0,0);
+            const hairline=Math.max(.8,fontSize/16);
+            if(run?.strike||(!lineRuns&&node.fontStrike)){
+              ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=hairline;
+              ctx.beginPath();ctx.moveTo(-widths[i]*scale/2,-fontSize*.3);ctx.lineTo(widths[i]*scale/2,-fontSize*.3);ctx.stroke();ctx.restore();
+            }
+            if(run?.underline||(!lineRuns&&node.fontUnderline)){
+              ctx.save();ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=hairline;
+              ctx.beginPath();ctx.moveTo(-widths[i]*scale/2,fontSize*.17);ctx.lineTo(widths[i]*scale/2,fontSize*.17);ctx.stroke();ctx.restore();
+            }
+            ctx.restore();
           });
         });
+        // Illustration icon: sits above the reading start of the top line,
+        // on the curve, instead of forcing the whole label into a block.
+        if(node.illustration?.svg&&m.iconSize){
+          const icon=this.getOrLoadImage(nm54IconUri(node.illustration));
+          if(icon){
+            const size=m.iconSize;
+            const dist=dir===1?label.endInset+label.textWidth-size/2:label.endInset+size/2;
+            const pt=NeuroMapGraphics.buzanLabelPoint({label},dist);
+            const lift=(lines.length-1)*lineHeight+fontSize*.95+size/2;
+            const nx=Math.sin(pt.angle),ny=-Math.cos(pt.angle);
+            const origin=this.devicePoint(pt.x+nx*lift-size/2,pt.y+ny*lift-size/2);
+            const edge=this.deviceLen(size);
+            ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+            ctx.drawImage(icon,origin.x,origin.y,edge,edge);
+          }
+        }
         ctx.restore();
       }
 
@@ -1149,10 +1215,9 @@
           ctx.textBaseline = 'middle';
           if(!hideDetail){
             const buzanLabel=this.state.branchStyle==='buzan-curve'&&plain&&
-              !node.illustration?.svg&&!node.objectArt
+              !node.objectArt
               ?this._buzanLabels?.get(logicalId):null;
-            const buzanSimple=buzanLabel&&!node.textStyles?.length&&!node.fontHighlight&&
-              !node.fontUnderline&&!node.fontStrike&&!m.marksWidth&&
+            const buzanSimple=buzanLabel&&
               (!node.labelAlign||node.labelAlign==='center');
             if(buzanSimple&&!this.isEditingLabel(node,ctx)){
               this.drawBuzanLabel(ctx,node,m,buzanLabel);
@@ -1164,7 +1229,7 @@
           }
         }
 
-        if(!globalThis.NeuroMapCanvasPremium?.paintAffordances(this,{node,m,x,y,isDragTarget,isSnapTarget,logicalId})){
+        if(!globalThis.NeuroMapCanvasPremium?.paintAffordances(this,{node,m,x,y,isDragTarget,isSnapTarget,isSelected,isHovered,logicalId})){
         if (isDragTarget || isSnapTarget) {
           this.roundRectPath(x - 6, y - 6, m.width + 12, m.height + 12, 16);
           ctx.setLineDash([5, 4]);
@@ -1178,11 +1243,12 @@
           const dir = this.state.branchStyle==='radial' ? (m.x>=0?1:-1) : (node.side === 'right' ? 1 : -1);
           const badgeX = m.x + dir * (m.width / 2 + (this.state.branchStyle==='buzan-curve'?0:12));
           const badgeY = m.y + m.height / 2 - 2;
-          const badgeR = 9;
+          const buzanIdle=this.state.branchStyle==='buzan-curve'&&!node.collapsed&&!isSelected&&!isHovered&&!this._nmNavExport;
+          const badgeR = buzanIdle?3.4:9;
 
           ctx.beginPath();
           ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
-          ctx.fillStyle = node.collapsed ? node.color : '#1e293b';
+          ctx.fillStyle = buzanIdle ? node.color : node.collapsed ? node.color : '#1e293b';
           ctx.fill();
           ctx.lineWidth = 1.5;
           ctx.strokeStyle = node.color;
@@ -1193,7 +1259,7 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           const badge=this.devicePoint(badgeX, badgeY + 0.5);
-          ctx.fillText(node.collapsed ? '+' : '−', badge.x, badge.y);
+          if(!buzanIdle)ctx.fillText(node.collapsed ? '+' : '−', badge.x, badge.y);
         }
         }
 

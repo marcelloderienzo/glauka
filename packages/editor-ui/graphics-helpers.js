@@ -202,6 +202,18 @@
  // its children's start width. Pure geometry: canvas, SVG export and drag
  // preview agree.
  const BUZAN_WIDTHS=[[16.5,4.6],[4.6,2.8],[2.8,1.9],[1.9,1.45],[1.45,1.1]];
+ function buzanImageOffset(image,metrics){
+  // Buzan only: an attached picture must never cover its own label block.
+  // The saved offset is untouched; the effective placement keeps the whole
+  // picture above the label (or below it, if the user put it there), and
+  // layout reserves that real footprint so neighbours move aside.
+  const dx=Number(image?.offset?.dx)||0;
+  const rawDy=Number(image?.offset?.dy);
+  const dy=Number.isFinite(rawDy)?rawDy:-84;
+  const h=Number(image?.height)>0?Number(image.height):100;
+  const clear=(Number(metrics?.height)||38)/2+h/2+14;
+  return {dx,dy:dy>0?Math.max(dy,clear):Math.min(dy,-clear)};
+ }
  function buzanCurve(g){
   const dir=g.dir===1?1:-1;
   const depth=Math.max(1,g.cLayout?.depth||1);
@@ -212,33 +224,59 @@
   const junction={x:g.underlineEndX,y:g.underlineEndY};
   const span=Math.max(30,Math.abs(junction.x-start.x));
   const dy=junction.y-start.y;
-  const multi=(g.cLayout?.lines||[]).length>1;
-  // Soft iMindMap centreline: the branch leaves its parent on a fuller
-  // tangent, rises/descends in one gentle arc and flattens toward the
-  // tip, so the word rests on a near-horizontal final run. Tangents are
-  // fractions of the chord angle, never the chord itself: no straight
-  // diagonal sticks, no angular fan.
-  const chord=Math.atan2(dy,span);
-  const endCap=(depth<=1?.28:.32)*(multi?.8:1);
-  const endAngle=Math.max(-endCap,Math.min(endCap,chord*.24));
-  const startCap=(depth<=1?.52:.42)*(multi?.8:1);
-  const startAngle=Math.max(-startCap,Math.min(startCap,chord*(depth<=1?.80:.50)));
-  const cp1={x:start.x+dir*Math.cos(startAngle)*Math.max(28,span*.38),
-             y:start.y+Math.sin(startAngle)*Math.max(28,span*.38)};
-  const cp2={x:junction.x-dir*Math.cos(endAngle)*Math.max(40,span*.62),
-             y:junction.y-Math.sin(endAngle)*Math.max(40,span*.62)};
-  const steps=96,upper=[],lower=[],center=[],widths=[],tangents=[];
+  const textWidth=Math.max(10,Number(g.cLayout?.textWidth)||
+   Math.max(10,(Number(g.cLayout?.width)||120)-32));
+  const fontSize=Number(g.cLayout?.fontSize)||15;
+  const endInset=depth<=1?9:7;
+  // Long-text geometry (the root fix for letters crossing other branches):
+  // the branch completes its vertical travel in the gap BEFORE the label
+  // column, then runs almost flat under the words to the junction. The
+  // whole label block therefore stays inside the lane the layout reserved
+  // for it, however many lines it has; sibling ribbons, which travel in
+  // their own gap and flatten in their own lane, cannot cross it.
+  // A gentle residual rise (<=10px over the whole label) keeps the soft
+  // Buzan slope without leaving the reserved lane.
+  const labelRun=Math.max(24,Math.min(span-24,endInset+textWidth+16));
+  const run=Math.max(24,span-labelRun);
+  const rise=Math.min(10,Math.abs(dy)*.05,textWidth*.07);
+  const yFlat=junction.y-Math.sign(dy)*rise;
+  const travel=yFlat-start.y;
+  // Concave ease: leaves the parent heading for the child (radiating fan),
+  // flattening continuously into the label run. If a picture attached to
+  // the parent overhangs the junction, the branch first runs flat under
+  // the picture and only then rises/descends, so it never crosses it.
+  const overhang=Math.max(0,Number(g.imageOverhang)||0);
+  const u0=Math.max(0,Math.min(.72,overhang/run));
+  // Quintic Hermite ease: C2-smooth into the flat label run (no hockey-
+  // stick corner), with a fuller initial tangent on primaries. When a
+  // parent picture overhangs, the initial tangent is zero: the branch
+  // runs flat under the picture, then bends away.
+  const m0=u0>0?0:Math.max(.3,Math.min(depth<=1?1.25:1.05,
+   1.35*run/Math.max(1,Math.abs(travel))));
+  const quintic=v=>m0*v+(10-6*m0)*v*v*v+(8*m0-15)*v*v*v*v+(6-3*m0)*v*v*v*v*v;
+  const quinticSlope=v=>m0+3*(10-6*m0)*v*v+4*(8*m0-15)*v*v*v+5*(6-3*m0)*v*v*v*v;
+  const ease=u=>{
+   if(u<=0)return 0;if(u>=1)return 1;
+   return quintic(Math.max(0,Math.min(1,(u-u0)/(1-u0))));
+  };
+  const easeSlope=u=>{
+   if(u<=u0)return m0/(1-u0);
+   if(u>=1)return 0;
+   return quinticSlope(Math.max(0,Math.min(1,(u-u0)/(1-u0))))/(1-u0);
+  };
+  // q = outward distance from the parent junction, 0..span.
+  const yAt=q=>q<run?start.y+travel*ease(q/run)
+   :yFlat+(junction.y-yFlat)*Math.min(1,(q-run)/labelRun);
+  const slopeAt=q=>q<run?travel*easeSlope(q/run)/run
+   :(junction.y-yFlat)/labelRun;
+  const steps=160,upper=[],lower=[],center=[],widths=[],tangents=[];
   for(let i=0;i<=steps;i++){
-   const t=i/steps,u=1-t;
-   const x=u*u*u*start.x+3*u*u*t*cp1.x+3*u*t*t*cp2.x+t*t*t*junction.x;
-   const y=u*u*u*start.y+3*u*u*t*cp1.y+3*u*t*t*cp2.y+t*t*t*junction.y;
-   const vx=3*u*u*(cp1.x-start.x)+6*u*t*(cp2.x-cp1.x)+3*t*t*(junction.x-cp2.x);
-   const vy=3*u*u*(cp1.y-start.y)+6*u*t*(cp2.y-cp1.y)+3*t*t*(junction.y-cp2.y);
-   const len=Math.hypot(vx,vy)||1;
-   // Organic taper: full near the base, progressive thinning, soft tip.
-   const w=endWidth+(startWidth-endWidth)*Math.pow(u,.72);
-   center.push({x,y});widths.push(w);tangents.push({x:vx/len,y:vy/len});
-   let nx=-vy/len,ny=vx/len;
+   const q=span*i/steps,x=start.x+dir*q,y=yAt(q);
+   const slope=slopeAt(q),len=Math.hypot(1,slope)||1;
+   const tx=dir/len,ty=slope/len;
+   const w=endWidth+(startWidth-endWidth)*Math.pow(1-q/span,.72);
+   center.push({x,y});widths.push(w);tangents.push({x:tx,y:ty});
+   let nx=-ty,ny=tx;
    if(ny>0){nx=-nx;ny=-ny;}
    upper.push({x:x+nx*w/2,y:y+ny*w/2});
    lower.push({x:x-nx*w/2,y:y-ny*w/2});
@@ -261,18 +299,19 @@
     angle:Math.max(-.72,Math.min(.72,Math.atan2(reading.y,reading.x))),
     dist:distFromJunction[i],width:widths[i]};
   });
-  const textWidth=Math.max(10,Number(g.cLayout?.textWidth)||
-   Math.max(10,(Number(g.cLayout?.width)||120)-32));
-  const fontSize=Number(g.cLayout?.fontSize)||15;
-  const endInset=depth<=1?9:7;
   const label={
    path:labelPath,textWidth,fontSize,endInset,
-   gapPx:lift,
+   gapPx:lift,flatRun:labelRun,travelRun:run,
    occupancy:textWidth/Math.max(1,distFromJunction[0]),
    segmentLength:distFromJunction[0],
   };
   label.mid=buzanLabelPoint({label,dir},endInset+textWidth/2);
-  label.center={x:label.mid.x,y:label.mid.y-fontSize*.34,angle:label.mid.angle};
+  // Centre of the WHOLE label block (selection capsule, styled labels):
+  // upper lines stack above the bottom line, so shift up by half the stack.
+  const lineCount=Math.max(1,(g.cLayout?.lines||[]).length||1);
+  const lineHeight=Number(g.cLayout?.lineHeight)||Math.ceil(fontSize*1.24);
+  label.center={x:label.mid.x,
+   y:label.mid.y-(lineCount-1)*lineHeight/2-fontSize*.34,angle:label.mid.angle};
   const f=n=>Number(n).toFixed(2);
   // Rounded tip: a half-disc cap around the junction, bulging along the
   // end tangent by at most half the (thin) end width.
@@ -286,9 +325,12 @@
   const outline=[...upper,...capPts,...lower.slice().reverse()];
   const path='M '+outline.map(p=>f(p.x)+' '+f(p.y)).join(' L ')+' Z';
   const tangentDeg=tangents.map(t=>Math.atan2(t.y,Math.abs(t.x))*180/Math.PI);
+  const cp1={x:start.x+dir*run*.4,y:yAt(run*.4)};
+  const cp2={x:junction.x-dir*labelRun*.5,y:yAt(run+labelRun*.5)};
   return {path,upper,lower,center,widths,angle:label.mid.angle,start,
    tip:junction,junction,cp1,cp2,startWidth,endWidth,depth,dir,label,
-   startAngle,endAngle,chordAngle:chord,
+   startAngle:Math.atan(slopeAt(0)),endAngle:Math.atan(slopeAt(span)),
+   chordAngle:Math.atan2(dy,span),
    maxTangentDeg:Math.max(...tangentDeg.map(Math.abs))};
  }
  // Baseline point at an arc distance measured back from the junction.
@@ -308,8 +350,18 @@
   }
   return{...pts[pts.length-1]};
  }
+ function buzanGlyphDist(label,dir,lineCount,center,lineWidth){
+  // Single word: ends at the junction tip (right) / spans the run (left).
+  // Multi-line paragraph: lines align at the reading-start edge, ragged
+  // at the other, like ordinary text resting on the branch.
+  if(lineCount>1)return dir===1
+   ?label.endInset+label.textWidth-center
+   :label.endInset+center;
+  const fromEnd=lineWidth-center;
+  return label.endInset+(dir===1?fromEnd:label.textWidth-fromEnd);
+ }
  function buzanShape(g,node){
-  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.dir,g.cLayout?.depth,g.cLayout?.textWidth,g.cLayout?.fontSize,g.strokeScale].join('|');
+  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.dir,g.cLayout?.depth,g.cLayout?.textWidth,g.cLayout?.width,g.cLayout?.fontSize,g.strokeScale,g.imageOverhang||0].join('|');
   const cached=node&&ribbonCache.get(node);
   if(cached?.buzanSignature===signature)return cached.buzan;
   const curve=buzanCurve(g);
@@ -319,11 +371,13 @@
   return out;
  }
  function separateSubtrees(layout,root){
+  const effOff=(im,m)=>layout.branchStyle==='buzan-curve'?buzanImageOffset(im,m)
+   :{dx:Number(im.offset?.dx)||0,dy:Number(im.offset?.dy??-84)||0};
   const images=new Map();
   for(const image of layout._nmImages||[])if(image.mode==='attached'){
    const list=images.get(image.attachedNodeId)||[];list.push(image);images.set(image.attachedNodeId,list);
   }
-  const occupied=(node,m,dir)=>Math.max(m.width/2+(dir>0?Math.min(3,node.markers?.length||0)*19+2:0),...(images.get(node.logicalId||node.id)||[]).map(im=>im.width/2+dir*(Number(im.offset?.dx)||0)));
+  const occupied=(node,m,dir)=>Math.max(m.width/2+(dir>0?Math.min(3,node.markers?.length||0)*19+2:0),...(images.get(node.logicalId||node.id)||[]).map(im=>im.width/2+dir*effOff(im,m).dx));
   const shift=(node,dx,dy)=>walkVisible(node,current=>{
    const m=layout.getLayout(current.id);if(!m)return;
    m.x+=dx;m.y+=dy;
@@ -340,7 +394,7 @@
     const box={minX:m.x-m.width/2,maxX:m.x+m.width/2,minY:m.y-m.height/2,maxY:m.y+m.height/2};
     if(node.markers?.length){box.maxX+=20+19*(Math.min(3,node.markers.length)-1);box.minY-=5;}
     for(const im of images.get(node.logicalId||node.id)||[]){
-     const x=m.x+(Number(im.offset?.dx)||0),y=m.y+(Number(im.offset?.dy??-84)||0);
+     const off=effOff(im,m),x=m.x+off.dx,y=m.y+off.dy;
      include(box,{minX:x-im.width/2,maxX:x+im.width/2,minY:y-im.height/2,maxY:y+im.height/2});
     }
     const children=node.collapsed?[]:(node.children||[]).filter(n=>!n.isFloating&&!n.isSummary);
@@ -354,7 +408,7 @@
     for(const group of groups){let bottom=-Infinity;
      for(const child of group){const b=boxes.get(child),c=layout.getLayout(child.id);if(!b||!c)continue;
       const dir=child.side==='left'?-1:1,forward=dir*(c.x-m.x)-occupied(node,m,dir)-occupied(child,c,-dir);
-      const dx=dir*Math.max(0,20-forward),dy=Math.max(0,bottom+Math.max(12,layout.verticalGap||0)-b.minY);
+      const dx=dir*Math.max(0,(layout.branchStyle==='buzan-curve'?8:20)-forward),dy=Math.max(0,bottom+Math.max(12,layout.verticalGap||0)-b.minY);
       if(dx||dy){shift(child,dx,dy);b.minX+=dx;b.maxX+=dx;b.minY+=dy;b.maxY+=dy;}
       bottom=b.maxY;include(box,b);
      }
@@ -396,7 +450,9 @@
    const b={minX:m.x-m.width/2,maxX:m.x+m.width/2,minY:m.y-m.height/2,maxY:m.y+m.height/2};
    if(node.markers?.length){b.maxX+=20+19*(Math.min(3,node.markers.length)-1);b.minY-=5;}
    for(const im of images.get(node.logicalId||node.id)||[]){
-    const x=m.x+(Number(im.offset?.dx)||0),y=m.y+(Number(im.offset?.dy??-84)||0);
+    const off=layout.branchStyle==='buzan-curve'?buzanImageOffset(im,m)
+     :{dx:Number(im.offset?.dx)||0,dy:Number(im.offset?.dy??-84)||0};
+    const x=m.x+off.dx,y=m.y+off.dy;
     include(b,{minX:x-im.width/2,maxX:x+im.width/2,minY:y-im.height/2,maxY:y+im.height/2});
    }
    if(node.boundary?.enabled){b.minX-=16;b.maxX+=16;b.minY-=node.boundary.title?41:14;b.maxY+=14;}

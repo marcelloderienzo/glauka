@@ -88,7 +88,7 @@
    const measure=n=>{
     if(sizes.has(n.id))return sizes.get(n.id);
     const m=this.nodeLayoutMap.get(n.id)||this.measureNode(n,depths.get(n.id)||1);let top=m.height/2,bottom=top;
-    for(const image of attachedImages.get(n.id)||[]){const dy=Number(image.offset?.dy??-84)||0,h=Number(image.height)||100;top=Math.max(top,h/2-dy);bottom=Math.max(bottom,h/2+dy);}const box={height:m.height,top,bottom};sizes.set(n.id,box);return box;
+    for(const image of attachedImages.get(n.id)||[]){const dy=this.branchStyle==='buzan-curve'&&root.NeuroMapGraphics?.buzanImageOffset?root.NeuroMapGraphics.buzanImageOffset(image,m).dy:Number(image.offset?.dy??-84)||0,h=Number(image.height)||100;top=Math.max(top,h/2-dy);bottom=Math.max(bottom,h/2+dy);}const box={height:m.height,top,bottom};sizes.set(n.id,box);return box;
    };
    const planner=config.overflowMode==='expand'?root.NeuroMapCore.planAdaptiveContinuation:root.NeuroMapCore.planContinuation;
    const baseParams={...config,bias:this.balanceBias??this._nmBias??50,gap:this.verticalGap,primaryGap:this.primaryGroupGap};
@@ -169,7 +169,7 @@
      }
     };visual.children.forEach(reverse);
     const local=compute.call(this,visual,...args),box=this.computeBoundingBox([]);
-    for(const [id,m]of this.nodeLayoutMap)for(const image of this._nmImageMap?.get(id)||[]){const x=m.x+(Number(image.offset?.dx)||0),y=m.y+(Number(image.offset?.dy??-84)||0),w=Number(image.width)||135,h=Number(image.height)||100;box.minX=Math.min(box.minX,x-w/2-40);box.maxX=Math.max(box.maxX,x+w/2+40);box.minY=Math.min(box.minY,y-h/2-40);box.maxY=Math.max(box.maxY,y+h/2+40);}
+    for(const [id,m]of this.nodeLayoutMap)for(const image of this._nmImageMap?.get(id)||[]){const off=this.branchStyle==='buzan-curve'&&root.NeuroMapGraphics?.buzanImageOffset?root.NeuroMapGraphics.buzanImageOffset(image,m):{dx:Number(image.offset?.dx)||0,dy:Number(image.offset?.dy??-84)||0},x=m.x+off.dx,y=m.y+off.dy,w=Number(image.width)||135,h=Number(image.height)||100;box.minX=Math.min(box.minX,x-w/2-40);box.maxX=Math.max(box.maxX,x+w/2+40);box.minY=Math.min(box.minY,y-h/2-40);box.maxY=Math.max(box.maxY,y+h/2+40);}
     const direction=i%2?1:-1;
     const dx=!i?0:direction===1?outerRight+48-box.minX:outerLeft-48-box.maxX;
     for(const [id,m]of this.nodeLayoutMap){

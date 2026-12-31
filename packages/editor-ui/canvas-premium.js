@@ -285,7 +285,7 @@
   }
   function paintAffordances(renderer, spec) {
     const ctx = renderer?.ctx;
-    const { node, m, isDragTarget, isSnapTarget } = spec || {};
+    const { node, m, isDragTarget, isSnapTarget, isSelected, isHovered } = spec || {};
     if (!ctx || !node || !m) return false;
     const palette = colors();
     const exporting = !!(renderer._nmNavExport || renderer._nmMotionExport);
@@ -304,13 +304,21 @@
       const id = spec.logicalId || node.logicalId || node.id;
       if (!renderer._nmBadgeGeom) renderer._nmBadgeGeom = new Map();
       renderer._nmBadgeGeom.set(id, box);
+      // Buzan/iMindMap: at rest the junction is just a small elegant dot
+      // in the branch colour; it expands to the +/- control on hover,
+      // selection or when collapsed. Hit area (badgeBox + slop) is
+      // unchanged, so the small dot stays easy to tap/click.
+      const buzanIdle = renderer.state?.branchStyle === "buzan-curve" &&
+        !node.collapsed && !isSelected && !isHovered && !exporting;
+      const drawBox = buzanIdle ? { ...box, rx: 3.4, ry: 3.4 } : box;
       ctx.save();
-      ellipse(ctx, box);
-      ctx.fillStyle = palette.badgeSurface;
+      ellipse(ctx, drawBox);
+      ctx.fillStyle = buzanIdle ? (node.color || palette.focus) : palette.badgeSurface;
       ctx.fill();
-      ctx.lineWidth = 1.25;
-      ctx.strokeStyle = palette.focus;
+      ctx.lineWidth = buzanIdle ? 1.4 : 1.25;
+      ctx.strokeStyle = buzanIdle ? palette.badgeText : palette.focus;
       ctx.stroke();
+      if (buzanIdle) { ctx.restore(); root.GlaukaNodeLinks?.paint?.(renderer, node, m); return true; }
       ctx.fillStyle = palette.badgeText;
       ctx.font = '600 11px ui-monospace, "JetBrains Mono", monospace';
       ctx.textAlign = "center";
@@ -343,12 +351,12 @@
     ctx.restore();
     return true;
   }
-  function badgeAt(app, clientX, clientY) {
+  function badgeAt(app, clientX, clientY, padPx) {
     const geom = app.renderer?._nmBadgeGeom;
     if (!geom || typeof app.renderer.screenToWorld !== "function") return null;
     const p = app.renderer.screenToWorld(clientX, clientY);
     const zoom = Math.max(0.05, app.renderer.camera?.zoom || 1);
-    const slop = 12 / zoom;
+    const slop = (padPx == null ? 12 : padPx) / zoom;
     for (const [id, box] of geom) {
       const dx = (p.x - box.cx) / (box.rx + slop);
       const dy = (p.y - box.cy) / (box.ry + slop);
@@ -379,6 +387,13 @@
     const find = App.prototype.findHit;
     if (find) {
       App.prototype.findHit = function (x, y) {
+        // Buzan: the badge dot sits exactly on the junction, at the edge
+        // of the node box, so it must win over the node hit or collapse
+        // by clicking the junction would never fire. Tight pad only.
+        if (this.state?.branchStyle === "buzan-curve") {
+          const dot = badgeAt(this, x, y, 5);
+          if (dot) return { type: "badge", item: dot };
+        }
         const hit = find.apply(this, arguments);
         if (hit) return hit;
         const badge = badgeAt(this, x, y);
