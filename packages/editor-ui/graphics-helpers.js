@@ -192,6 +192,63 @@
   const path=ribbonPath(g,node),entry=ribbonCache.get(node);
   return entry.shape||(entry.shape=new Path2D(path));
  }
+
+ // Tony Buzan / iMindMap curve: the branch leaves the parent thick, rises
+ // (or falls) in one continuous sweep and runs UNDER the label with the
+ // label's own slope, tapering to a soft tip beyond the word. Pure function
+ // of branch geometry, so canvas, SVG export and drag preview agree.
+ function buzanCurve(g){
+  const dir=g.dir===1?1:-1;
+  const cx=g.cLayout?g.cLayout.x:(g.endX+g.underlineEndX)/2;
+  const baseY=g.underlineEndY-8;
+  const dx=g.endX-g.startX, dy=g.endY-g.startY;
+  const span=Math.max(24,Math.abs(g.underlineEndX-g.startX));
+  // Reading angle: text always reads left-to-right, never upside down.
+  // Outward slope is mirrored on the left side; clamp keeps it elegant.
+  const raw=Math.atan2(dy,Math.max(40,Math.abs(dx)));
+  const multi=(g.cLayout?.lines||[]).length>1;
+  const angle=Math.max(-.32,Math.min(.32,dir*raw*.46))*(multi?.3:1);
+  const slope=Math.tan(angle);
+  const tipX=g.underlineEndX+dir*7;
+  const tipY=baseY+slope*(tipX-cx);
+  const start={x:g.startX,y:g.startY}, tip={x:tipX,y:tipY};
+  const cp1={x:g.startX+dir*span*.26,y:g.startY+dy*.45};
+  const back=Math.max(40,span*.28);
+  const cp2={x:tipX-dir*Math.cos(angle)*back,y:tipY-dir*Math.sin(angle)*back};
+  const depth=g.cLayout?.depth||1;
+  const startW=Math.max(6,g.startWidth*1.55);
+  const midW=Math.max(3.6,(depth<=1?11:depth===2?7.5:5));
+  const endW=1.6;
+  const steps=36,upper=[],lower=[],center=[];
+  for(let i=0;i<=steps;i++){
+   const t=i/steps,u=1-t;
+   const x=u*u*u*start.x+3*u*u*t*cp1.x+3*u*t*t*cp2.x+t*t*t*tip.x;
+   const y=u*u*u*start.y+3*u*u*t*cp1.y+3*u*t*t*cp2.y+t*t*t*tip.y;
+   const tx=3*u*u*(cp1.x-start.x)+6*u*t*(cp2.x-cp1.x)+3*t*t*(tip.x-cp2.x);
+   const ty=3*u*u*(cp1.y-start.y)+6*u*t*(cp2.y-cp1.y)+3*t*t*(tip.y-cp2.y);
+   const len=Math.hypot(tx,ty)||1,nx=-ty/len,ny=tx/len;
+   // Two-stage taper: thick trunk -> label ribbon -> soft point.
+   const w=t<.55?midW+(startW-midW)*Math.pow(1-t/.55,1.5)
+                :endW+(midW-endW)*Math.pow(1-(t-.55)/.45,1.2);
+   center.push({x,y});
+   upper.push({x:x+nx*w/2,y:y+ny*w/2});
+   lower.push({x:x-nx*w/2,y:y-ny*w/2});
+  }
+  const f=n=>Number(n).toFixed(2);
+  const path='M '+upper.map(p=>f(p.x)+' '+f(p.y)).join(' L ')+
+    ' L '+lower.slice().reverse().map(p=>f(p.x)+' '+f(p.y)).join(' L ')+' Z';
+  return {path,upper,lower,center,angle,start,tip,cp1,cp2,startWidth:startW,midWidth:midW};
+ }
+ function buzanShape(g,node){
+  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.startWidth,g.dir].join('|');
+  const cached=node&&ribbonCache.get(node);
+  if(cached?.buzanSignature===signature)return cached.buzan;
+  const curve=buzanCurve(g);
+  const shape=typeof Path2D==='function'?new Path2D(curve.path):null;
+  const out={...curve,shape};
+  if(node)ribbonCache.set(node,{...(cached||{}),buzanSignature:signature,buzan:out});
+  return out;
+ }
  function separateSubtrees(layout,root){
   const images=new Map();
   for(const image of layout._nmImages||[])if(image.mode==='attached'){

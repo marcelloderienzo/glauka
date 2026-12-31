@@ -13,8 +13,8 @@ function sample(){
   undo(){Object.assign(this,this.undoStack.pop())},
   findNode(id){const stack=[this.root];while(stack.length){const n=stack.pop();if(n.id===id)return n;stack.push(...(n.children||[]))}return null}};
 }
-test('13 unique presets include borderless labels and reject unapproved shapes',()=>{
- assert.equal(C.PRESETS.length,13);assert.equal(new Set(C.PRESETS.map(x=>x.id)).size,13);
+test('14 unique presets include borderless labels and reject unapproved shapes',()=>{
+ assert.equal(C.PRESETS.length,14);assert.equal(new Set(C.PRESETS.map(x=>x.id)).size,14);
  assert.ok(C.PRESETS.every(p=>C.valid(p)));
  assert.equal(C.personal({nodeShape:'javascript:'}),null);
 });

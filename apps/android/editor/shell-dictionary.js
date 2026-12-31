@@ -28,7 +28,7 @@ const NM_DICT={
  'Dimensione Testo':'Text size','Stile del carattere':'Font weight','Normale':'Regular','Grassetto':'Bold',
  'Colore Ramo / Nodo':'Branch / node color','Colore personalizzato':'Custom tint',
  'MAPPA GLOBALE':'GLOBAL MAP','Palette dei rami':'Preset themes',
- 'Stile dei rami':'Branch style','Linee luminose':'Luminous lines','Organico':'Organic','Rami spessi':'Thick branches','Linea essenziale':'Essential line','Rami a raggiera':'Radial','Ad angolo':'Rounded elbows','Collegamenti diretti':'Straight links','Archi eleganti':'Wide arcs','Forcella':'Forked links','Qui scegli il percorso dei collegamenti. Lo spessore vale per tutte le modalità.':'Here you choose how the connections run. Thickness applies to every style.','Spessore dei rami':'Branch thickness','Neon · attuale':'Neon · current',
+ 'Stile dei rami':'Branch style','Linee luminose':'Luminous lines','Organico':'Organic','Buzan · testo sul ramo':'Buzan · text on branch','Rami spessi':'Thick branches','Linea essenziale':'Essential line','Rami a raggiera':'Radial','Ad angolo':'Rounded elbows','Collegamenti diretti':'Straight links','Archi eleganti':'Wide arcs','Forcella':'Forked links','Qui scegli il percorso dei collegamenti. Lo spessore vale per tutte le modalità.':'Here you choose how the connections run. Thickness applies to every style.','Spessore dei rami':'Branch thickness','Neon · attuale':'Neon · current',
  'Testo su più righe':'Multi-line text','Limite caratteri':'Character limit',
  'Uniforme':'Uniform','Piramide':'Pyramid','Compatto':'Compact','Graduale':'Gradual',
  'Rami protagonisti':'Prominent branches','Usa come predefinito':'Set as default',

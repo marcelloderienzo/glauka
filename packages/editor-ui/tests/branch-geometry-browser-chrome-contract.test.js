@@ -7,17 +7,17 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'../../..');
 const load=p=>fs.readFileSync(path.join(root,p),'utf8');
 
-test('branch gallery offers eleven authentic path styles with compact dropdown',()=>{
+test('branch gallery offers twelve authentic path styles with compact dropdown',()=>{
  const html=load('apps/desktop-shared/src/resources/index.html');
  const gallery=html.slice(html.indexOf('id="nm54-style-grid"'),html.indexOf('id="nm63-stroke-range"'));
  const options=[...gallery.matchAll(/data-style="([^"]+)"/g)].map(m=>m[1]);
- assert.deepEqual(options,['neon','elbow','straight','arc','buzan','xmind8','thickparents','simple','dashed','wave','fork']);
+ assert.deepEqual(options,['neon','elbow','straight','arc','buzan','buzan-curve','xmind8','thickparents','simple','dashed','wave','fork']);
  assert.doesNotMatch(gallery,/data-style="radial"/);
  assert.match(html,/id="nm54-branch-picker"/);
  for(const name of options)assert.match(gallery,new RegExp('data-style="'+name+'"'));
  const examples=[...gallery.matchAll(/<svg[^>]*class="nm54-preview"[^>]*>([\s\S]*?)<\/svg>/g)].map(m=>m[1]);
- assert.equal(examples.length,11);
- assert.equal(new Set(examples).size,11,'each button has its own mini map, not CSS thickness-only bars');
+ assert.equal(examples.length,12);
+ assert.equal(new Set(examples).size,12,'each button has its own mini map, not CSS thickness-only bars');
  const css=load('apps/desktop-shared/editor/editor.css');
  assert.match(css,/#nm54-style-grid \.nm54-preview/);
 });

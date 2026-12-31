@@ -236,7 +236,7 @@
           startX = rootGap > 0
             ? pLayout.x + dir * (pLayout.width * 0.5 + rootGap)
             : pLayout.x + dir * (pLayout.width * 0.36);
-          startY = pLayout.y + fanFactor * Math.min(pLayout.height * (rootGap > 0 ? 0.36 : 0.42), rootGap > 0 ? 18 : 22);
+          startY = pLayout.y + fanFactor * (this.state.branchStyle==='buzan-curve'?Math.min(pLayout.height*.62,30):Math.min(pLayout.height * (rootGap > 0 ? 0.36 : 0.42), rootGap > 0 ? 18 : 22));
         } else if (parent.isFloating) {
           startX = pLayout.x + dir * (pLayout.width * 0.5);
           startY = pLayout.y + pLayout.height / 2 - 2;
@@ -252,6 +252,7 @@
         const schemes={
           neon:[1,1],
           buzan:[isRootParent?2.7:Math.max(1.5,2.4-pLayout.depth*.22),1.5],
+          'buzan-curve':[isRootParent?2.9:Math.max(1.6,2.6-pLayout.depth*.22),1.5],
           thickparents:[isRootParent?3.0:Math.max(1.5,2.6-pLayout.depth*.25),1.25],
           radial:[2.5,1.25],
           xmind8:[0.34,0.50],
@@ -428,6 +429,15 @@
           ctx.lineTo(g.underlineEndX,g.underlineEndY);
           ctx.stroke();
           if(shape==='dashed')ctx.setLineDash([]);
+        }else if(this.state.branchStyle==='buzan-curve'){
+          // Buzan/iMindMap: one tapered organic ribbon that rises, curves and
+          // carries the label on its final slope. Record the label angle so
+          // drawNode rotates the word onto the branch.
+          const curve=NeuroMapGraphics.buzanShape(g,child);
+          (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
+          ctx.fillStyle=grad;
+          if(curve.shape)ctx.fill(curve.shape);
+          ctx.beginPath();ctx.arc(g.startX,g.startY,curve.startWidth*0.42,0,Math.PI*2);ctx.fill();
         }else if(this.state.branchStyle==='neon'){
           // Sculptural tapered cubic ribbon with rounded origin and smooth transition into label underline.
           const scale=this.state.strokeScale||1,isPrimary=(g.pLayout?g.pLayout.depth===0:parent?.side==='root');
@@ -1098,7 +1108,15 @@
           ctx.font = `${node.fontItalic ? 'italic ' : ''}${m.fontWeight ?? 400} ${m.fontSize || (m.depth === 1 ? 15 : 13.5)}px ${globalThis.GlaukaNodeText?.cssFamily(node)||'Inter, -apple-system, sans-serif'}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          if(!hideDetail)this.drawIllustratedLabel(ctx,node,m,-2);
+          if(!hideDetail){
+            const buzanAngle=this.state.branchStyle==='buzan-curve'&&plain&&
+              (m.lines||[]).length<=1&&!node.illustration?.svg&&!node.objectArt
+              ?(this._buzanAngles?.get(logicalId)||0):0;
+            if(buzanAngle){
+              ctx.save();ctx.translate(m.x,m.y-2);ctx.rotate(buzanAngle);ctx.translate(-m.x,-(m.y-2));
+              this.drawIllustratedLabel(ctx,node,m,-2);ctx.restore();
+            }else this.drawIllustratedLabel(ctx,node,m,-2);
+          }
         }
 
         if(!globalThis.NeuroMapCanvasPremium?.paintAffordances(this,{node,m,x,y,isDragTarget,isSnapTarget,logicalId})){

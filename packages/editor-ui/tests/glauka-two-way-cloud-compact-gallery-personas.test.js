@@ -3,11 +3,11 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const root=path.resolve(__dirname,'../../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const core=require('../map-style-core');
-test('desktop and Android expose one compact gallery, with all thirteen real previews',()=>{
+test('desktop and Android expose one compact gallery, with all fourteen real previews',()=>{
  const desktop=read('packages/editor-ui/map-style-gallery.js');
  const android=read('apps/android/native/app/src/main/assets/assets/mobile-map-polish.js');
  const mobileCss=read('apps/android/native/app/src/main/assets/assets/mobile-map-polish.css');
- assert.equal(core.PRESETS.length,13);
+ assert.equal(core.PRESETS.length,14);
  for(const s of [desktop,android]){
   assert.match(s,/createElement\('details'\)|el\('details'/);
   assert.match(s,/summary/);

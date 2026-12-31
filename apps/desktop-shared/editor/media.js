@@ -17,6 +17,7 @@
         straight:['Collegamenti diretti','Straight links','Linee dirette tra i nodi','Straight lines between nodes'],
         arc:['Archi eleganti','Wide arcs','Archi ampi e continui','Wide, continuous arcs'],
         buzan:['Rami organici','Organic ribbons','Rami organici rastremati','Tapered organic ribbons'],
+        'buzan-curve':['Buzan · testo sul ramo','Buzan · text on branch','Rami alla Tony Buzan: salgono, curvano e portano il testo sulla curva','Tony Buzan branches: they rise, curve and carry the label on the curve'],
         xmind8:['Linee essenziali','Essential lines','Linee leggere e tradizionali','Lightweight classic lines'],
         thickparents:['Rami gerarchici','Hierarchy branches','Rami principali più evidenti','Stronger main branches'],
         simple:['Curve sottili','Thin curves','Raccordi sottili ed essenziali','Minimal thin curves'],
@@ -80,7 +81,7 @@
       this.state.pushHistory();this.state.defaultLabelWrapChars=n;this.state.wrapCustom=true;this.markChanged();this.nm54SyncSettings();
     };
     NeuroMapApp.prototype.nm54Style=function(name){
-      if(!['neon','elbow','straight','arc','xmind8','buzan','thickparents','simple','radial','dashed','wave','fork'].includes(name)||this.state.branchStyle===name)return;
+      if(!['neon','elbow','straight','arc','xmind8','buzan','buzan-curve','thickparents','simple','radial','dashed','wave','fork'].includes(name)||this.state.branchStyle===name)return;
       this.state.pushHistory();this.state.branchStyle=name;this.markChanged();this.nm54SyncSettings();
       if(name==='radial'||this._nm63PreviousStyle==='radial')this.fitToScreen();
       this._nm63PreviousStyle=name;

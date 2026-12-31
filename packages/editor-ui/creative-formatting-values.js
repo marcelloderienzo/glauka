@@ -19,6 +19,7 @@
         branchStyle: [
           "neon",
           "buzan",
+          "buzan-curve",
           "thickparents",
           "xmind8",
           "simple",

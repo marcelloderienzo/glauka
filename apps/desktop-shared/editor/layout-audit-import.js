@@ -367,8 +367,10 @@ NeuroMapApp.prototype.bindUI=function(...args){
         }
         for(const child of [...(node.children||[])].reverse())stack.push({node:child,depth:depth+1});
       }
-      header.textContent=count+' nodi · '+({txt:'Testo indentato',md:'Markdown',json:'JSON',opml:'OPML'}[format]||format)+
-        (count>85?' · primi 85 visualizzati':'');
+      const en=(document.documentElement.lang||'').toLowerCase().startsWith('en');
+      header.textContent=count+(en?' nodes · ':' nodi · ')+
+        ({txt:en?'Indented text':'Testo indentato',md:'Markdown',json:'JSON',opml:'OPML'}[format]||format)+
+        (count>85?(en?' · first 85 shown':' · primi 85 visualizzati'):'');
       frag.append(header,list);previewBox.replaceChildren(frag);
     }catch(error){
       const p=document.createElement('p');p.textContent=String(error.message||error);

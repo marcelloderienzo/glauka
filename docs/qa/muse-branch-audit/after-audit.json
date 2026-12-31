@@ -1,0 +1,113 @@
+{
+  "phase": "after",
+  "startedAt": "2026-12-31T14:51:41.347Z",
+  "shots": [
+    "desktop-light-it-buzan-full",
+    "desktop-light-it-style-neon",
+    "desktop-light-it-style-thickparents",
+    "desktop-light-it-style-xmind8",
+    "desktop-light-it-style-simple",
+    "desktop-light-it-style-radial",
+    "desktop-light-it-style-elbow",
+    "desktop-light-it-style-straight",
+    "desktop-light-it-style-arc",
+    "desktop-light-it-style-dashed",
+    "desktop-light-it-style-wave",
+    "desktop-light-it-style-fork",
+    "desktop-light-it-buzan-closeup",
+    "desktop-light-it-buzan-edit-right",
+    "desktop-light-it-buzan-edit-left",
+    "desktop-light-it-buzan-edit-long",
+    "desktop-light-it-buzan-layout-clockwise",
+    "desktop-light-it-buzan-layout-balanced",
+    "desktop-light-it-buzan-layout-fluid",
+    "desktop-light-it-buzan-layout-columns",
+    "desktop-light-it-buzan-layout-right",
+    "desktop-light-it-buzan-layout-left",
+    "desktop-light-it-buzan-view-orgchart",
+    "desktop-light-it-buzan-view-concept-tree",
+    "desktop-light-it-buzan-view-kanban",
+    "desktop-light-it-drag-reorder-during",
+    "desktop-light-it-drag-reorder-after",
+    "desktop-light-it-drag-alt-reparent-during",
+    "desktop-light-it-drag-alt-reparent-after",
+    "desktop-light-it-drag-side-switch-during",
+    "desktop-light-it-drag-side-switch-after",
+    "desktop-light-it-drag-deep-reparent-during",
+    "desktop-light-it-drag-deep-reparent-after",
+    "desktop-light-it-alt-arrow-stress-after",
+    "desktop-light-it-buzan-floating-island",
+    "desktop-light-it-drag-repeat12-after",
+    "desktop-light-it-paste-dialog-filled",
+    "desktop-light-it-paste-massive-after",
+    "desktop-dark-it-buzan-full",
+    "desktop-light-en-buzan-full",
+    "desktop-light-en-paste-dialog",
+    "android-light-it-buzan-full",
+    "android-light-it-buzan-edit",
+    "android-light-it-paste-dialog-filled",
+    "android-light-it-paste-massive-after",
+    "android-light-it-buzan-view-kanban",
+    "android-dark-it-buzan-full",
+    "android-light-en-buzan-full",
+    "android-light-en-paste-dialog"
+  ],
+  "failures": [],
+  "errors": [],
+  "stress": {
+    "desktop-light-it-drag-reorder": {
+      "preview": true,
+      "intent": "place",
+      "status": "Sposta dentro \"Strategia vincente\" · Adatta allo spazio libero"
+    },
+    "desktop-light-it-drag-alt-reparent": {
+      "preview": true,
+      "intent": "child",
+      "status": "Sotto-ramo di Rami organici"
+    },
+    "desktop-light-it-drag-side-switch": {
+      "preview": true,
+      "intent": "place",
+      "status": "Sposta a sinistra"
+    },
+    "desktop-light-it-drag-deep-reparent": {
+      "preview": true,
+      "intent": "child",
+      "status": "Sotto-ramo di Studio profondo"
+    },
+    "altArrow": {
+      "before": 39,
+      "after": 39,
+      "uniqueIds": 39,
+      "rootChildren": [
+        "Team",
+        "Strategia vincente",
+        "Prodotto",
+        "Studio profondo",
+        "Dati sicuri",
+        "Lancio"
+      ]
+    },
+    "undoRedo": {
+      "changedOnUndo": true,
+      "restoredOnRedo": true
+    },
+    "dragRepeat12": {
+      "nodes": 39,
+      "unique": 39
+    },
+    "massivePaste": {
+      "before": 39,
+      "after": 144,
+      "added": 105,
+      "uniqueIds": 144,
+      "finite": true
+    },
+    "pasteUndo": {
+      "before": 39,
+      "afterUndo": 39
+    }
+  },
+  "finishedAt": "2026-12-31T14:53:30.257Z",
+  "shotCount": 49
+}

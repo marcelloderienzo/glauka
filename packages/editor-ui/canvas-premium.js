@@ -223,7 +223,12 @@
         if (amt > 0.02 && typeof renderer.paintPlainSelection === "function") {
           // The soft capsule around the label, as before the premium painter.
           ctx.globalAlpha *= amt;
-          renderer.paintPlainSelection(x, y, m.width, m.height, !!isSelected);
+          const buzanAngle=renderer.state?.branchStyle==="buzan-curve"
+            ?(renderer._buzanAngles?.get(spec.logicalId||node.logicalId||node.id)||0):0;
+          if(buzanAngle){ctx.save();ctx.translate(m.x,m.y-2);ctx.rotate(buzanAngle);
+            ctx.translate(-m.x,-(m.y-2));
+            renderer.paintPlainSelection(x, y, m.width, m.height, !!isSelected);ctx.restore();}
+          else renderer.paintPlainSelection(x, y, m.width, m.height, !!isSelected);
         } else if (amt > 0.02) {
           ctx.beginPath();
           ctx.moveTo(x + 8, y + m.height - 2);

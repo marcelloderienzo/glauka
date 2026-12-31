@@ -16,13 +16,13 @@ test('branch geometry changes the shape while preserving all node IDs',async({pa
  await enterMap(page);
  await openBranches(page);
  const buttons=page.locator('#nm54-style-grid [data-style]');
- await expect(buttons).toHaveCount(11);
+ await expect(buttons).toHaveCount(12);
  const before=await page.evaluate(()=>{
   const root=neuroMapApp.state.root;
   const list=[];function walk(n){list.push(n.id);(n.children||[]).forEach(walk)}walk(root);
   return list;
  });
- for(const style of ['neon','elbow','straight','arc','dashed','wave','fork','buzan','xmind8']){
+ for(const style of ['neon','elbow','straight','arc','dashed','wave','fork','buzan','buzan-curve','xmind8']){
   const picker=page.locator('#nm54-branch-picker');
   if(!(await picker.evaluate(e=>e.open)))await page.locator('#nm54-branch-trigger').click();
   await page.locator('#nm54-style-grid [data-style="'+style+'"]').click();

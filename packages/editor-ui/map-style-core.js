@@ -9,6 +9,7 @@
  const PRESETS=Object.freeze([
   ['prisma','Prisma Vivo','Prisma Vivo','xmind8','pill','prisma',1,400],
   ['organic','Organico','Organic','buzan','pill','forest',1.15,500],
+  ['buzan','Buzan','Buzan','buzan-curve','plain','prisma',1.1,600],
   ['classic','Classico','Classic','xmind8','card','default',1,400],
   ['minimal','Minimal','Minimal','simple','outline','default',.85,400],
   ['futuristic','Futuristico','Futuristic','neon','hex','neon',1.2,600],
@@ -23,7 +24,7 @@
  ].map(([id,it,en,branchStyle,nodeShape,palette,strokeScale,weight])=>
   Object.freeze({id,it,en,branchStyle,nodeShape,palette,strokeScale,weight})));
  const SHAPES=Object.freeze(['plain','pill','card','outline','hex','circuit','glass']);
- const BRANCHES=Object.freeze(['buzan','xmind8','simple','neon','thickparents','radial','elbow','straight','arc','dashed','wave','fork']);
+ const BRANCHES=Object.freeze(['buzan','buzan-curve','xmind8','simple','neon','thickparents','radial','elbow','straight','arc','dashed','wave','fork']);
  const PALETTES=Object.freeze(['default','neon','forest','sunset','ocean','prisma']);
  const valid=(p)=>!!p&&SHAPES.includes(p.nodeShape)&&BRANCHES.includes(p.branchStyle)&&
   PALETTES.includes(p.palette)&&Number.isFinite(p.strokeScale)&&p.strokeScale>=.5&&p.strokeScale<=2;

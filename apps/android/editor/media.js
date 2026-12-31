@@ -47,7 +47,7 @@
       this.state.pushHistory();this.state.defaultLabelWrapChars=n;this.markChanged();this.nm54SyncSettings();
     };
     NeuroMapApp.prototype.nm54Style=function(name){
-      if(!['neon','xmind8','buzan','thickparents','simple','radial','elbow','straight','arc','dashed','wave','fork'].includes(name)||this.state.branchStyle===name)return;
+      if(!['neon','xmind8','buzan','buzan-curve','thickparents','simple','radial','elbow','straight','arc','dashed','wave','fork'].includes(name)||this.state.branchStyle===name)return;
       this.state.pushHistory();this.state.branchStyle=name;this.markChanged();this.nm54SyncSettings();
       if(name==='radial'||this._nm63PreviousStyle==='radial')this.fitToScreen();
       this._nm63PreviousStyle=name;

@@ -44,7 +44,7 @@
     // Keep controls ordered even at the minimum horizontal gap.
     g.cp1x=g.startX+dir*span*.42;g.cp2x=g.endX-dir*span*.42;
     if(!['simple','xmind8'].includes(this.state.branchStyle)){
-     const factor=this.state.branchStyle==='buzan'?1.5:this.state.branchStyle==='thickparents'?1.25:1;
+     const factor=(this.state.branchStyle==='buzan'||this.state.branchStyle==='buzan-curve')?1.5:this.state.branchStyle==='thickparents'?1.25:1;
      const scale=this.state.strokeScale||1;
      g.endWidth=Math.max(1.1,Math.min(Math.max(2,5.5-(g.cLayout.depth||1)*.9)*factor*scale,9*Math.sqrt(scale)));
      if(parent.side==='root')g.startWidth=Math.max(1.2,Math.min(g.startWidth,g.pLayout.height*.8,26*Math.sqrt(scale)/(1+.12*Math.max(0,(Number(args[1])||1)-1))));

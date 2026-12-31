@@ -1019,6 +1019,7 @@
       overflow-wrap:anywhere;line-height:1.35;text-align:center;color:var(--text-primary,#e9eeff);
       background:rgba(113,126,160,.12);border:1px solid rgba(133,149,187,.32);
       font-size:12px;font-weight:650;transition:background .14s ease,border-color .14s ease}
+    #paste-modal .modal-actions>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
     #paste-modal .modal-actions>button strong{display:block;font-size:13px;font-weight:750}
     #paste-modal .modal-actions>button small{display:block;font-size:10px;font-weight:500;line-height:1.5;opacity:.79;margin-top:3px}
     #paste-modal #btn-confirm-paste-current{order:1;background:rgba(45,131,107,.15);border-color:rgba(71,178,149,.55)}

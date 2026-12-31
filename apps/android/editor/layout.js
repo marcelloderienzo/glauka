@@ -165,7 +165,7 @@
         this.nodeLayoutMap.clear();
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
         const gap=Number.isFinite(+this.branchGapX)?Math.max(30,Math.min(220,+this.branchGapX)):150;this.levelGapX=gap;this.primaryGapX=Math.max(36,Math.round(gap*185/150))+rootGap;
-        const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));this.verticalGap=Math.max(10,Math.round(24*compact/100));this.primaryGroupGap=Math.max(18,Math.round(38*compact/100));
+        const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));this.verticalGap=Math.max(10,Math.round(24*compact/100*(this.branchStyle==='buzan-curve'?1.22:1)));this.primaryGroupGap=Math.max(18,Math.round(38*compact/100*(this.branchStyle==='buzan-curve'?1.18:1)));
         if (!root) return { H_R: 0, H_L: 0, rightCount: 0, leftCount: 0, splitIndex: 0, totalPrimary: 0 };
 
         const rootSize = this.measureNode(root, 0);

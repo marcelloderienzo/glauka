@@ -55,7 +55,7 @@
       if(!v)return originalBranch.call(this,parent,child,index,total);
       this._nmFastEdges++;
       const p=this.layout.getLayout(parent.id),c=this.layout.getLayout(child.id);
-      if(!p||!c||isVisible(connectionBounds(p,c,this.state.branchStyle==='radial'),v)) {
+      if(!p||!c||isVisible(connectionBounds(p,c,this.state.branchStyle==='radial'||this.state.branchStyle==='buzan-curve'),v)) {
         this._nmFastPaintedEdges++;
         return originalBranch.call(this,parent,child,index,total);
       }

@@ -141,6 +141,10 @@
             line+=' L '+g.underlineEndX+' '+g.underlineEndY;
             const dash=(8.5*Math.sqrt(scale)).toFixed(1)+' '+(5.5*Math.sqrt(scale)).toFixed(1);
             branchPaths.push('<path d="'+line+'" fill="none" stroke="url(#'+gradId+')" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+Math.max(.8,2.6*(this.app.state.strokeScale||1))+'"'+(style==='dashed'?' stroke-dasharray="'+dash+'"':'')+' />');
+          }else if(this.app.state.branchStyle==='buzan-curve'){
+            const curve=NeuroMapGraphics.buzanCurve(g);
+            (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
+            branchPaths.push('<path d="'+curve.path+'" fill="url(#'+gradId+')" /><circle cx="'+g.startX+'" cy="'+g.startY+'" r="'+(curve.startWidth*0.42).toFixed(2)+'" fill="url(#'+gradId+')" />');
           }else if(this.app.state.branchStyle==='neon'){
             const scale=this.app.state.strokeScale||1,isPrimary=g.pLayout.depth===0;
             const startW=Math.max(2.2,(isPrimary?5.6:3.3)*scale);
@@ -293,7 +297,8 @@
               const xx=tx-(labelAlign==='right'?textWidth:labelAlign==='center'?textWidth/2:0);
               nodeElements.push('<rect x="'+(xx-2).toFixed(2)+'" y="'+(yy-lineH*.45).toFixed(2)+'" width="'+(textWidth+4).toFixed(2)+'" height="'+(lineH*.94).toFixed(2)+'" rx="3" fill="'+highlight+'" fill-opacity=".54"/>');
             }
-            nodeElements.push(`<text x="${tx.toFixed(2)}" y="${yy.toFixed(2)}" dominant-baseline="central" fill="${baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-decoration="${[node.fontUnderline?'underline':'',node.fontStrike?'line-through':''].filter(Boolean).join(' ')||'none'}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
+            const buzanDeg=this.app.state.branchStyle==='buzan-curve'&&lines.length<=1&&!node.illustration?.svg&&!node.objectArt?((this._buzanAngles?.get(node.logicalId||node.id)||0)*180/Math.PI):0;
+            nodeElements.push(`<text ${buzanDeg?`transform="rotate(${buzanDeg.toFixed(2)} ${tx.toFixed(2)} ${yy.toFixed(2)})" `:''}x="${tx.toFixed(2)}" y="${yy.toFixed(2)}" dominant-baseline="central" fill="${baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-decoration="${[node.fontUnderline?'underline':'',node.fontStrike?'line-through':''].filter(Boolean).join(' ')||'none'}" font-style="${node.fontItalic?'italic':'normal'}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
           });
 
           }
