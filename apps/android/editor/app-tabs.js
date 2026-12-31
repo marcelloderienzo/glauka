@@ -68,10 +68,13 @@
           this.showToast('Hai raggiunto 512 schede: esporta i progetti prima di duplicarne altri.', 'ATTENZIONE');
           return null;
         }
+        this.closeEditor(true);
+        const sourceTabId = this.activeTabId;
         const original = this.state;
-        const s = this.newState(original.root.text + ' (copia)');
+        const suffix=globalThis.GlaukaI18n?.translate(' (copia)')||' (copia)';
+        const s = this.newState(original.root.text + suffix);
         s.root = MindMapStateMachine.cloneTree(original.root);
-        s.root.text += ' (copia)';
+        s.root.text += suffix;
         s.images = MindMapStateMachine.cloneImages(original.images);
         s.relationships = MindMapStateMachine.cloneRelationships(original.relationships);
         s.thresholdY = original.thresholdY;
@@ -83,7 +86,17 @@
         s.branchStyle=original.branchStyle||'neon';s.defaultLabelWrapChars=original.defaultLabelWrapChars||18;
         s.selectedNodeId = s.root.id;
         this.saveActiveTabSnapshot();
-        this.addTab(s, s.root.text);
+        const tab = this.addTab(s, s.root.text);
+        // Flashcards and learning history belong to the map: the copy
+        // must carry its own, re-linked to the new tab.
+        this.studyCards ||= [];
+        this.studyCards.push(...(this.getStudyCardsForTab?.(sourceTabId)||[])
+          .map(c=>({...c,id:'card-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),sourceTabId:tab.id})));
+        this.learningAttempts ||= [];
+        this.learningAttempts.push(...this.learningAttempts.filter(x=>x.tabId===sourceTabId).map(x=>({...x,tabId:tab.id})));
+        this.learningPlans ||= [];
+        this.learningPlans.push(...this.learningPlans.filter(x=>x.tabId===sourceTabId).map(x=>({...x,tabId:tab.id})));
+
         this.recalculateAndRender(); this.fitToScreen(); this.renderTabBar(); this.scheduleSave();
       }
       closeTab(id = this.activeTabId) {

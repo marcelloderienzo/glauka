@@ -3443,7 +3443,7 @@ test('view tooltips and microcopy stay paired in Italian and English',()=>{
  assert.equal(fit.textContent,'Adatta');
  assert.equal(fit.getAttribute('aria-label'),'Adatta la vista alla finestra');
  assert.equal(fit.title,fit.getAttribute('aria-label'));
- assert.equal(reset.textContent,'100%');
+ assert.equal(reset.textContent,'1:1');
  assert.equal(reset.getAttribute('aria-label'),'Ripristina zoom');
  assert.match(help.textContent,/Annulla/);
  assert.doesNotMatch(help.textContent,/\bUndo\b/);
@@ -3551,12 +3551,32 @@ test('fitting a timeline or an organization chart stays readable',()=>{
  const scroller=document.getElementById('nm-view-scroller');
  scroller.clientWidth=220;scroller.clientHeight=140;
  document.getElementById('nm-view-zoom-fit').dispatch('click');flush();
- assert.ok(Number.parseInt(document.getElementById('nm-view-zoom-status').textContent,10)>=100);
+ // An exceptionally wide timeline truly fits instead of clipping.
+ assert.ok(Number.parseInt(document.getElementById('nm-view-zoom-status').textContent,10)<100);
  context.NeuroMapLinkedViews.setMode(app,'orgchart');flush();
- scroller.clientWidth=220;scroller.clientHeight=140;
+ scroller.clientWidth=140;scroller.clientHeight=100;
  document.getElementById('nm-view-zoom-fit').dispatch('click');flush();
  const orgZoom=Number.parseInt(document.getElementById('nm-view-zoom-status').textContent,10);
- assert.ok(orgZoom>=85&&orgZoom<=115);
+ assert.ok(orgZoom>=18&&orgZoom<85,'fit must show the whole chart, got '+orgZoom);
+});
+
+test('fitting a long Kanban board stays readable and a wide org chart truly fits',()=>{
+ const {app,context,document,flush}=harness();
+ context.NeuroMapLinkedViews.setMode(app,'kanban');flush();
+ const stage=document.getElementById('nm-view-stage');
+ const cards=[...stage.querySelectorAll('.nm-view-card')];
+ assert.ok(cards.length>1);
+ // Simulate the long unassigned column from a real 37-node map.
+ cards.at(-1).style.top='4200px';
+ document.getElementById('nm-view-zoom-fit').dispatch('click');flush();
+ const kanbanZoom=Number.parseInt(document.getElementById('nm-view-zoom-status').textContent,10);
+ assert.ok(kanbanZoom>=55,'kanban fit must not shrink to microscopic text, got '+kanbanZoom);
+ context.NeuroMapLinkedViews.setMode(app,'orgchart');flush();
+ const orgCards=[...document.getElementById('nm-view-stage').querySelectorAll('.nm-view-card')];
+ orgCards.forEach((card,index)=>{card.style.left=(index*700)+'px';card.style.width='220px';card.style.top='40px';card.style.height='80px';});
+ document.getElementById('nm-view-zoom-fit').dispatch('click');flush();
+ const orgZoom=Number.parseInt(document.getElementById('nm-view-zoom-status').textContent,10);
+ assert.ok(orgZoom>=18&&orgZoom<85,'wide org chart must truly fit instead of clipping at 85%, got '+orgZoom);
 });
 
 test('an organization chart opens on the top of the hierarchy',()=>{

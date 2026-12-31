@@ -133,6 +133,8 @@
         return tab;
       }
       duplicateTab() {
+        this.closeEditor(true);
+        const sourceTabId = this.activeTabId;
         const original = this.state;
         const suffix=globalThis.GlaukaI18n?.translate(' (copia)')||' (copia)';
         const s = this.newState(original.root.text + suffix);
@@ -151,6 +153,15 @@
         s.selectedNodeId = s.root.id;
         this.saveActiveTabSnapshot();
         const tab = this.addTab(s, s.root.text);
+        // Flashcards and learning history belong to the map: the copy
+        // must carry its own, re-linked to the new tab.
+        this.studyCards ||= [];
+        this.studyCards.push(...(this.getStudyCardsForTab?.(sourceTabId)||[])
+          .map(c=>({...c,id:'card-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,9),sourceTabId:tab.id})));
+        this.learningAttempts ||= [];
+        this.learningAttempts.push(...this.learningAttempts.filter(x=>x.tabId===sourceTabId).map(x=>({...x,tabId:tab.id})));
+        this.learningPlans ||= [];
+        this.learningPlans.push(...this.learningPlans.filter(x=>x.tabId===sourceTabId).map(x=>({...x,tabId:tab.id})));
         this.attachTabToWorkspaceBundle(tab);
         this.recalculateAndRender(); this.fitToScreen(); this.renderTabBar(); this.scheduleSave();
       }

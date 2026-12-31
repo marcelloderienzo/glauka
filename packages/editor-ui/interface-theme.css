@@ -112,6 +112,18 @@ body.nm-workspace-v2[data-nm-skin]
       .nm-highlighter-sample,
       button[data-primary="true"],
       button[data-primary="true"] *,
+      .nm-decision-primary,
+      .nm-decision-primary *,
+      .nm-decision-danger,
+      .nm-decision-danger *,
+      .nm6-cta,
+      .nm6-cta *,
+      .nm-export-run,
+      .nm-export-run *,
+      .v4-primary,
+      .v4-primary *,
+      .btn-primary,
+      .btn-primary *,
       #gl-history-dialog,
       #gl-history-dialog *,
       #nm-save-status-modal,
@@ -255,7 +267,7 @@ body.nm-workspace-v2[data-nm-skin]
     input:not([type="color"]):not([type="range"]):not([type="checkbox"]):not(
         [type="radio"]
       )
-  ):not(:where(.color-swatch, .nm-theme-swatch, .nm-theme-content *, .nm-home-screen *, #nm-view-overlay, #nm-view-overlay *, .nm-save-action-btn[data-primary="true"], #gl-history-recover, .gl-history-item[aria-pressed="true"], .nm-radar-kpi, .nm-radar-card, #nm-map-share *)) {
+  ):not(:where(.color-swatch, .nm-theme-swatch, .nm-theme-content *, .nm-home-screen *, #nm-view-overlay, #nm-view-overlay *, .nm-save-action-btn[data-primary="true"], .nm-decision-primary, .nm-decision-danger, .nm6-cta, .nm-export-run, .v4-primary, .btn-primary, #gl-history-recover, .gl-history-item[aria-pressed="true"], .nm-radar-kpi, .nm-radar-card, #nm-map-share *)) {
   color: var(--nm-skin-ink) !important;
   background: var(--nm-skin-top) !important;
   border-color: var(--nm-skin-stroke) !important;
@@ -300,7 +312,7 @@ body.nm-workspace-v2[data-nm-skin]
   color: inherit !important;
 }
 body.nm-workspace-v2[data-nm-skin]
-  :is(button, .dropdown-item, .ctx-item):hover:not(:disabled):not(#nm-view-overlay *):not(.nm-learn-current):not([aria-checked="true"]) {
+  :is(button, .dropdown-item, .ctx-item):hover:not(:disabled):not(#nm-view-overlay *):not(.nm-learn-current):not(.nm-decision-primary):not(.nm-decision-danger):not(.nm6-cta):not(.nm-export-run):not([aria-checked="true"]) {
   border-color: var(--nm-theme-focus) !important;
   background: var(--nm-ui-hover) !important;
 }

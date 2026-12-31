@@ -487,6 +487,9 @@
             if(!this.state?.selectedNodeId||typeof this.editNodeLink!=='function')return;
             e.preventDefault();this.hideMenus();this.editNodeLink();return;
           }
+          // Node commands belong to the canvas. With focus on a control,
+          // Tab must move focus and Delete/letters must not edit the map.
+          if(!mod&&e.target.closest('button,select,summary,input,[role="button"],[role="tab"]'))return;
           if(mod)return;
           // Preserve the established XMind-like Enter=next sibling and
           // Tab=child behavior. Insert and Shift+F10 match linked views.

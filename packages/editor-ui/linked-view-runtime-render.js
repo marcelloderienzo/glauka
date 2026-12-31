@@ -127,7 +127,7 @@
       const button=document.getElementById(id);if(!button)continue;
       const name=tr(it,en);button.setAttribute('aria-label',name);button.title=name;
     }
-    for(const [id,it,en,glyph] of [['nm-view-zoom-out','Riduci zoom','Zoom out','−'],['nm-view-zoom-in','Aumenta zoom','Zoom in','+'],['nm-view-zoom-reset','Ripristina zoom','Reset zoom','100%']]){
+    for(const [id,it,en,glyph] of [['nm-view-zoom-out','Riduci zoom','Zoom out','−'],['nm-view-zoom-in','Aumenta zoom','Zoom in','+'],['nm-view-zoom-reset','Ripristina zoom','Reset zoom','1:1']]){
       const button=document.getElementById(id);if(!button)continue;
       const name=tr(it,en);button.textContent=glyph;button.title=name;button.setAttribute('aria-label',name);
     }

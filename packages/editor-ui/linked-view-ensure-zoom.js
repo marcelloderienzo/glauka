@@ -10,7 +10,7 @@
     zoomButton('nm-view-zoom-out','Riduci zoom','Zoom out',()=>zoomView(app,activeCamera(app).zoom/1.2),'−');
     zoomButton('nm-view-zoom-in','Aumenta zoom','Zoom in',()=>zoomView(app,activeCamera(app).zoom*1.2),'+');
     const zoomStatus=document.createElement('span');zoomStatus.id='nm-view-zoom-status';zoomStatus.textContent='100%';zoomBar.append(zoomStatus);
-    zoomButton('nm-view-zoom-reset','Ripristina zoom','Reset zoom',()=>zoomView(app,1),'100%');
+    zoomButton('nm-view-zoom-reset','Ripristina zoom','Reset zoom',()=>zoomView(app,1),'1:1');
     zoomButton('nm-view-zoom-fit','Adatta la vista alla finestra','Fit the view to the window',()=>fitView(app),tr('Adatta','Fit'));
     // Existing exports remain accessible without four permanently visible buttons.
     const exportMenu=document.createElement('details');exportMenu.id='nm-view-export-menu';

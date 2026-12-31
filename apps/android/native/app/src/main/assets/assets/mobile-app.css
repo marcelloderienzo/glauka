@@ -859,7 +859,7 @@ body.glauka-mobile-app
     #nm-ai-studio
   )
   :is(
-    button:not(.ocr-primary):not(.nm74-primary):not(.nm-share-primary):not(.nm-decision-primary):not(.nm-decision-danger):not(.primary):not(.v4-primary):not(.btn-primary):not([aria-pressed="true"]):not([aria-selected="true"]),
+    button:not(.nm6-cta):not(.ocr-primary):not(.nm74-primary):not(.nm-share-primary):not(.nm-decision-primary):not(.nm-decision-danger):not(.primary):not(.v4-primary):not(.btn-primary):not([aria-pressed="true"]):not([aria-selected="true"]),
     select,
     textarea,
     input:not(
@@ -1967,10 +1967,15 @@ body.glauka-mobile-app :is(.nm6-modal,.nm-home-screen,.nm-decision-panel){
   color:var(--nm-skin-ink)!important;
   border-color:var(--nm-skin-stroke)!important;
 }
-body.glauka-mobile-app :is(.nm6-modal,.nm-home-screen,.nm-decision-panel) :is(button,input,select,textarea):not(.nm-decision-primary,.nm-decision-danger,.v4-primary){
+body.glauka-mobile-app :is(.nm6-modal,.nm-home-screen,.nm-decision-panel) :is(button,input,select,textarea):not(.nm-decision-primary,.nm-decision-danger,.v4-primary,.nm6-cta){
   background:var(--nm-skin-top)!important;
   color:var(--nm-skin-ink)!important;
   border-color:var(--nm-skin-stroke)!important;
+}
+body.glauka-mobile-app .nm6-cta{
+  background:var(--nm-theme-action,#6441df)!important;
+  color:var(--nm-theme-on-action,#fff)!important;
+  border-color:var(--nm-theme-action,#6441df)!important;
 }
 body.glauka-mobile-app .nm-decision-primary{
   background:var(--nm-theme-action)!important;
