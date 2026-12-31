@@ -55,7 +55,7 @@
         const marksSpec = !art ? (globalThis.GlaukaNodeLinks?.reserve?.(node) || { width: 0, gap: 0 }) : { width: 0, gap: 0 };
         const marksWidth = marksSpec.width || 0;
         const marksGap = marksSpec.gap || 0;
-        const padX = isRoot ? 34 : (this.branchStyle==='buzan-curve' ? (depth===1?14:10) : (depth === 1 ? 22 : 16));
+        const padX = isRoot ? 34 : (this.branchStyle==='buzan-curve' ? (depth===1?18:12) : (depth === 1 ? 22 : 16));
         const lineHeight = Math.ceil(fontSize*1.24);
         const height = objectArtSize
           ? Math.max(isRoot ? 54 : 38,objectArtSize+lines.length*lineHeight+24)
@@ -165,12 +165,12 @@
         this._nmAttachedPictures=attached;
         this.nodeLayoutMap.clear();
         const gap=Math.round(nm68ClampGap(this.branchGapX)*(this.branchStyle==='buzan-curve'?.85:1));
-        this.levelGapX=this.branchStyle==='buzan-curve'?Math.max(30,Math.min(72,Math.round(gap*.62))):gap;
+        this.levelGapX=this.branchStyle==='buzan-curve'?Math.max(38,Math.min(108,Math.round(gap*.96))):gap;
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
-        this.primaryGapX=this.branchStyle==='buzan-curve'?Math.max(38,Math.min(86,Math.round(gap*.60)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
+        this.primaryGapX=this.branchStyle==='buzan-curve'?Math.max(54,Math.min(134,Math.round(gap*.98)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
         const compact=Math.max(55,Math.min(145,Number.isFinite(+this.compactness)?+this.compactness:100));
-        this.verticalGap=Math.max(10,Math.round(24*compact/100*(this.branchStyle==='buzan-curve'?1.15:1)));
-        this.primaryGroupGap=Math.max(18,Math.round(38*compact/100*(this.branchStyle==='buzan-curve'?1.32:1)));
+        this.verticalGap=Math.max(10,Math.round(24*compact/100*(this.branchStyle==='buzan-curve'?.78:1)));
+        this.primaryGroupGap=Math.max(18,Math.round(38*compact/100*(this.branchStyle==='buzan-curve'?.84:1)));
         if (!root) return { H_R: 0, H_L: 0, rightCount: 0, leftCount: 0, splitIndex: 0, totalPrimary: 0 };
 
         const rootSize = this.measureNode(root, 0);

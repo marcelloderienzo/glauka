@@ -195,13 +195,13 @@
 
  // Tony Buzan / iMindMap junction + label model: every segment ends
  // EXACTLY at the node's junction J and every child segment starts at that
- // same J. The label baseline is the upper edge of the ribbon itself
- // (sampled per point, so glyphs sit ON the branch and follow its curve
- // like iMindMap), never a centred box floating above the branch.
+ // same J. The label baseline rests a constant 2.2px above the upper edge
+ // of the ribbon (sampled per point, so glyphs follow its curve like
+ // iMindMap without sinking into it), never a centred floating box.
  // Thickness is a function of depth only, so a parent's end width equals
  // its children's start width. Pure geometry: canvas, SVG export and drag
  // preview agree.
- const BUZAN_WIDTHS=[[18,4.0],[4.0,2.4],[2.4,1.7],[1.7,1.35],[1.35,1.1]];
+ const BUZAN_WIDTHS=[[16.5,4.6],[4.6,2.8],[2.8,1.9],[1.9,1.45],[1.45,1.1]];
  function buzanCurve(g){
   const dir=g.dir===1?1:-1;
   const depth=Math.max(1,g.cLayout?.depth||1);
@@ -213,14 +213,21 @@
   const span=Math.max(30,Math.abs(junction.x-start.x));
   const dy=junction.y-start.y;
   const multi=(g.cLayout?.lines||[]).length>1;
-  // Final run slope follows the fan, capped only to keep words readable.
-  const raw=Math.atan2(dy,span);
-  const angle=Math.max(-.64,Math.min(.64,dir*raw*.60))*(multi?.3:1);
-  const tx=dir*Math.cos(angle),ty=dir*Math.sin(angle);
-  const run=Math.max(46,span*.42);
-  const cp2={x:junction.x-tx*run,y:junction.y-ty*run};
-  const cp1={x:start.x+dir*span*.30,y:start.y+dy*.42};
-  const steps=72,upper=[],lower=[],center=[],widths=[],tangents=[];
+  // Soft iMindMap centreline: the branch leaves its parent on a fuller
+  // tangent, rises/descends in one gentle arc and flattens toward the
+  // tip, so the word rests on a near-horizontal final run. Tangents are
+  // fractions of the chord angle, never the chord itself: no straight
+  // diagonal sticks, no angular fan.
+  const chord=Math.atan2(dy,span);
+  const endCap=(depth<=1?.32:.36)*(multi?.45:1);
+  const endAngle=Math.max(-endCap,Math.min(endCap,chord*.30));
+  const startCap=(depth<=1?.66:.52)*(multi?.5:1);
+  const startAngle=Math.max(-startCap,Math.min(startCap,chord*(depth<=1?.88:.55)));
+  const cp1={x:start.x+dir*Math.cos(startAngle)*Math.max(28,span*.30),
+             y:start.y+Math.sin(startAngle)*Math.max(28,span*.30)};
+  const cp2={x:junction.x-dir*Math.cos(endAngle)*Math.max(40,span*.62),
+             y:junction.y-Math.sin(endAngle)*Math.max(40,span*.62)};
+  const steps=96,upper=[],lower=[],center=[],widths=[],tangents=[];
   for(let i=0;i<=steps;i++){
    const t=i/steps,u=1-t;
    const x=u*u*u*start.x+3*u*u*t*cp1.x+3*u*t*t*cp2.x+t*t*t*junction.x;
@@ -228,28 +235,27 @@
    const vx=3*u*u*(cp1.x-start.x)+6*u*t*(cp2.x-cp1.x)+3*t*t*(junction.x-cp2.x);
    const vy=3*u*u*(cp1.y-start.y)+6*u*t*(cp2.y-cp1.y)+3*t*t*(junction.y-cp2.y);
    const len=Math.hypot(vx,vy)||1;
-   const w=endWidth+(startWidth-endWidth)*Math.pow(u,1.2);
+   // Organic taper: full near the base, progressive thinning, soft tip.
+   const w=endWidth+(startWidth-endWidth)*Math.pow(u,.72);
    center.push({x,y});widths.push(w);tangents.push({x:vx/len,y:vy/len});
-   // Geometric upper edge: perpendicular with negative y.
    let nx=-vy/len,ny=vx/len;
    if(ny>0){nx=-nx;ny=-ny;}
    upper.push({x:x+nx*w/2,y:y+ny*w/2});
    lower.push({x:x-nx*w/2,y:y-ny*w/2});
   }
-  // Arc lengths measured back from the junction: the label occupies the
-  // final run of the segment, ending a few px before J (badge room).
   const distFromJunction=new Array(steps+1).fill(0);
   for(let i=steps-1;i>=0;i--)
    distFromJunction[i]=distFromJunction[i+1]+
     Math.hypot(center[i+1].x-center[i].x,center[i+1].y-center[i].y);
-  const inset=depth<=1?1.2:0.7;
+  // The word rests exactly a little ABOVE the ribbon: baseline is the
+  // upper edge lifted by a constant 2.2px, glyphs never sink into the
+  // branch and never float away from it.
+  const lift=2.2*scale;
   const labelPath=center.map((p,i)=>{
    const t=tangents[i];
    let nx=-t.y,ny=t.x;
    if(ny>0){nx=-nx;ny=-ny;}
-   const off=Math.max(0,widths[i]/2-inset*scale);
-   // Reading direction is always left-to-right: on the left side it runs
-   // from the junction back toward the centre.
+   const off=widths[i]/2+lift;
    const reading=dir===1?t:{x:-t.x,y:-t.y};
    return{x:p.x+nx*off,y:p.y+ny*off,
     angle:Math.max(-.72,Math.min(.72,Math.atan2(reading.y,reading.x))),
@@ -258,20 +264,32 @@
   const textWidth=Math.max(10,Number(g.cLayout?.textWidth)||
    Math.max(10,(Number(g.cLayout?.width)||120)-32));
   const fontSize=Number(g.cLayout?.fontSize)||15;
-  const endInset=depth<=1?7:5;
+  const endInset=depth<=1?9:7;
   const label={
    path:labelPath,textWidth,fontSize,endInset,
-   gapPx:-inset*scale,
+   gapPx:lift,
    occupancy:textWidth/Math.max(1,distFromJunction[0]),
    segmentLength:distFromJunction[0],
   };
   label.mid=buzanLabelPoint({label,dir},endInset+textWidth/2);
   label.center={x:label.mid.x,y:label.mid.y-fontSize*.34,angle:label.mid.angle};
   const f=n=>Number(n).toFixed(2);
-  const path='M '+upper.map(p=>f(p.x)+' '+f(p.y)).join(' L ')+
-    ' L '+lower.slice().reverse().map(p=>f(p.x)+' '+f(p.y)).join(' L ')+' Z';
+  // Rounded tip: a half-disc cap around the junction, bulging along the
+  // end tangent by at most half the (thin) end width.
+  const capPts=[],endT=tangents[steps];
+  let capN={x:-endT.y,y:endT.x};if(capN.y>0){capN.x=-capN.x;capN.y=-capN.y;}
+  for(let i=1;i<8;i++){
+   const a=Math.PI*i/8,ca=Math.cos(a),sa=Math.sin(a);
+   capPts.push({x:junction.x+(capN.x*ca+endT.x*sa)*endWidth/2,
+                y:junction.y+(capN.y*ca+endT.y*sa)*endWidth/2});
+  }
+  const outline=[...upper,...capPts,...lower.slice().reverse()];
+  const path='M '+outline.map(p=>f(p.x)+' '+f(p.y)).join(' L ')+' Z';
+  const tangentDeg=tangents.map(t=>Math.atan2(t.y,Math.abs(t.x))*180/Math.PI);
   return {path,upper,lower,center,widths,angle:label.mid.angle,start,
-   tip:junction,junction,cp1,cp2,startWidth,endWidth,depth,dir,label};
+   tip:junction,junction,cp1,cp2,startWidth,endWidth,depth,dir,label,
+   startAngle,endAngle,chordAngle:chord,
+   maxTangentDeg:Math.max(...tangentDeg.map(Math.abs))};
  }
  // Baseline point at an arc distance measured back from the junction.
  function buzanLabelPoint(curve,dist){

@@ -213,7 +213,7 @@
         let startX, startY;
         if (isRootParent && this.state.branchStyle==='buzan-curve') {
           startX = pLayout.x + dir * (pLayout.width * 0.40);
-          startY = pLayout.y + fanFactor * Math.min(pLayout.height*.5,24);
+          startY = pLayout.y + fanFactor * Math.min(pLayout.height*.38,18);
         } else if (isRootParent) {
           startX = rootGap > 0
             ? pLayout.x + dir * (pLayout.width * 0.5 + rootGap)
