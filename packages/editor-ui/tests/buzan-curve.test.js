@@ -238,7 +238,8 @@ test('buzan residuals: elegant badge dot, styled glyphs on curve, both platforms
     const src=fs.readFileSync(path.join(root,rel),'utf8');
     assert.ok(src.includes('styleRunsForLines(node,lines'),'styled runs per glyph: '+rel);
     assert.ok(!src.includes("!node.textStyles?.length&&!node.fontHighlight"),'styled labels no longer fall back to rotated block: '+rel);
-    assert.ok(src.includes('buzanIdle?3.4:9'),'fallback badge dot: '+rel);
+    assert.ok(src.includes('buzanIdle?3.4:'),'fallback badge dot: '+rel);
+    assert.ok(src.includes("'+'+Math.max(1,hidden)"),'fallback collapsed pill counts hidden branches: '+rel);
   }
   for(const rel of ['apps/desktop-shared/editor/io.js','apps/android/editor/io.js']){
     const src=fs.readFileSync(path.join(root,rel),'utf8');

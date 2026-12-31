@@ -68,7 +68,7 @@
         unknown: tr("Auto-salvataggio", "Auto-recovery"),
         pending: tr("Sincronizzo…", "Syncing…"),
         saving: tr("Salvataggio…", "Saving…"),
-        ready: tr("Copia aggiornata", "Recovery up to date"),
+        ready: tr("Copia di sicurezza aggiornata", "Safety copy up to date"),
         error: tr("Controlla il salvataggio", "Check your save"),
       }[recState];
       if (recState === "error" && button.dataset.recovery !== "error")

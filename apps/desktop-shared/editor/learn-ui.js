@@ -229,8 +229,8 @@
   quickBar.append(flashQuickBtn,visualQuickBtn);
   const commands=el('div','nm-learn-commands nm-panel-fixed');
   const scopeLabel=el('label','nm-learn-muted nm-learn-field nm-learn-scope');
-  const scopeCaption=el('span','',tr('Ambito','Scope'));
-  const scope=el('select');scope.setAttribute('aria-label',tr('Ambito','Scope'));
+  const scopeCaption=el('span','',tr('Cosa vuoi ripassare?','What do you want to review?'));
+  const scope=el('select');scope.setAttribute('aria-label',tr('Cosa vuoi ripassare?','What do you want to review?'));
   for(const [key,it,en] of [['all','Mappa intera','Entire map'],['selected','Ramo selezionato','Selected branch'],['node','Nodo selezionato','Selected node']]){
    const opt=el('option','',tr(it,en));opt.value=key;scope.append(opt);
   }
@@ -247,8 +247,8 @@
   function translateShell(){
    recallBtn.textContent=tr('Ripeti a memoria','Recall concepts');radarBtn.textContent=tr('Da ripassare','Review mistakes');title.textContent=tr('Studia la mappa','Study the map');
    plannerBtn.textContent=tr('Esame','Exam');
-   scopeCaption.textContent=tr('Ambito','Scope');
-   scope.setAttribute('aria-label',tr('Ambito','Scope'));
+   scopeCaption.textContent=tr('Cosa vuoi ripassare?','What do you want to review?');
+   scope.setAttribute('aria-label',tr('Cosa vuoi ripassare?','What do you want to review?'));
    scope.children[0].textContent=tr('Mappa intera','Entire map');
    scope.children[1].textContent=tr('Ramo selezionato','Selected branch');
    scope.children[2].textContent=tr('Nodo selezionato','Selected node');

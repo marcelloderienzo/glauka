@@ -115,9 +115,9 @@ body.nm7-clear-topbar .nm7-advanced-navigation :is(.nm69-nav-level,.nm612-nav-or
   if(help){help.textContent=tr('Aiuto','Help');help.setAttribute('aria-label',tr('Guida e scorciatoie','Help and keyboard shortcuts'));}
   if(submenu)submenu.setAttribute('aria-label',tr('Guida e scorciatoie','Help and keyboard shortcuts'));
   const duplicate=find('btn-duplicate-tab'),fullscreen=find('btn-fullscreen'),zen=find('nm616-zen-switch');
-  if(duplicate){const dupLabel=tr('Duplica scheda','Duplicate tab');let sp=duplicate.querySelector?.('span');if(!sp&&typeof document.createElement==='function'&&typeof duplicate.replaceChildren==='function'){sp=document.createElement('span');const icons=typeof duplicate.querySelectorAll==='function'?[...duplicate.querySelectorAll(':scope>svg.nm-semantic-menu-icon')]:[];duplicate.replaceChildren(...icons,sp);}if(sp){if(sp.textContent!==dupLabel)sp.textContent=dupLabel;}else duplicate.textContent=dupLabel;duplicate.title=dupLabel;}
+  if(duplicate){const dupLabel=tr('Duplica questa mappa','Duplicate this map');let sp=duplicate.querySelector?.('span');if(!sp&&typeof document.createElement==='function'&&typeof duplicate.replaceChildren==='function'){sp=document.createElement('span');const icons=typeof duplicate.querySelectorAll==='function'?[...duplicate.querySelectorAll(':scope>svg.nm-semantic-menu-icon')]:[];duplicate.replaceChildren(...icons,sp);}if(sp){if(sp.textContent!==dupLabel)sp.textContent=dupLabel;}else duplicate.textContent=dupLabel;duplicate.title=dupLabel;}
   if(fullscreen){fullscreen.textContent=tr('Schermo intero','Full screen');fullscreen.title=fullscreen.textContent;fullscreen.setAttribute('aria-label',fullscreen.title);}
-  if(zen){zen.textContent=tr('◈ Modalità Zen','◈ Zen mode');zen.title=tr('Modalità concentrazione senza distrazioni','Distraction-free focus mode');zen.setAttribute('aria-label',zen.title);}
+  if(zen){zen.textContent=tr('◈ Concentrazione totale','◈ Full focus');zen.title=tr('Nasconde tutto il resto: resta solo la mappa','Hides everything else: only your map remains');zen.setAttribute('aria-label',zen.title);}
   if(submenu){
    let about=find('nm-about-open');
    if(!about){about=document.createElement('button');about.id='nm-about-open';about.type='button';about.className='dropdown-item nm6-skiptranslate';submenu.append(about);

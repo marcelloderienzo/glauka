@@ -49,13 +49,13 @@ test('each of the seven views exposes the same hint in the tooltip and in both l
   const select=new Element('select');
   select.id='nm-view-picker';
   const modes=[
-    ['mindmap','Mappa mentale','Mind map','Idee intorno a un centro','Ideas around a center'],
-    ['orgchart','Organigramma','Org chart','Una gerarchia dall’alto in basso','A hierarchy from top to bottom'],
+    ['mindmap','Mappa mentale','Mind map','Idee intorno a un tema centrale','Ideas around one central topic'],
+    ['orgchart','Organigramma','Org chart','Chi sta sopra e chi sta sotto, dall’alto in basso','Who is above and who is below, top to bottom'],
     ['concept-tree','Albero concettuale','Concept tree','Dal generale al dettaglio','From overview to detail'],
     ['concept-network','Rete concettuale','Concept network','Concetti e relazioni','Concepts and relationships'],
     ['flowchart','Flusso di lavoro','Flowchart','Passaggi e decisioni','Steps and decisions'],
-    ['kanban','Bacheca Kanban','Kanban board','Attività divise per stato','Tasks grouped by status'],
-    ['timeline','Linea del tempo','Timeline','Attività disposte per data','Tasks arranged by date']
+    ['kanban','Bacheca Kanban','Kanban board','Cose da fare divise in colonne: da fare, in corso, fatte','To-dos in columns: to do, doing, done'],
+    ['timeline','Linea del tempo','Timeline','Cose disposte in ordine di data','Items arranged by date']
   ];
   select.options=modes.map(([value,it])=>({value,textContent:it}));
   context.NeuroMapViewPicker.create(select);
@@ -69,7 +69,7 @@ test('each of the seven views exposes the same hint in the tooltip and in both l
     assert.ok(choice,value);
     assert.match(choice.title,new RegExp(itHint.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
   }
-  assert.match(trigger.title,/Idee intorno a un centro/);
+  assert.match(trigger.title,/Idee intorno a un tema centrale/);
   document.documentElement.lang='en';
   select.options=modes.map(([value,,en])=>({value,textContent:en}));
   select.value='timeline';
@@ -80,5 +80,5 @@ test('each of the seven views exposes the same hint in the tooltip and in both l
     const choice=choices().find(node=>node.dataset.view===value);
     assert.match(choice.title,new RegExp(enHint.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
   }
-  assert.match(trigger.title,/Tasks arranged by date/);
+  assert.match(trigger.title,/Items arranged by date/);
 });

@@ -257,12 +257,12 @@
     }
     const translate = () => {
       const en = document.documentElement.lang === "en";
-      automaticListText.textContent=globalThis.GlaukaI18n?.pair("Continua gli elenchi con Invio","Continue lists with Enter")||(en?"Continue lists with Enter":"Continua gli elenchi con Invio");
+      automaticListText.textContent=globalThis.GlaukaI18n?.pair("Con Invio, continua l’elenco puntato","Pressing Enter continues the bullet list")||(en?"Pressing Enter continues the bullet list":"Con Invio, continua l’elenco puntato");
       family.setAttribute("aria-label", en ? "Font family" : "Carattere");
       shapeTitle.textContent=globalThis.GlaukaI18n?.pair("Contorno del testo","Text outline") || (en?"Text outline":"Contorno del testo");
       shape.setAttribute("aria-label",globalThis.GlaukaI18n?.pair("Forma del testo sul ramo","Branch label shape") || (en?"Branch label shape":"Forma del testo sul ramo"));
       for(const opt of shape.options)if(opt.value!=="__mixed__")opt.textContent=globalThis.GlaukaI18n?.pair(opt.dataset.it,opt.dataset.en) || (en?opt.dataset.en:opt.dataset.it);
-      const mixedText = globalThis.GlaukaI18n?.pair("— Valori diversi —", "— Mixed values —") || (en ? "— Mixed values —" : "— Valori diversi —");
+      const mixedText = globalThis.GlaukaI18n?.pair("— I rami selezionati differiscono —", "— Selected branches differ —") || (en ? "— Selected branches differ —" : "— I rami selezionati differiscono —");
       mixedFamilyOption.textContent = mixedText;
       mixedShapeOption.textContent = mixedText;
       size.setAttribute(
@@ -286,11 +286,11 @@
       };
       const svgAttrs = 'viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
       actionLabel(resetColor, '<svg ' + svgAttrs + '><path d="M4 20 10 5l6 15M6.6 14h6.8"/><path d="M19 9a4 4 0 1 0 1 4M20 5v4h-4"/></svg>',
-        globalThis.GlaukaI18n?.pair("Colore auto","Auto color")??(en ? "Auto color" : "Colore auto"));
+        globalThis.GlaukaI18n?.pair("Colore automatico","Automatic color")??(en ? "Automatic color" : "Colore automatico"));
       resetColor.title = (globalThis.GlaukaI18n?.pair("Colore automatico","Automatic color")??(en ? "Automatic color" : "Colore automatico"));
       resetColor.setAttribute("aria-label", resetColor.title);
       actionLabel(clear, '<svg ' + svgAttrs + '><path d="M4 7V5h12v2M10 5v11M8 16h4"/><path d="m15 14 5 5m0-5-5 5"/></svg>',
-        globalThis.GlaukaI18n?.pair("Pulisci","Clear")??(en ? "Clear" : "Pulisci"));
+        globalThis.GlaukaI18n?.pair("Togli la formattazione","Remove formatting")??(en ? "Remove formatting" : "Togli la formattazione"));
       clear.title = (globalThis.GlaukaI18n?.pair("Cancella formattazione","Clear formatting")??(en ? "Clear formatting" : "Cancella formattazione"));
       clear.setAttribute("aria-label", clear.title);
     };

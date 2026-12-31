@@ -12,16 +12,16 @@
     timeline: "M5 3v18M5 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 11a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM9 7h12M9 13h8M9 19h11",
   };
   const hints = {
-    mindmap: ["Idee intorno a un centro", "Ideas around a center"],
+    mindmap: ["Idee intorno a un tema centrale", "Ideas around one central topic"],
     orgchart: [
-      "Una gerarchia dall’alto in basso",
-      "A hierarchy from top to bottom",
+      "Chi sta sopra e chi sta sotto, dall’alto in basso",
+      "Who is above and who is below, top to bottom",
     ],
     "concept-tree": ["Dal generale al dettaglio", "From overview to detail"],
     "concept-network": ["Concetti e relazioni", "Concepts and relationships"],
     flowchart: ["Passaggi e decisioni", "Steps and decisions"],
-    kanban: ["Attività divise per stato", "Tasks grouped by status"],
-    timeline: ["Attività disposte per data", "Tasks arranged by date"],
+    kanban: ["Cose da fare divise in colonne: da fare, in corso, fatte", "To-dos in columns: to do, doing, done"],
+    timeline: ["Cose disposte in ordine di data", "Items arranged by date"],
   };
   const tr = (it, en) => (globalThis.GlaukaI18n?.pair(it,en) ?? ((document.documentElement.lang === "en" ? en : it)));
   function icon(mode) {
@@ -106,7 +106,7 @@
       if (!opened) return;
       popup.replaceChildren();
       const title = document.createElement("h3");
-      title.textContent = tr("Scegli la visualizzazione", "Choose a view");
+      title.textContent = tr("Come vuoi vedere la mappa?", "How do you want to see your map?");
       popup.append(title);
       popup.setAttribute("aria-label", title.textContent);
       const grid = document.createElement("div");

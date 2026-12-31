@@ -502,8 +502,8 @@
     header.id = "glauka-app-header";
     const project = labelButton(
       "map",
-      "Progetti",
-      "Projects",
+      "Le tue mappe",
+      "Your maps",
       projects,
       "glauka-projects-open",
     );
@@ -515,16 +515,16 @@
     project.append(headerTitle);
     undoButton = labelButton(
       "undo",
-      "Annulla",
-      "Undo",
+      "Annulla ultima modifica",
+      "Undo last change",
       () => source("menu-undo"),
       "glauka-undo",
     );
     undoButton.className = "glauka-icon-button";
     const options = labelButton(
       "more",
-      "Opzioni",
-      "Options",
+      "Altre azioni",
+      "More actions",
       more,
       "glauka-options-open",
     );

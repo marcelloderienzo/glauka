@@ -909,7 +909,7 @@
           "✨ Crea flashcard con AI o Google · Archivio JSON",
           "✨ Create flashcards with AI or Google · JSON Archive",
         );
-        scopeLabel.textContent = tr("Ambito", "Scope");
+        scopeLabel.textContent = tr("Cosa vuoi ripassare?", "What do you want to review?");
         styleLabel.textContent = tr("Dettaglio domande", "Question detail");
         {
           const styleLabels = {

@@ -215,7 +215,7 @@
         if (check.disabled)
           line.append(
             note(
-              "Valori diversi: scegli prima un valore comune.",
+              "I rami selezionati hanno valori diversi: scegli prima un valore uguale per tutti.",
               "Mixed values: choose a common value first.",
             ),
           );
@@ -313,7 +313,7 @@
         ["current", "Questa scheda", "This map"],
         ["all", "Tutte le schede aperte", "All open maps"],
       ]);
-      group.bar.append(field("Applica a:", "Apply to:", group.scope));
+      group.bar.append(field("Dove applico le modifiche?", "Where do changes apply?", group.scope));
       if (group.id === "style") {
         group.target = select("nm-format-target", [
           ["selection", "Nodi selezionati", "Selected nodes"],
@@ -326,7 +326,7 @@
             "Level " + (i + 1),
           ]),
         ]);
-        group.bar.append(field("Elementi:", "Elements:", group.target));
+        group.bar.append(field("A quali rami?", "Which branches?", group.target));
         group.target.onchange = () => {
           finish();
           syncLegacy();
@@ -335,8 +335,8 @@
       }
       group.save = button(
         "nm-settings-defaults-" + group.id,
-        "Salva come predefiniti",
-        "Save as defaults",
+        "Usa sempre per le nuove mappe",
+        "Always use for new maps",
         () => defaultsDialog(group),
       );
       group.save.className = "nm-settings-default-button";

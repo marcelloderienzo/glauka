@@ -392,7 +392,7 @@
         const label = (it, en) =>
           root.GlaukaI18n?.pair(it, en) ??
           (root.document.documentElement.lang === "en" ? en : it);
-        make("nm-area-box", label("Selezione rettangolare", "Rectangle selection"))
+        make("nm-area-box", label("Seleziona trascinando un rettangolo", "Select by dragging a rectangle"))
           .addEventListener("click", () => {
             this.hideMenus && this.hideMenus();
             controller.setMode(controller.snapshot().mode === "box" ? "off" : "box");

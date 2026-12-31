@@ -16,7 +16,7 @@
     ['btn-import-files-new-tabs','file','Apri mappa','Open map','import xmind neuromap'],
     ['menu-save-file','file','Salva','Save','backup ctrl s'],
     ['menu-save-file-as','file','Salva con nome','Save as','export path'],
-    ['btn-duplicate-tab','file','Duplica scheda','Duplicate tab','copy map'],
+    ['btn-duplicate-tab','file','Duplica questa mappa','Duplicate this map','copy map'],
     ['menu-close-all-tabs','file','Chiudi tutte le schede','Close all tabs','chiudi tutto reset workspace tabs'],
     ['menu-undo','edit','Annulla','Undo','undo ctrl z'],
     ['menu-redo','edit','Ripeti','Redo','redo ctrl y'],
@@ -37,10 +37,10 @@
     ['nm62-toolbar-assets','study','Simboli e libreria','Symbols and library','icone assets'],
     ['btn-ai-settings','study','Impostazioni AI','AI settings','model provider'],
     ['nm616-nav-focus','study','Focus sul ramo','Focus branch','concentrazione'],
-    ['nm616-zen-switch','study','Modalità Zen','Zen mode','immersivo pulizia'],
+    ['nm616-zen-switch','study','Concentrazione totale','Full focus','immersivo pulizia'],
     ['nm616-compare-open','study','Confronta concetti','Compare concepts','analisi differenze'],
     ['nm-map-share-open','file','Condividi mappa…','Share map…','share condividi handoff qr f11 pacchetto'],
-    ['nm-capture-open','insert','Quick Capture · raccogli appunti…','Quick Capture · collect notes…','capture appunti rapidi note inbox'],
+    ['nm-capture-open','insert','Appunti rapidi · scrivi e aggiungi alla mappa…','Quick notes · write and add to your map…','capture appunti rapidi note inbox'],
     ['nm-exchange-open','file','Scambio sicuro · confronta copie…','Safe exchange · compare copies…','confronta versioni copie scambio sicuro sha256']
   ].map(([id,group,it,en,keywords])=>Object.freeze({id,group,it,en,keywords})));
   const GROUPS=Object.freeze({

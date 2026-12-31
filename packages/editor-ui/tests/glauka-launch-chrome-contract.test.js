@@ -17,7 +17,7 @@ test('history clock is distinct from automatic recovery state',()=>{
  const status=source('packages/editor-ui/save-status.js');
  assert.match(history,/id='gl-history-quick'/);
  assert.match(history,/nm614OpenHistoryPanel\(window\.neuroMapApp\)/);
- assert.match(status,/Recovery up to date/);
+ assert.match(status,/Safety copy up to date/);
  assert.match(status,/Recupero OK/);
  assert.match(history,/describeProjectHistory/);
  assert.match(history,/pinProjectHistory/);

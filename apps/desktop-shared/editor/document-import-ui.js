@@ -31,15 +31,15 @@
   if(app._nmDocumentImport)return;
   const menu=document.getElementById('dropdown-file');if(!menu)return;
   const style=elem('style');style.id='nm-doc-import-css';style.textContent=css;document.head.append(style);
-  const launch=elem('button','dropdown-item',tr('Importazione intelligente…','Intelligent document import…'));
+  const launch=elem('button','dropdown-item',tr('Crea una mappa da un documento…','Create a map from a document…'));
   launch.type='button';launch.id='nm-doc-import-open';launch.title=tr('PDF, DOCX, Markdown e TXT · anteprima prima di applicare','PDF, DOCX, Markdown and TXT · preview before applying');
   const pasteBtn=document.getElementById('btn-import-paste');
   if(pasteBtn&&pasteBtn.parentElement===menu)pasteBtn.after(launch);else menu.append(launch);
   const shade=elem('div');shade.id='nm-doc-import';shade.hidden=true;
   shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');
-  shade.setAttribute('aria-label',tr('Importazione intelligente di documenti','Intelligent document import'));
+  shade.setAttribute('aria-label',tr('Crea una mappa da un documento','Create a map from a document'));
   const window=elem('section','nm-di-window');
-  const header=elem('div','nm-di-header'),heading=elem('strong','',tr('Importazione intelligente','Intelligent import'));
+  const header=elem('div','nm-di-header'),heading=elem('strong','',tr('Crea una mappa da un documento','Create a map from a document'));
   const close=elem('button','','×');close.type='button';close.setAttribute('aria-label',tr('Chiudi','Close'));
   header.append(heading,close);
   const info=elem('small','',tr(

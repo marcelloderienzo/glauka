@@ -23,11 +23,11 @@
   if(app._nmCapture)return;
   const toolsMenu=document.getElementById('dropdown-tools')||document.getElementById('dropdown-file');if(!toolsMenu)return;
   if(!document.getElementById('nm-capture-style')){const style=make('style');style.id='nm-capture-style';style.textContent=css;document.head.append(style);}
-  const opener=make('button','dropdown-item',tr('Quick Capture · raccogli appunti…','Quick Capture · collect notes…'));
+  const opener=make('button','dropdown-item',tr('Appunti rapidi · scrivi e aggiungi alla mappa…','Quick notes · write and add to your map…'));
   opener.type='button';opener.id='nm-capture-open';toolsMenu.append(opener);
   const shade=make('div');shade.id='nm-capture';shade.hidden=true;
   shade.setAttribute('role','dialog');shade.setAttribute('aria-modal','true');
-  shade.setAttribute('aria-label',tr('Quick Capture','Quick Capture'));
+  shade.setAttribute('aria-label',tr('Appunti rapidi','Quick notes'));
   const box=make('section','nm-capture-box');
   const heading=make('strong','',tr('Cattura nella mappa','Capture into map'));
   const lead=make('small','',tr('Testi e collegamenti vengono aggiunti soltanto alla tua mappa locale.','Text and links are added only to your local map.'));
@@ -55,7 +55,7 @@
   shade.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')close()});
   confirm.addEventListener('click',()=>{
    if(state!==app.state||tab!==app.activeTabId||selection!==app.state.selectedNodeId){
-    status.textContent=tr('Selezione cambiata: riapri Quick Capture.','Selection changed: reopen Quick Capture.');return;
+    status.textContent=tr('Hai cambiato ramo: riapri gli Appunti rapidi.','You changed branch: reopen Quick notes.');return;
    }
    try{
     const proposed=Core.propose({title:title.field.value,text:excerpt.field.value,url:url.field.value});

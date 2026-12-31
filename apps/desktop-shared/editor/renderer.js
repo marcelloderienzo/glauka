@@ -1243,23 +1243,29 @@
           const dir = this.state.branchStyle==='radial' ? (m.x>=0?1:-1) : (node.side === 'right' ? 1 : -1);
           const badgeX = m.x + dir * (m.width / 2 + (this.state.branchStyle==='buzan-curve'?0:12));
           const badgeY = m.y + m.height / 2 - 2;
-          const buzanIdle=this.state.branchStyle==='buzan-curve'&&!node.collapsed&&!isSelected&&!isHovered&&!this._nmNavExport;
-          const badgeR = buzanIdle?3.4:9;
-
+          const buzanIdle=this.state.branchStyle==='buzan-curve'&&!node.collapsed&&!isSelected&&!isHovered;
+          // Collapsed: soft "+N" pill (N = hidden branches) in the branch
+          // colour, matching canvas-premium; expanded stays a quiet dot.
+          let hidden=0;
+          if(node.collapsed){const seen=new Set(),stack=[...(node.children||[])];
+            while(stack.length){const c=stack.pop();if(!c||seen.has(c))continue;seen.add(c);hidden++;stack.push(...(c.children||[]));}}
+          const label=node.collapsed?'+'+Math.max(1,hidden):'−';
+          const rx=buzanIdle?3.4:node.collapsed?15+Math.max(0,label.length-2)*4:9;
+          const ry=buzanIdle?3.4:node.collapsed?10.5:9;
+          const cx=badgeX+(node.collapsed&&this.state.branchStyle==='buzan-curve'?dir*(rx-4):0);
           ctx.beginPath();
-          ctx.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
-          ctx.fillStyle = buzanIdle ? node.color : node.collapsed ? node.color : '#1e293b';
+          if(ctx.ellipse)ctx.ellipse(cx,badgeY,rx,ry,0,0,Math.PI*2);else ctx.arc(cx,badgeY,rx,0,Math.PI*2);
+          ctx.fillStyle = buzanIdle ? node.color : node.collapsed ? '#ffffff' : '#1e293b';
           ctx.fill();
-          ctx.lineWidth = 1.5;
+          ctx.lineWidth = node.collapsed?2:1.5;
           ctx.strokeStyle = node.color;
           ctx.stroke();
-
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '700 10px JetBrains Mono, monospace';
+          ctx.fillStyle = node.collapsed ? '#17233b' : '#ffffff';
+          ctx.font = node.collapsed?'750 11.5px Inter, system-ui, sans-serif':'700 10px JetBrains Mono, monospace';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          const badge=this.devicePoint(badgeX, badgeY + 0.5);
-          if(!buzanIdle)ctx.fillText(node.collapsed ? '+' : '−', badge.x, badge.y);
+          const badge=this.devicePoint(cx, badgeY + 0.5);
+          if(!buzanIdle)ctx.fillText(label, badge.x, badge.y);
         }
         }
 

@@ -106,7 +106,7 @@ NeuroMapApp.prototype.nm611LargeImportChoice=async function(root,label='Document
     let modal=document.getElementById('nm615-import-modal');
     if(!modal){
       modal=document.createElement('div');modal.id='nm615-import-modal';modal.className='nm615-shade';
-      modal.innerHTML=`<section class="nm615-dialog nm615-import-dialog" role="dialog" aria-modal="true" aria-labelledby="nm615-import-title"><h2 id="nm615-import-title">Dimensione mappe grandi</h2><p id="nm615-import-description">Scegli la dimensione prima di creare le schede. Il contenuto resterà nell'ordine originale.</p><label for="nm615-capacity">Dimensione mappe grandi</label><select id="nm615-capacity"><option value="80">80 nodi · Dettagliata</option><option value="100">100 nodi · Compatta</option><option value="125">125 nodi · Equilibrata</option><option value="150">150 nodi · Estesa</option><option value="200">200 nodi · Ampia</option></select><div id="nm615-import-count" role="status"></div><div id="nm615-import-preview" aria-label="Anteprima mappe risultanti"></div><div class="nm615-dialog-actions"><button data-nm615="cancel">Annulla</button><button data-nm615="one">Una sola mappa</button><button data-nm615="split" class="nm615-primary">Crea le mappe</button></div></section>`;
+      modal.innerHTML=`<section class="nm615-dialog nm615-import-dialog" role="dialog" aria-modal="true" aria-labelledby="nm615-import-title"><h2 id="nm615-import-title">Testo enorme: quante mappe creo?</h2><p id="nm615-import-description">Puoi tenere tutto in una mappa sola, oppure dividerlo in più mappe piccole. L’ordine del testo non cambia.</p><label for="nm615-capacity">Rami massimi per mappa</label><select id="nm615-capacity"><option value="80">80 rami · mappe piccole</option><option value="100">100 rami</option><option value="125">125 rami · consigliato</option><option value="150">150 rami</option><option value="200">200 rami · mappe grandi</option></select><div id="nm615-import-count" role="status"></div><div id="nm615-import-preview" aria-label="Anteprima mappe risultanti"></div><div class="nm615-dialog-actions"><button data-nm615="cancel">Annulla</button><button data-nm615="one">Tutto in una mappa</button><button data-nm615="split" class="nm615-primary">Dividi in più mappe</button></div></section>`;
       document.body.append(modal);
     }
     modal.classList.remove('hidden');const selector=modal.querySelector('select');selector.value=String(NM613.capacity());
@@ -134,10 +134,10 @@ NM615.pasteWizard=function(app,roots){
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true');
   panel.setAttribute('aria-labelledby','gl-import-heading');
   const heading=document.createElement('h2');heading.id='gl-import-heading';
-  heading.textContent=tr('Crea mappe dagli appunti','Create maps from notes');
+  heading.textContent=tr('Crea mappe dal testo che hai incollato','Create maps from the text you pasted');
   const intro=document.createElement('p');intro.textContent=tr(
-    'Scegli quante mappe creare, la disposizione comune e, se vuoi, rinomina una mappa alla volta.',
-    'Choose the number of maps, shared layout and optional individual names.');
+    'Controlla il risultato qui sotto: la mappa aperta non viene toccata. Quando è tutto a posto, crea le nuove mappe.',
+    'Check the result below: your open map is not touched. When it looks right, create the new maps.');
   const fields=document.createElement('div');fields.className='gl-import-fields';
   function makeField(id,caption,choices){
     const label=document.createElement('label');label.className='gl-import-field';
@@ -146,16 +146,16 @@ NM615.pasteWizard=function(app,roots){
     for(const [value,text] of choices){const option=document.createElement('option');option.value=value;option.textContent=text;sel.append(option);}
     label.append(title,sel);fields.append(label);return sel;
   }
-  const mode=makeField('gl-import-mode',tr('Modalità','Mode'),[
-    ['split',tr('Più mappe ordinate','Multiple ordered maps')],['one',tr('Una sola mappa','One map')]]);
-  const capacity=makeField('gl-import-capacity',tr('Dimensione per mappa','Nodes per map'),[
+  const mode=makeField('gl-import-mode',tr('Quante mappe vuoi?','How many maps?'),[
+    ['split',tr('Più mappe, in ordine','Several maps, in order')],['one',tr('Una sola mappa','One map')]]);
+  const capacity=makeField('gl-import-capacity',tr('Rami massimi per mappa','Maximum branches per map'),[
     ['80','80'],['100','100'],['125','125'],['150','150'],['200','200']]);
   capacity.value=String(NM613.capacity());
-  const layout=makeField('gl-import-layout',tr('Disposizione · per tutte','Layout · all maps'),[
-    ['clockwise',tr('In senso orario','Clockwise')],
-    ['balanced',tr('Bilanciata','Balanced')],
-    ['right',tr('Verso destra','Right')],
-    ['left',tr('Verso sinistra','Left')]]);
+  const layout=makeField('gl-import-layout',tr('Come disporre i rami (tutte le mappe)','How to arrange branches (all maps)'),[
+    ['clockwise',tr('Intorno al centro, in senso orario','Around the center, clockwise')],
+    ['balanced',tr('Equilibrata a destra e sinistra','Balanced left and right')],
+    ['right',tr('Tutti i rami a destra','All branches on the right')],
+    ['left',tr('Tutti i rami a sinistra','All branches on the left')]]);
   layout.value='clockwise';
   const naming=document.createElement('div');naming.className='gl-import-name';
   const selectLabel=document.createElement('label');selectLabel.htmlFor='gl-import-map-select';
@@ -167,7 +167,7 @@ NM615.pasteWizard=function(app,roots){
   const summary=document.createElement('div');summary.id='gl-import-summary';summary.setAttribute('role','status');
   const preview=document.createElement('div');preview.className='gl-import-preview';
   const info=document.createElement('p');info.className='gl-import-status';
-  info.textContent=tr('La mappa attuale non viene modificata. Le schede nuove mantengono l’ordine del testo.',
+  info.textContent=tr('La mappa aperta resta com’è. Le nuove mappe seguono l’ordine del testo incollato.',
                        'The current map remains unchanged. New tabs preserve the source order.');
   const actions=document.createElement('div');actions.className='nm615-dialog-actions';
   const cancel=document.createElement('button');cancel.type='button';cancel.textContent=tr('Annulla','Cancel');
@@ -191,11 +191,11 @@ NM615.pasteWizard=function(app,roots){
       [{text:tr('Appunti importati','Imported notes'),children:roots}]:
       roots.flatMap(root=>NM611.count(root)<=selected?[root]:NM613.split(root,selected));
     if(mode.value==='one'&&roots.length===1)maps=[roots[0]];
-    if(maps.length>250){summary.textContent=tr('Troppi gruppi: aumenta la dimensione per mappa.','Too many maps: increase nodes per map.');create.disabled=true;}
+    if(maps.length>250){summary.textContent=tr('Verrebbero troppe mappe: aumenta i rami massimi per mappa.','That would create too many maps: raise the maximum branches per map.');create.disabled=true;}
     else if(mode.value==='one'&&total+(roots.length>1?1:0)>3500){
-      summary.textContent=tr('Una mappa supera il limite di 3500 nodi: scegli più mappe.','One map exceeds the 3500-node limit: choose multiple maps.');
+      summary.textContent=tr('Una sola mappa sarebbe enorme (oltre 3500 rami): scegli «Più mappe».','One map would be huge (over 3500 branches): choose “Several maps”.');
       create.disabled=true;
-    }else{create.disabled=false;summary.textContent=total+' '+tr('nodi → ','nodes → ')+maps.length+' '+tr('mappe','maps');}
+    }else{create.disabled=false;summary.textContent=total+' '+tr('rami → ','branches → ')+maps.length+' '+(maps.length===1?tr('mappa','map'):tr('mappe','maps'));}
     mapSelect.replaceChildren();preview.replaceChildren();
     for(let i=0;i<maps.length;i++){
       const opt=document.createElement('option');opt.value=String(i);opt.textContent=(i+1)+'. '+nameFor(maps[i],i);

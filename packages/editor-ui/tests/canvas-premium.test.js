@@ -7,19 +7,33 @@ const path = require("node:path");
 require("../canvas-premium.js");
 const Premium = globalThis.NeuroMapCanvasPremium;
 
-test("collapsed branches show a plus and open branches show a minus", () => {
-  assert.equal(Premium.badgeLabel(0, true), "+");
-  assert.equal(Premium.badgeLabel(1, true), "+");
-  assert.equal(Premium.badgeLabel(12, true), "+");
-  assert.equal(Premium.badgeLabel(99, true), "+");
-  assert.equal(Premium.badgeLabel(100, true), "+");
+test("collapsed pill says exactly how many branches are hidden", () => {
+  assert.equal(Premium.badgeLabel(0, true), "+1");
+  assert.equal(Premium.badgeLabel(1, true), "+1");
+  assert.equal(Premium.badgeLabel(12, true), "+12");
+  assert.equal(Premium.badgeLabel(99, true), "+99");
+  assert.equal(Premium.badgeLabel(100, true), "+100");
   assert.equal(Premium.badgeLabel(240, false), "−");
-  const node = { children: Array.from({ length: 120 }, () => ({})), collapsed: true, side: "left" };
+  // Hidden = every descendant, not only direct children.
+  const deep = { collapsed: true, side: "right", children: [
+    { children: [{ children: [] }, { children: [] }] }, { children: [] }] };
+  assert.equal(Premium.hiddenCount(deep), 4);
+  const node = { children: Array.from({ length: 120 }, () => ({ children: [] })), collapsed: true, side: "left" };
   const box = Premium.badgeBox(node, { x: 0, y: 0, width: 80, height: 28 }, { branchStyle: "balanced" });
-  assert.equal(box.label, "+");
+  assert.equal(box.label, "+120");
+  assert.equal(box.hidden, 120);
+  assert.ok(box.rx > 15, "pill widens for three digits");
   assert.equal(node.children.length, 120);
   assert.equal(node.collapsed, true);
   assert.ok(box.cx < 0);
+  // Buzan: pill grows outward from the junction, inner edge overlapping
+  // the tip by 4px so it never covers the label's last letters.
+  const bz = Premium.badgeBox(deep, { x: 0, y: 0, width: 80, height: 28 }, { branchStyle: "buzan-curve" });
+  assert.equal(bz.label, "+4");
+  assert.equal(bz.cx - bz.rx, 40 - 4);
+  const open = Premium.badgeBox({ ...deep, collapsed: false }, { x: 0, y: 0, width: 80, height: 28 }, { branchStyle: "buzan-curve" });
+  assert.equal(open.cx, 40);
+  assert.equal(open.rx, 7);
 });
 
 test("palette falls back without reading computed style per node", () => {

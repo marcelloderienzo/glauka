@@ -1,27 +1,27 @@
 /* Shared Windows/macOS drop-down microcopy: preserve the existing command elements/handlers. */
 (function(root){'use strict';
 const dictionary={
-'Salvataggio automatico: Off':'Auto-save: Off','Nuova scheda':'New tab','Nuova finestra':'New window','Apri file...':'Open file...','Apri file recenti':'Open recent files','Salva con nome...':'Save as...',
-'Salva tutto il workspace':'Save entire workspace','Salvataggio automatico...':'Auto-save...',
-'Importa':'Import','Importa e sovrascrivi...':'Import and replace...',
-'Importa testo / Markdown...':'Import text / Markdown...','Dividi mappe oltre:':'Split maps above:',
-'Limite nodi per mappa importata':'Node limit per imported map','Esporta scheda':'Export tab',
-'Esporta workspace (tutte le schede)':'Export workspace (all tabs)',
+'Salvataggio automatico: Off':'Auto-save: Off','Salva questa mappa':'Save this map','Duplica questa mappa':'Duplicate this map','Duplica i rami selezionati':'Duplicate selected branches','Mappa':'Map','125 rami':'125 branches','80 rami':'80 branches','100 rami':'100 branches','150 rami':'150 branches','200 rami':'200 branches','Rami massimi per mappa importata':'Maximum branches per imported map','Salva solo questa mappa':'Save only this map','Tutte in JSON':'All as JSON','Tutte in Markdown':'All as Markdown','Nuova mappa vuota':'New blank map','Nuova finestra di Glauka':'New Glauka window','Apri una mappa…':'Open a map…','Riapri una mappa recente':'Reopen a recent map','Salva una copia con nome…':'Save a copy with a name…',
+'Salva tutte le mappe aperte':'Save all open maps','Salvataggio automatico...':'Auto-save...',
+'Porta dentro':'Bring in','Sostituisci questa mappa con un file…':'Replace this map with a file…',
+'Crea rami da un testo…':'Create branches from text…','Se il testo è enorme, dividi ogni:':'If the text is huge, split every:',
+'Rami massimi per mappa importata':'Maximum branches per imported map','Salva questa mappa come…':'Save this map as…',
+'Salva tutte le mappe come…':'Save all maps as…',
 'Tutto in JSON':'All as JSON','Tutto in Markdown':'All as Markdown',
 'Esporta solo la scheda attiva':'Export active tab only','Esporta tutte le schede aperte':'Export all open tabs',
-'Scheda attiva':'Active tab','Svuota mappa':'Clear map','Chiudi scheda':'Close tab','Chiudi tutte le schede':'Close all tabs',
-'Seleziona tutto':'Select all','Rinomina nodo':'Rename node','Inverti sottorami':'Reverse sub-branches',
-'Elimina ramo':'Delete branch','Aggiungi sottoramo':'Add child branch',
-'Aggiungi ramo orario':'Add branch clockwise','Aggiungi ramo antiorario':'Add branch anticlockwise',
-'Cerca illustrazione...':'Find illustration...','Illustra automaticamente...':'Illustrate automatically...',
-'Inserisci immagine...':'Insert image...','Centra e adatta':'Center and fit',
-'Ripristina zoom 100%':'Reset zoom to 100%','Mostra/nascondi layout':'Toggle layout panel',
+'Questa mappa':'This map','Cancella tutti i rami…':'Delete every branch…','Chiudi questa mappa':'Close this map','Chiudi tutte le mappe':'Close all maps',
+'Seleziona tutti i rami':'Select every branch','Rinomina ramo':'Rename branch','Inverti ordine dei sottorami':'Reverse sub-branch order',
+'Elimina ramo e sottorami':'Delete branch and sub-branches','Aggiungi sottoramo':'Add child branch',
+'Aggiungi ramo dopo (stesso livello)':'Add branch after (same level)','Aggiungi ramo prima (stesso livello)':'Add branch before (same level)',
+'Aggiungi un disegno a questo ramo…':'Add a drawing to this branch…','Aggiungi disegni a tutti i rami…':'Add drawings to every branch…',
+'Inserisci una foto o immagine…':'Insert a photo or image…','Mostra tutta la mappa':'Show the whole map',
+'Zoom normale (100%)':'Normal zoom (100%)','Mostra/nascondi disposizione':'Show/hide arrangement panel',
 'Distribuisci i rami':'Distribute branches','Stato salvataggio automatico':'Auto-save status',
 'Esporta PNG 2x':'Export PNG 2x','Esporta SVG':'Export SVG','Esporta PDF A3':'Export PDF A3',
 'Esporta Markdown':'Export Markdown','Esporta OPML':'Export OPML','Esporta JSON':'Export JSON',
 'Esporta tutto in JSON':'Export all as JSON','Esporta tutto in Markdown':'Export all as Markdown',
-'File recenti':'Recent files','Ordine: ultima modifica · max 10':'Sorted by last modified · max 10',
-'Nessun file recente':'No recent files',
+'Mappe recenti':'Recent maps','Ultime modificate prima · max 10':'Most recently changed first · max 10',
+'Nessuna mappa recente':'No recent maps',
 'Apri o salva una mappa (.gk, .xmind, .glk) per ritrovarla subito qui.':'Open or save a map (.gk, .xmind, .glk) to access it quickly here.',
 'Sfoglia file dal computer…':'Browse files from computer…',
 'Aperta':'Open','Oggi':'Today','Ieri':'Yesterday',
@@ -393,7 +393,7 @@ function install(){
  const text=(id,value)=>{const span=e(id)?.querySelector('span');if(!span)throw Error('Missing NeuroMap menu entry '+id);span.textContent=value};
  const title=(name,i,value)=>{const el=menus[name].querySelectorAll('.dropdown-section-title')[i];if(!el)throw Error('Missing section '+name+':'+i);el.textContent=value;return el};
  for(const menu of Object.values(menus)){menu.classList.add('nm-ux-menu');menu.querySelectorAll('.counter-pill').forEach(el=>el.remove())}
- const file=menus.file,p=title('file',0,'Progetto');
+ const file=menus.file,p=title('file',0,'Mappa');
  let recentBtn=e('menu-open-recent');
  if(!recentBtn){
   recentBtn=document.createElement('button');
@@ -404,7 +404,7 @@ function install(){
   recentBtn.setAttribute('aria-expanded','false');
   recentBtn.setAttribute('aria-controls','nm-recent-submenu');
   const recentSpan=document.createElement('span');
-  recentSpan.textContent='Apri file recenti';
+  recentSpan.textContent='Riapri una mappa recente';
   const chevron=document.createElementNS('http://www.w3.org/2000/svg','svg');
   chevron.setAttribute('viewBox','0 0 24 24');
   chevron.setAttribute('aria-hidden','true');
@@ -423,16 +423,16 @@ function install(){
  }
  if(e('nm-save-status'))e('nm611-autosave-open').after(e('nm-save-status'));
  const labels={
- 'menu-new-tab':'Nuova scheda','menu-new-window':'Nuova finestra','btn-import-files-new-tabs':'Apri file...','menu-open-recent':'Apri file recenti','menu-save-file':'Salva',
- 'menu-save-file-as':'Salva con nome...','menu-save-all-tabs':'Salva tutto il workspace','nm611-autosave-open':'Salvataggio automatico...',
- 'btn-import-file-current':'Importa e sovrascrivi...','btn-import-paste':'Importa testo / Markdown...',
- 'menu-new-map':'Svuota mappa','menu-close-tab':'Chiudi scheda','menu-close-all-tabs':'Chiudi tutte le schede','menu-redo':'Ripeti',
- 'menu-cut':'Taglia','menu-copy':'Copia','menu-paste':'Incolla','menu-select-all':'Seleziona tutto',
- 'menu-duplicate-selection':'Duplica selezione','menu-edit-node':'Rinomina nodo','menu-invert-branch':'Inverti sottorami',
- 'menu-delete-node':'Elimina ramo','menu-add-child':'Aggiungi sottoramo','menu-add-sibling-cw':'Aggiungi ramo orario',
- 'menu-add-sibling-ccw':'Aggiungi ramo antiorario','menu-iconify-single':'Cerca illustrazione...',
- 'menu-iconify-bulk':'Illustra automaticamente...','menu-add-image':'Inserisci immagine...',
- 'menu-center-map':'Centra e adatta','menu-reset-zoom':'Ripristina zoom 100%','v6-toggle-layout':'Mostra/nascondi layout'};
+ 'menu-new-tab':'Nuova mappa vuota','menu-new-window':'Nuova finestra di Glauka','btn-import-files-new-tabs':'Apri una mappa…','menu-open-recent':'Riapri una mappa recente','menu-save-file':'Salva questa mappa',
+ 'menu-save-file-as':'Salva una copia con nome…','menu-save-all-tabs':'Salva tutte le mappe aperte','nm611-autosave-open':'Salvataggio automatico...',
+ 'btn-import-file-current':'Sostituisci questa mappa con un file…','btn-import-paste':'Crea rami da un testo…',
+ 'menu-new-map':'Cancella tutti i rami…','menu-close-tab':'Chiudi questa mappa','menu-close-all-tabs':'Chiudi tutte le mappe','menu-redo':'Ripeti',
+ 'menu-cut':'Taglia','menu-copy':'Copia','menu-paste':'Incolla','menu-select-all':'Seleziona tutti i rami',
+ 'menu-duplicate-selection':'Duplica i rami selezionati','menu-edit-node':'Rinomina ramo','menu-invert-branch':'Inverti ordine dei sottorami',
+ 'menu-delete-node':'Elimina ramo e sottorami','menu-add-child':'Aggiungi sottoramo','menu-add-sibling-cw':'Aggiungi ramo dopo (stesso livello)',
+ 'menu-add-sibling-ccw':'Aggiungi ramo prima (stesso livello)','menu-iconify-single':'Aggiungi un disegno a questo ramo…',
+ 'menu-iconify-bulk':'Aggiungi disegni a tutti i rami…','menu-add-image':'Inserisci una foto o immagine…',
+ 'menu-center-map':'Mostra tutta la mappa','menu-reset-zoom':'Zoom normale (100%)','v6-toggle-layout':'Mostra/nascondi disposizione'};
  for(const [id,label]of Object.entries(labels))text(id,label);
  let submenu=e('nm-recent-submenu');
  if(!submenu){
@@ -481,16 +481,16 @@ function install(){
   const header=document.createElement('div');
   header.className='nm-recent-header';
   const hLeft=document.createElement('span');
-  hLeft.textContent=uiLabel('File recenti','Recent files')+(items.length?' ('+items.length+')':'');
+  hLeft.textContent=uiLabel('Mappe recenti','Recent files')+(items.length?' ('+items.length+')':'');
   const hRight=document.createElement('span');
-  hRight.textContent=uiLabel('Ordine: ultima modifica · max 10','Sorted by last modified · max 10');
+  hRight.textContent=uiLabel('Ultime modificate prima · max 10','Sorted by last modified · max 10');
   header.append(hLeft,hRight);
   submenu.append(header);
   if(!items.length){
    const empty=document.createElement('div');
    empty.className='nm-recent-empty';
    const strong=document.createElement('strong');
-   strong.textContent=uiLabel('Nessun file recente','No recent files');
+   strong.textContent=uiLabel('Nessuna mappa recente','No recent files');
    const desc=document.createElement('p');
    desc.textContent=uiLabel('Apri o salva una mappa (.gk, .xmind, .glk) per ritrovarla subito qui.','Open or save a map (.gk, .xmind, .glk) to access it quickly here.');
    const browse=document.createElement('button');
@@ -634,22 +634,22 @@ function install(){
  });
  const badge=document.createElement('span');badge.id='nm-ux-autosave-state';badge.className='counter-pill nm6-skiptranslate';badge.textContent='Off';
  badge.setAttribute('aria-label','Stato salvataggio automatico');e('nm611-autosave-open').append(badge);
- const imp=title('file',1,'Importa');
+ const imp=title('file',1,'Porta dentro');
  imp.after(e('btn-import-file-current'),e('btn-import-paste'),file.querySelector('.nm613-import-control'));
  const size=file.querySelector('.nm613-import-control');
- size.replaceChild(Object.assign(document.createElement('span'),{textContent:'Dividi mappe oltre:'}),size.firstChild);
- const select=e('nm613-import-size');select.setAttribute('aria-label','Limite nodi per mappa importata');
- for(const opt of select.options)opt.defaultSelected=opt.value==='125';
- title('file',2,'Esporta scheda');
- const grid=file.querySelector('.export-subgrid');grid.setAttribute('aria-label','Esporta solo la scheda attiva');
+ size.replaceChild(Object.assign(document.createElement('span'),{textContent:'Se il testo è enorme, dividi ogni:'}),size.firstChild);
+ const select=e('nm613-import-size');select.setAttribute('aria-label','Rami massimi per mappa importata');
+ for(const opt of select.options){opt.defaultSelected=opt.value==='125';opt.textContent=opt.value+' rami';}
+ title('file',2,'Salva questa mappa come…');
+ const grid=file.querySelector('.export-subgrid');grid.setAttribute('aria-label','Salva solo questa mappa');
  const json=file.querySelector('[data-export="batch-workspace-json"]'),markdown=file.querySelector('[data-export="batch-md"]');
  const sep=document.createElement('div');sep.className='dropdown-divider';
- const heading=document.createElement('div');heading.className='dropdown-section-title';heading.textContent='Esporta workspace (tutte le schede)';
- const wg=document.createElement('div');wg.className='nm-ux-workspace-grid';wg.setAttribute('aria-label','Esporta tutte le schede aperte');
- for(const [control,label,t]of [[json,'Tutto in JSON','Esporta tutto in JSON'],[markdown,'Tutto in Markdown','Esporta tutto in Markdown']]){
+ const heading=document.createElement('div');heading.className='dropdown-section-title';heading.textContent='Salva tutte le mappe come…';
+ const wg=document.createElement('div');wg.className='nm-ux-workspace-grid';wg.setAttribute('aria-label','Salva tutte le mappe aperte');
+ for(const [control,label,t]of [[json,'Tutte in JSON','Salva tutte le mappe in un file JSON'],[markdown,'Tutte in Markdown','Salva tutte le mappe in un file Markdown']]){
   control.replaceChildren(document.createTextNode(label));control.className='export-Format-chip';control.removeAttribute('style');control.title=t;wg.append(control)
  }
- grid.after(sep,heading,wg);title('file',4,'Scheda attiva');
+ grid.after(sep,heading,wg);title('file',4,'Questa mappa');
  e('menu-new-map').classList.add('nm-ux-warning');
  for(const id of ['menu-close-tab','menu-close-all-tabs','menu-delete-node']){const item=e(id);if(!item)continue;item.classList.add('nm-ux-danger');item.style.removeProperty('color')}
  e('menu-invert-branch').querySelector('kbd')?.remove();

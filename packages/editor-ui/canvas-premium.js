@@ -80,26 +80,50 @@
     cache = null;
     cacheKey = "";
   }
+  // How many branches are hidden under a collapsed node (all descendants,
+  // cycle-safe). The pill says the exact number: "+6" is understood at a
+  // glance, a bare "+" never told anyone how much was missing.
+  function hiddenCount(node) {
+    let count = 0;
+    const seen = new Set();
+    const stack = [...(node?.children || [])];
+    while (stack.length) {
+      const child = stack.pop();
+      if (!child || seen.has(child)) continue;
+      seen.add(child);
+      count += 1;
+      stack.push(...(child.children || []));
+    }
+    return count;
+  }
   function badgeLabel(count, collapsed) {
-    void count;
-    return collapsed ? "+" : "−";
+    if (!collapsed) return "−";
+    return "+" + Math.max(1, Math.floor(Number(count) || 1));
   }
   function badgeBox(node, m, state) {
-    const label = badgeLabel(node.children.length, !!node.collapsed);
-    const rx = label.length > 2 ? 16 : label.length > 1 ? 13 : 10;
-    const ry = 10;
+    const hidden = node.collapsed ? hiddenCount(node) : 0;
+    const label = badgeLabel(hidden, !!node.collapsed);
     const dir = state?.branchStyle === "radial" ? (m.x >= 0 ? 1 : -1) : node.side === "right" ? 1 : -1;
     if (state?.branchStyle === "buzan-curve") {
-      // The badge IS the junction point: centred exactly where the parent
-      // segment ends and the child fan begins, never floating beyond it.
-      return { cx: m.x + dir * (m.width / 2), cy: m.y + m.height / 2 - 2, rx: 7, ry: 7, label };
+      if (node.collapsed) {
+        // Soft pill growing out of the junction: its inner edge overlaps
+        // the branch tip by 4px, so it reads as part of the branch and
+        // never covers the last letters of the label.
+        const rx = 15 + Math.max(0, label.length - 2) * 4;
+        return { cx: m.x + dir * (m.width / 2 + rx - 4), cy: m.y + m.height / 2 - 2, rx, ry: 10.5, label, hidden };
+      }
+      // Expanded: the badge IS the junction point, centred exactly where
+      // the parent segment ends and the child fan begins.
+      return { cx: m.x + dir * (m.width / 2), cy: m.y + m.height / 2 - 2, rx: 7, ry: 7, label, hidden };
     }
+    const rx = node.collapsed ? 15 + Math.max(0, label.length - 2) * 4 : 10;
     return {
       cx: m.x + dir * (m.width / 2 + rx + 4),
       cy: m.y + m.height / 2 - 2,
       rx,
-      ry,
+      ry: node.collapsed ? 10.5 : 10,
       label,
+      hidden,
     };
   }
   function ease(t) {
@@ -309,18 +333,35 @@
       // selection or when collapsed. Hit area (badgeBox + slop) is
       // unchanged, so the small dot stays easy to tap/click.
       const buzanIdle = renderer.state?.branchStyle === "buzan-curve" &&
-        !node.collapsed && !isSelected && !isHovered && !exporting;
+        !node.collapsed && !isSelected && !isHovered;
       const drawBox = buzanIdle ? { ...box, rx: 3.4, ry: 3.4 } : box;
       ctx.save();
+      if (node.collapsed && !exporting) {
+        ctx.shadowColor = "rgba(15,23,42,0.22)";
+        ctx.shadowBlur = isHovered || isSelected ? 10 : 6;
+        ctx.shadowOffsetY = 1.5;
+      }
       ellipse(ctx, drawBox);
       ctx.fillStyle = buzanIdle ? (node.color || palette.focus) : palette.badgeSurface;
       ctx.fill();
-      ctx.lineWidth = buzanIdle ? 1.4 : 1.25;
-      ctx.strokeStyle = buzanIdle ? palette.badgeText : palette.focus;
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.lineWidth = buzanIdle ? 1.4 : node.collapsed ? 2 : 1.25;
+      // The ring wears the branch colour: the pill belongs to this branch.
+      ctx.strokeStyle = buzanIdle ? palette.badgeText
+        : node.collapsed ? (node.color || palette.focus) : palette.focus;
       ctx.stroke();
+      if ((isHovered || isSelected) && node.collapsed) {
+        ellipse(ctx, { ...drawBox, rx: drawBox.rx + 3, ry: drawBox.ry + 3 });
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = palette.focusHalo;
+        ctx.stroke();
+      }
       if (buzanIdle) { ctx.restore(); root.GlaukaNodeLinks?.paint?.(renderer, node, m); return true; }
       ctx.fillStyle = palette.badgeText;
-      ctx.font = '600 11px ui-monospace, "JetBrains Mono", monospace';
+      ctx.font = node.collapsed
+        ? '750 11.5px Inter, system-ui, sans-serif'
+        : '600 11px ui-monospace, "JetBrains Mono", monospace';
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       const glyph = typeof renderer.devicePoint === "function"
@@ -439,6 +480,7 @@
     colors,
     badgeLabel,
     badgeBox,
+    hiddenCount,
     invalidatePalette,
     paintBranch,
     paintAffordances,

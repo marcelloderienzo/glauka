@@ -18,9 +18,9 @@ test('desktop four menus: compact labels, real statuses and separate workspace e
     return result;
   });
   expect(menus.file.labels.slice(0,9)).toEqual([
-    'Nuova scheda','Duplica scheda','Apri file...','Apri file recenti','Salva','Salva con nome...','Salva tutto il workspace','Salva tutto in un unico file (.gk)…','Salvataggio automatico...'
+    'Nuova mappa vuota','Duplica questa mappa','Apri una mappa…','Riapri una mappa recente','Salva questa mappa','Salva una copia con nome…','Salva tutte le mappe aperte','Salva tutto in un unico file (.gk)…','Salvataggio automatico...'
   ]);
-  expect(menus.file.sections).toEqual(['Progetto','Importa','Esporta scheda','Esporta workspace (tutte le schede)','Scheda attiva']);
+  expect(menus.file.sections).toEqual(['Mappa','Porta dentro','Salva questa mappa come…','Salva tutte le mappe come…','Questa mappa']);
   expect(menus.file.exportTab).toEqual(['png','svg','pdf','md','opml','json']);
   expect(menus.file.exportWorkspace).toEqual(['batch-workspace-json','batch-md']);
   expect(menus.file.badges).toEqual(['Disattivato']);
@@ -50,10 +50,10 @@ test('desktop menu language and width: English, no two-line items',async({page})
   await page.goto('http://127.0.0.1:5174/index.html');
   await page.waitForFunction(()=>!!window.NeuroMapMenuUX && !!window.neuroMapApp);
   await page.evaluate(async ()=>{document.querySelectorAll('.nm6-shade').forEach(e=>e.classList.add('hidden'));await GlaukaI18n.setLanguage('en');});
-  await expect(page.locator('#menu-new-tab span')).toHaveText('New tab');
-  await expect(page.locator('#menu-save-all-tabs span')).toHaveText('Save entire workspace');
-  await expect(page.locator('#menu-close-tab span')).toHaveText('Close tab');
-  await expect(page.locator('#menu-close-all-tabs span')).toHaveText('Close all tabs');
+  await expect(page.locator('#menu-new-tab span')).toHaveText('New blank map');
+  await expect(page.locator('#menu-save-all-tabs span')).toHaveText('Save all open maps');
+  await expect(page.locator('#menu-close-tab span')).toHaveText('Close this map');
+  await expect(page.locator('#menu-close-all-tabs span')).toHaveText('Close all maps');
   await page.setViewportSize({width:1024,height:768});
   await page.locator('#btn-menu-file').click();
   const sizes=await page.locator('#dropdown-file').evaluate(panel=>({

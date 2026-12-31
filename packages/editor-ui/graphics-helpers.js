@@ -236,9 +236,9 @@
   // their own gap and flatten in their own lane, cannot cross it.
   // A gentle residual rise (<=10px over the whole label) keeps the soft
   // Buzan slope without leaving the reserved lane.
-  const labelRun=Math.max(24,Math.min(span-24,endInset+textWidth+16));
+  const labelRun=Math.max(24,Math.min(span-16,endInset+textWidth+6));
   const run=Math.max(24,span-labelRun);
-  const rise=Math.min(10,Math.abs(dy)*.05,textWidth*.07);
+  const rise=Math.min(8,Math.abs(dy)*.045,textWidth*.06);
   const yFlat=junction.y-Math.sign(dy)*rise;
   const travel=yFlat-start.y;
   // Concave ease: leaves the parent heading for the child (radiating fan),
@@ -251,8 +251,8 @@
   // stick corner), with a fuller initial tangent on primaries. When a
   // parent picture overhangs, the initial tangent is zero: the branch
   // runs flat under the picture, then bends away.
-  const m0=u0>0?0:Math.max(.3,Math.min(depth<=1?1.25:1.05,
-   1.35*run/Math.max(1,Math.abs(travel))));
+  const m0=u0>0?0:Math.max(.26,Math.min(depth<=1?1.08:.94,
+   1.12*run/Math.max(48,Math.abs(travel))));
   const quintic=v=>m0*v+(10-6*m0)*v*v*v+(8*m0-15)*v*v*v*v+(6-3*m0)*v*v*v*v*v;
   const quinticSlope=v=>m0+3*(10-6*m0)*v*v+4*(8*m0-15)*v*v*v+5*(6-3*m0)*v*v*v*v;
   const ease=u=>{
@@ -265,16 +265,23 @@
    return quinticSlope(Math.max(0,Math.min(1,(u-u0)/(1-u0))))/(1-u0);
   };
   // q = outward distance from the parent junction, 0..span.
+  // Residual rise eases in and out (smoothstep): slope is zero where the
+  // travel curve flattens AND at the junction, so there is no corner
+  // where the branch meets the label run or the badge.
+  const smooth=v=>{v=Math.max(0,Math.min(1,v));return .5*v+.5*v*v*(3-2*v);};
+  const smoothSlope=v=>{v=Math.max(0,Math.min(1,v));return .5+3*v*(1-v);};
   const yAt=q=>q<run?start.y+travel*ease(q/run)
-   :yFlat+(junction.y-yFlat)*Math.min(1,(q-run)/labelRun);
+   :yFlat+(junction.y-yFlat)*smooth((q-run)/labelRun);
   const slopeAt=q=>q<run?travel*easeSlope(q/run)/run
-   :(junction.y-yFlat)/labelRun;
+   :(junction.y-yFlat)*smoothSlope((q-run)/labelRun)/labelRun;
   const steps=160,upper=[],lower=[],center=[],widths=[],tangents=[];
   for(let i=0;i<=steps;i++){
    const q=span*i/steps,x=start.x+dir*q,y=yAt(q);
    const slope=slopeAt(q),len=Math.hypot(1,slope)||1;
    const tx=dir/len,ty=slope/len;
-   const w=endWidth+(startWidth-endWidth)*Math.pow(1-q/span,.72);
+   // Cosine taper: thickness melts with zero slope at both ends, so a
+   // parent tip and its children start as one continuous organic stem.
+   const w=endWidth+(startWidth-endWidth)*Math.pow(.5+.5*Math.cos(Math.PI*q/span),.8);
    center.push({x,y});widths.push(w);tangents.push({x:tx,y:ty});
    let nx=-ty,ny=tx;
    if(ny>0){nx=-nx;ny=-ny;}

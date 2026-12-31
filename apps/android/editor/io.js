@@ -318,6 +318,16 @@
           }
           const linkMarks=globalThis.GlaukaNodeLinks?.svgMarks?.(node,m);
           if(linkMarks)nodeElements.push(linkMarks);
+          // Collapsed pill in export too: "+N" hidden branches, branch-colour ring.
+          if(node.collapsed&&node.children&&node.children.length&&node.side!=='root'){
+            let hidden=0;const seen=new Set(),stack=[...node.children];
+            while(stack.length){const c=stack.pop();if(!c||seen.has(c))continue;seen.add(c);hidden++;stack.push(...(c.children||[]));}
+            const label='+'+Math.max(1,hidden),dir=node.side==='left'?-1:1;
+            const rx=15+Math.max(0,label.length-2)*4;
+            const cx=m.x+dir*(m.width/2+(this.app.state.branchStyle==='buzan-curve'?rx-4:rx+4));
+            const cy=m.y+m.height/2-2;
+            nodeElements.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx}" ry="10.5" fill="#ffffff" stroke="${escapeXml(node.color||'#6441df')}" stroke-width="2"/><text x="${cx.toFixed(2)}" y="${(cy+0.5).toFixed(2)}" fill="#17233b" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="750" text-anchor="middle" dominant-baseline="central">${label}</text>`);
+          }
 
           if (!node.collapsed && node.children) {
             node.children.forEach(collectNodesRecursive);

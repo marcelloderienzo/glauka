@@ -380,7 +380,7 @@
           "Solo le impostazioni modificate successivamente.",
           "Only settings changed from now on.",
         );
-        group.scope.setAttribute("aria-label", tr("Applica a:", "Apply to:"));
+        group.scope.setAttribute("aria-label", tr("Dove applico le modifiche?", "Where do changes apply?"));
         if (group.id === "style") {
           group.bar.hidden =
             !!sidebar.dataset.nmSelection &&

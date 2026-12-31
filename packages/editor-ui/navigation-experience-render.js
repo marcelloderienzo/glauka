@@ -103,7 +103,7 @@
       level===0?tr('PANORAMICA ESSENZIALE','ESSENTIAL OVERVIEW'):tr('VISTA D’INSIEME','MAP OVERVIEW');
    h.querySelector('#nm616-nav-status').textContent=Math.round(zoom*100)+'%';
    const summary=h.querySelector('summary');if(summary)summary.dataset.focus=String(!!curr);
-  focusBtn.textContent=curr?tr('Mappa intera','Full map'):tr('Isola ramo','Isolate branch');
+  focusBtn.textContent=curr?tr('Mostra tutta la mappa','Show the whole map'):tr('Mostra solo questo ramo','Show only this branch');
   focusBtn.title=curr
     ?tr('Mostra di nuovo tutti i rami. La mappa non viene modificata.','Show every branch again. The map is not modified.')
     :tr('I rami fuori dalla selezione vengono sfumati. La mappa non viene modificata.','Fade branches outside the selection. The map is not modified.');
@@ -139,7 +139,7 @@
    app.renderer.semanticZoomEnabled=preferences.semantic;
    if(!shell.hidden)paint(app,entry);
    document.getElementById('nm616-map-ratio').textContent=entry.overview.total+
-     tr(' nodi · ',' nodes · ')+(preferences.detail?tr('Dettaglio','Detail'):tr('Panoramica','Overview'));
+     tr(' rami · ',' branches · ')+(preferences.detail?tr('Dettaglio','Detail'):tr('Vista d’insieme','Overview'));
    const prevBtn=document.getElementById('nm616-map-prev'),nextBtn=document.getElementById('nm616-map-next');
    if(prevBtn){label(prevBtn,'Ramo precedente','Previous branch','aria-label');prevBtn.title=prevBtn.getAttribute('aria-label');}
    if(nextBtn){label(nextBtn,'Ramo successivo','Next branch','aria-label');nextBtn.title=nextBtn.getAttribute('aria-label');}

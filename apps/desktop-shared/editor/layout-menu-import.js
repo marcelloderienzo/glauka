@@ -240,7 +240,7 @@ NeuroMapApp.prototype.bindUI=function(...args){
   const select=document.getElementById('nm613-import-size');
   if(select){select.value=String(NM613.capacity());select.addEventListener('change',()=>{
     try{localStorage.setItem(NM613.capacityKey,select.value);}catch{}
-    this.showToast(`Massimo ${select.value} nodi per mappa · importazioni grandi`,'IMPORT');
+    this.showToast(`Testi enormi: al massimo ${select.value} rami per mappa`,'IMPORT');
   });}
   NM613.menuShortcutLabels();
   return result;

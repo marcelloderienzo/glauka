@@ -290,14 +290,14 @@
      ? (globalThis.GlaukaI18n?.pair("Nascondi guida","Hide guide")??(english?'Hide guide':'Nascondi guida'))
      : (globalThis.GlaukaI18n?.pair("Guida introduttiva","Introductory guide")??(english?'Introductory guide':'Guida introduttiva'));
    document.getElementById('nm-home-intro-title').textContent=
-     (globalThis.GlaukaI18n?.pair("Il tuo primo spazio di lavoro in tre passi","Create your first workspace in three steps")??(english?'Create your first workspace in three steps':'Il tuo primo spazio di lavoro in tre passi'));
+     (globalThis.GlaukaI18n?.pair("Inizia in tre passi semplici","Start in three simple steps")??(english?'Start in three simple steps':'Inizia in tre passi semplici'));
    const steps=document.getElementById('nm-home-intro-steps');steps.replaceChildren();
    for(const text of english?[
-     'Pick a view that suits your goal','Inspect it and choose blank or guided',
-     'Create a project, or reopen your existing work'
+     'Choose how to see your ideas','Start blank, or from a ready example',
+     'Create your map, or reopen one you saved'
    ]:[
-     'Scegli la vista più adatta','Guarda l’anteprima e scegli vuoto o guidato',
-     'Crea oppure riapri un progetto esistente'
+     'Scegli come vedere le tue idee','Parti da zero, oppure da un esempio pronto',
+     'Crea la tua mappa, oppure riaprine una salvata'
    ]){
      const item=document.createElement('li');item.textContent=text;steps.append(item);
    }
@@ -320,7 +320,7 @@
        'Anteprima dell’esempio modificabile. Nessun progetto è stato ancora creato.'))):
      ((globalThis.GlaukaI18n?.pair("Progetto vuoto: le forme tratteggiate mostrano soltanto la disposizione possibile.","Blank project: the dashed shapes show only the possible layout.")??(english?'Blank project: the dashed shapes show only the possible layout.':
        'Progetto vuoto: le forme tratteggiate mostrano soltanto la disposizione possibile.')));
-   document.getElementById('nm-home-preview-create').textContent=(globalThis.GlaukaI18n?.pair("Crea questo progetto","Create this project")??(english?'Create this project':'Crea questo progetto'));
+   document.getElementById('nm-home-preview-create').textContent=(globalThis.GlaukaI18n?.pair("Crea questa mappa","Create this map")??(english?'Create this map':'Crea questa mappa'));
    for(const wrapper of document.querySelectorAll('.nm-home-choice-wrap')){
      const selected=wrapper.dataset.view===mode;
      wrapper.dataset.selected=String(selected);
@@ -335,25 +335,25 @@
    if(landing)landing.hidden=homePane!=='landing';
    if(create)create.hidden=homePane!=='create';
    const newer=document.getElementById('nm-home-new');
-   if(newer)newer.textContent=(globalThis.GlaukaI18n?.pair("Nuovo progetto","New project")??(english?'New project':'Nuovo progetto'));
+   if(newer)newer.textContent=(globalThis.GlaukaI18n?.pair("Crea una mappa vuota","Create a blank map")??(english?'Create a blank map':'Crea una mappa vuota'));
    const back=document.getElementById('nm-home-back');
    if(back)back.textContent=(globalThis.GlaukaI18n?.pair("← Torna alla Home","← Back to Home")??(english?'← Back to Home':'← Torna alla Home'));
    const note=document.getElementById('nm6-welcome-privacy');
    if(note)note.textContent=window.neuromapDesktop?nmT('local'):nmT('privacy');
    updateHomeIntro(english);
    const heading=document.getElementById('nm-home-heading');
-   heading.textContent=(globalThis.GlaukaI18n?.pair("Crea un progetto","Create a project")??(english?'Create a project':'Crea un progetto'));
-   document.getElementById('nm-home-name-label').textContent=(globalThis.GlaukaI18n?.pair("Nome del progetto","Project name")??(english?'Project name':'Nome del progetto'));
+   heading.textContent=(globalThis.GlaukaI18n?.pair("Che mappa vuoi creare?","What map do you want to create?")??(english?'What map do you want to create?':'Che mappa vuoi creare?'));
+   document.getElementById('nm-home-name-label').textContent=(globalThis.GlaukaI18n?.pair("Nome della mappa","Map name")??(english?'Map name':'Nome della mappa'));
    document.getElementById('nm-home-project-name').placeholder=(globalThis.GlaukaI18n?.pair("Facoltativo — scrivi un nome…","Optional — enter a name…")??(english?'Optional — enter a name…':'Facoltativo — scrivi un nome…'));
    gallery.setAttribute('aria-label',heading.textContent);
-   document.getElementById('nm-home-template-label').textContent=(globalThis.GlaukaI18n?.pair("Modello iniziale","Starting template")??(english?'Starting template':'Modello iniziale'));
+   document.getElementById('nm-home-template-label').textContent=(globalThis.GlaukaI18n?.pair("Da dove parti?","Where do you start?")??(english?'Where do you start?':'Da dove parti?'));
    const templateOptions=document.getElementById('nm-home-template').options;
-   templateOptions[0].textContent=(globalThis.GlaukaI18n?.pair("Progetto vuoto","Empty project")??(english?'Empty project':'Progetto vuoto'));
+   templateOptions[0].textContent=(globalThis.GlaukaI18n?.pair("Mappa vuota","Blank map")??(english?'Blank map':'Mappa vuota'));
    templateOptions[1].textContent=(globalThis.GlaukaI18n?.pair("Esempio guidato","Guided example")??(english?'Guided example':'Esempio guidato'));
    document.getElementById('nm-home-template-hint').textContent=(globalThis.GlaukaI18n?.pair("Contenuti e date di esempio modificabili.","Examples are editable, including timeline dates.")??(english?'Examples are editable, including timeline dates.':'Contenuti e date di esempio modificabili.'));
    const searchLabel=document.getElementById('nm-home-search-label');
-   searchLabel.textContent=(globalThis.GlaukaI18n?.pair("Cerca progetti","Find projects")??(english?'Find projects':'Cerca progetti'));
-   document.getElementById('nm-home-search').placeholder=(globalThis.GlaukaI18n?.pair("Cerca tra progetti aperti e salvati…","Search open and saved projects…")??(english?'Search open and saved projects…':'Cerca tra progetti aperti e salvati…'));
+   searchLabel.textContent=(globalThis.GlaukaI18n?.pair("Cerca tra le tue mappe","Search your maps")??(english?'Search your maps':'Cerca tra le tue mappe'));
+   document.getElementById('nm-home-search').placeholder=(globalThis.GlaukaI18n?.pair("Scrivi il nome di una mappa…","Type the name of a map…")??(english?'Type the name of a map…':'Scrivi il nome di una mappa…'));
    const categories=document.getElementById('nm-home-categories');
    categories.replaceChildren();
    categories.setAttribute('aria-label',(globalThis.GlaukaI18n?.pair("Filtra tipi di vista","Filter view types")??(english?'Filter view types':'Filtra tipi di vista')));

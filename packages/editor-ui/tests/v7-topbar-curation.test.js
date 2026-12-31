@@ -128,8 +128,8 @@ test('English labels update without changing IDs, active map or action handlers'
  assert.equal(f.document.getElementById('btn-menu-help').textContent,'Help');
  assert.equal(f.document.getElementById('btn-menu-tools').textContent,'Tools');
  assert.equal(f.document.getElementById('btn-fullscreen').textContent,'Full screen');
- assert.equal(f.document.getElementById('nm616-zen-switch').textContent,'◈ Zen mode');
- assert.equal(f.document.getElementById('btn-duplicate-tab').textContent,'Duplicate tab');
+ assert.equal(f.document.getElementById('nm616-zen-switch').textContent,'◈ Full focus');
+ assert.equal(f.document.getElementById('btn-duplicate-tab').textContent,'Duplicate this map');
 });
 
 test('narrow display dropdowns stay above wrapped status and use opaque backgrounds',()=>{
