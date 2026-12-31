@@ -41,9 +41,28 @@
         const { fontSize, fontWeight } = this.getNodeTypography(node, depth);
         this.measureCtx.font = `${node.fontItalic ? 'italic ' : ''}${fontWeight} ${fontSize}px ${globalThis.GlaukaNodeText?.cssFamily(node)||'Inter, -apple-system, sans-serif'}`;
         const charLimit = Math.max(8,Math.min(60,Number(node.labelWrapChars || this.defaultLabelWrapChars)||18));
-        // Draft geometry never changes saved text or Undo.
+        // Draft geometry is local to the editor: saved text and Undo stay untouched.
         const text=this.editingLabel && this.editingLabel.id===(node.logicalId||node.id)?this.editingLabel.text:node.text;
-        const lines = this.wrapNodeText(text, charLimit);
+        // Buzan long text (hybrid, chosen from photographed alternatives):
+        // the branch lengthens with the words up to a generous cap, then the
+        // label wraps and every line follows the curve. Never a horizontal
+        // block disconnected from its branch. An explicit user wrap wins.
+        const buzanLong=this.branchStyle==='buzan-curve'&&!isRoot&&!node.labelWrapChars;
+        const buzanMode=buzanLong?(globalThis.__buzanLongTextMode||'hybrid'):null;
+        let lines;
+        if(buzanMode==='extend')lines=this.wrapNodeText(text,60);
+        else if(buzanMode==='wrap')lines=this.wrapNodeText(text,charLimit);
+        else if(buzanMode==='hybrid'){
+          const capPx=depth<=1?400:340;
+          let limit=depth<=1?44:38;
+          lines=this.wrapNodeText(text,limit);
+          for(let pass=0;pass<3;pass++){
+            const w=Math.max(0,...lines.map(l=>this.measureCtx.measureText(l).width));
+            if(w<=capPx||limit<=14)break;
+            limit=Math.max(14,Math.floor(limit*capPx/w));
+            lines=this.wrapNodeText(text,limit);
+          }
+        }else lines=this.wrapNodeText(text,charLimit);
         const indent=Math.max(0,Math.min(45,Number(node.labelIndent)||0));
         const lineRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&text===node.text&&globalThis.GlaukaNodeText?.styleRunsForLines?GlaukaNodeText.styleRunsForLines(node,lines,{text,fontWeight,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:GlaukaNodeText.color(node),highlight:node.fontHighlight}):null;
         const textWidth = Math.max(20,...lines.map((line,i)=>(lineRuns?GlaukaNodeText.measureLineRuns(this.measureCtx,node,lineRuns[i],fontSize):this.measureCtx.measureText(line).width)+(i?indent:0)));

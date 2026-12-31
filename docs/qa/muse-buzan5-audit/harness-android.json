@@ -1,0 +1,23 @@
+{
+  "counts": {
+    "geometria_curve": 3200,
+    "testo_lungo_wrap": 1600,
+    "layout_alberi": 1800,
+    "layout_overlap_cases": 0,
+    "layout_overlap_total": 0,
+    "immagini": 1000,
+    "drag_agganci": 1600,
+    "undo": 653,
+    "redo": 332,
+    "paste_massivo": 300,
+    "collapse_expand": 300,
+    "alt_riordino": 300,
+    "zoom_pan": 300
+  },
+  "total": 11385,
+  "failures": [],
+  "seedFinal": 2111375168,
+  "target": "android",
+  "durationMs": 14121,
+  "pageErrors": []
+}

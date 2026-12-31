@@ -1,0 +1,520 @@
+{
+  "phase": "before",
+  "startedAt": "2026-12-31T16:54:30.868Z",
+  "shots": [
+    "desktop-richLong-full",
+    "desktop-richLong-zoom",
+    "desktop-images-full",
+    "desktop-drag-before",
+    "desktop-drag-chain",
+    "desktop-drag-undo",
+    "desktop-classic-full",
+    "desktop-dark-richLong-full",
+    "android-richLong-full",
+    "android-images-full"
+  ],
+  "failures": [],
+  "errors": [],
+  "checks": {
+    "richLong": {
+      "labels": 26,
+      "multiLine": 7,
+      "horizontalMulti": 0,
+      "maxTextWidth": 384,
+      "overlaps": 0,
+      "rows": [
+        {
+          "text": "Strategia",
+          "lines": 1,
+          "textWidth": 72,
+          "gapPx": 2.2,
+          "angleDeg": -7.5
+        },
+        {
+          "text": "Visione chiara e condivisa da tutto il t",
+          "lines": 3,
+          "textWidth": 360,
+          "gapPx": 2.2,
+          "angleDeg": -13
+        },
+        {
+          "text": "Obiettivo 2027",
+          "lines": 1,
+          "textWidth": 116,
+          "gapPx": 2.2,
+          "angleDeg": -11.8
+        },
+        {
+          "text": "Valori condivisi",
+          "lines": 1,
+          "textWidth": 119,
+          "gapPx": 2.2,
+          "angleDeg": 0.8
+        },
+        {
+          "text": "Mercato",
+          "lines": 1,
+          "textWidth": 65,
+          "gapPx": 2.2,
+          "angleDeg": 5
+        },
+        {
+          "text": "Concorrenti diretti e indiretti sul terr",
+          "lines": 2,
+          "textWidth": 319,
+          "gapPx": 2.2,
+          "angleDeg": -5.5
+        },
+        {
+          "text": "Prezzi e margini",
+          "lines": 1,
+          "textWidth": 129,
+          "gapPx": 2.2,
+          "angleDeg": 3.3
+        },
+        {
+          "text": "Nicchie",
+          "lines": 1,
+          "textWidth": 59,
+          "gapPx": 2.2,
+          "angleDeg": 18.6
+        },
+        {
+          "text": "Rischi principali da monitorare con atte",
+          "lines": 2,
+          "textWidth": 363,
+          "gapPx": 2.2,
+          "angleDeg": 19.8
+        },
+        {
+          "text": "Prodotto",
+          "lines": 1,
+          "textWidth": 68,
+          "gapPx": 2.2,
+          "angleDeg": 24.5
+        },
+        {
+          "text": "Rami organici dolci come quelli di iMind",
+          "lines": 2,
+          "textWidth": 384,
+          "gapPx": 2.2,
+          "angleDeg": -1.7
+        },
+        {
+          "text": "Curve morbide",
+          "lines": 1,
+          "textWidth": 118,
+          "gapPx": 2.2,
+          "angleDeg": -9
+        },
+        {
+          "text": "Testo sul ramo",
+          "lines": 1,
+          "textWidth": 117,
+          "gapPx": 2.2,
+          "angleDeg": 3.7
+        },
+        {
+          "text": "Offline",
+          "lines": 1,
+          "textWidth": 52,
+          "gapPx": 2.2,
+          "angleDeg": 14.4
+        },
+        {
+          "text": "Studio",
+          "lines": 1,
+          "textWidth": 51,
+          "gapPx": 2.2,
+          "angleDeg": -12.5
+        },
+        {
+          "text": "Appunti con link e simboli da ricordare ",
+          "lines": 2,
+          "textWidth": 373,
+          "gapPx": 2.2,
+          "angleDeg": 9.6
+        },
+        {
+          "text": "Sintesi",
+          "lines": 1,
+          "textWidth": 54,
+          "gapPx": 2.2,
+          "angleDeg": 3.4
+        },
+        {
+          "text": "Flashcards",
+          "lines": 1,
+          "textWidth": 88,
+          "gapPx": 2.2,
+          "angleDeg": -3.8
+        },
+        {
+          "text": "Ripasso di oggi con tutte le carte scadu",
+          "lines": 2,
+          "textWidth": 354,
+          "gapPx": 2.2,
+          "angleDeg": 1.8
+        },
+        {
+          "text": "Statistiche",
+          "lines": 1,
+          "textWidth": 83,
+          "gapPx": 2.2,
+          "angleDeg": -10.6
+        },
+        {
+          "text": "Quiz",
+          "lines": 1,
+          "textWidth": 37,
+          "gapPx": 2.2,
+          "angleDeg": -22.3
+        },
+        {
+          "text": "Dati sicuri e salvataggi automatici con ",
+          "lines": 2,
+          "textWidth": 375,
+          "gapPx": 2.2,
+          "angleDeg": 8
+        },
+        {
+          "text": "Salvataggi",
+          "lines": 1,
+          "textWidth": 84,
+          "gapPx": 2.2,
+          "angleDeg": 10
+        },
+        {
+          "text": "Recovery",
+          "lines": 1,
+          "textWidth": 76,
+          "gapPx": 2.2,
+          "angleDeg": 7
+        },
+        {
+          "text": "Multi-scheda con sincronizzazione",
+          "lines": 1,
+          "textWidth": 274,
+          "gapPx": 2.2,
+          "angleDeg": -4.3
+        },
+        {
+          "text": "Backup",
+          "lines": 1,
+          "textWidth": 60,
+          "gapPx": 2.2,
+          "angleDeg": -12.2
+        }
+      ]
+    },
+    "images": {
+      "labels": 14,
+      "multiLine": 0,
+      "horizontalMulti": 0,
+      "maxTextWidth": 369,
+      "overlaps": 0,
+      "rows": [
+        {
+          "text": "Foto grandi",
+          "lines": 1,
+          "textWidth": 91,
+          "gapPx": 2.2,
+          "angleDeg": -15.2
+        },
+        {
+          "text": "Paesaggio orizzontale",
+          "lines": 1,
+          "textWidth": 177,
+          "gapPx": 2.2,
+          "angleDeg": -26.3
+        },
+        {
+          "text": "Ritratto verticale",
+          "lines": 1,
+          "textWidth": 130,
+          "gapPx": 2.2,
+          "angleDeg": 30.7
+        },
+        {
+          "text": "Dettaglio",
+          "lines": 1,
+          "textWidth": 71,
+          "gapPx": 2.2,
+          "angleDeg": 41.3
+        },
+        {
+          "text": "Grafici",
+          "lines": 1,
+          "textWidth": 52,
+          "gapPx": 2.2,
+          "angleDeg": 35.6
+        },
+        {
+          "text": "Andamento annuale delle vendite nel dett",
+          "lines": 1,
+          "textWidth": 369,
+          "gapPx": 2.2,
+          "angleDeg": -2.6
+        },
+        {
+          "text": "Confronto",
+          "lines": 1,
+          "textWidth": 79,
+          "gapPx": 2.2,
+          "angleDeg": 4.5
+        },
+        {
+          "text": "Appunti visivi",
+          "lines": 1,
+          "textWidth": 105,
+          "gapPx": 2.2,
+          "angleDeg": -8.4
+        },
+        {
+          "text": "Schema riassuntivo",
+          "lines": 1,
+          "textWidth": 157,
+          "gapPx": 2.2,
+          "angleDeg": 24
+        },
+        {
+          "text": "Mappa concettuale",
+          "lines": 1,
+          "textWidth": 152,
+          "gapPx": 2.2,
+          "angleDeg": -12.7
+        },
+        {
+          "text": "Bozza",
+          "lines": 1,
+          "textWidth": 50,
+          "gapPx": 2.2,
+          "angleDeg": -41.3
+        },
+        {
+          "text": "Archivio",
+          "lines": 1,
+          "textWidth": 64,
+          "gapPx": 2.2,
+          "angleDeg": 37.9
+        },
+        {
+          "text": "Documenti",
+          "lines": 1,
+          "textWidth": 86,
+          "gapPx": 2.2,
+          "angleDeg": 6.8
+        },
+        {
+          "text": "Allegati vari da controllare",
+          "lines": 1,
+          "textWidth": 207,
+          "gapPx": 2.2,
+          "angleDeg": -5.1
+        }
+      ]
+    },
+    "dragChain": {
+      "results": [
+        true,
+        true,
+        true
+      ],
+      "betaParent": "Alfa uno",
+      "gammaParent": "Beta uno",
+      "deltaParent": "Gamma uno"
+    },
+    "androidRichLong": {
+      "labels": 26,
+      "multiLine": 8,
+      "horizontalMulti": 0,
+      "maxTextWidth": 147,
+      "overlaps": 0,
+      "rows": [
+        {
+          "text": "Strategia",
+          "lines": 1,
+          "textWidth": 72,
+          "gapPx": 2.2,
+          "angleDeg": -9.3
+        },
+        {
+          "text": "Visione chiara e condivisa da tutto il t",
+          "lines": 8,
+          "textWidth": 140,
+          "gapPx": 2.2,
+          "angleDeg": -15.4
+        },
+        {
+          "text": "Obiettivo 2027",
+          "lines": 1,
+          "textWidth": 116,
+          "gapPx": 2.2,
+          "angleDeg": -15.2
+        },
+        {
+          "text": "Valori condivisi",
+          "lines": 1,
+          "textWidth": 119,
+          "gapPx": 2.2,
+          "angleDeg": -7.5
+        },
+        {
+          "text": "Mercato",
+          "lines": 1,
+          "textWidth": 65,
+          "gapPx": 2.2,
+          "angleDeg": 7
+        },
+        {
+          "text": "Concorrenti diretti e indiretti sul terr",
+          "lines": 5,
+          "textWidth": 93,
+          "gapPx": 2.2,
+          "angleDeg": -1.6
+        },
+        {
+          "text": "Prezzi e margini",
+          "lines": 1,
+          "textWidth": 129,
+          "gapPx": 2.2,
+          "angleDeg": 6.5
+        },
+        {
+          "text": "Nicchie",
+          "lines": 1,
+          "textWidth": 59,
+          "gapPx": 2.2,
+          "angleDeg": 15
+        },
+        {
+          "text": "Rischi principali da monitorare con atte",
+          "lines": 4,
+          "textWidth": 145,
+          "gapPx": 2.2,
+          "angleDeg": 31.5
+        },
+        {
+          "text": "Prodotto",
+          "lines": 1,
+          "textWidth": 68,
+          "gapPx": 2.2,
+          "angleDeg": 27.1
+        },
+        {
+          "text": "Rami organici dolci come quelli di iMind",
+          "lines": 6,
+          "textWidth": 144,
+          "gapPx": 2.2,
+          "angleDeg": 4.1
+        },
+        {
+          "text": "Curve morbide",
+          "lines": 1,
+          "textWidth": 118,
+          "gapPx": 2.2,
+          "angleDeg": -12.2
+        },
+        {
+          "text": "Testo sul ramo",
+          "lines": 1,
+          "textWidth": 117,
+          "gapPx": 2.2,
+          "angleDeg": -4.2
+        },
+        {
+          "text": "Offline",
+          "lines": 1,
+          "textWidth": 52,
+          "gapPx": 2.2,
+          "angleDeg": 12.1
+        },
+        {
+          "text": "Studio",
+          "lines": 1,
+          "textWidth": 51,
+          "gapPx": 2.2,
+          "angleDeg": -10.9
+        },
+        {
+          "text": "Appunti con link e simboli da ricordare ",
+          "lines": 6,
+          "textWidth": 142,
+          "gapPx": 2.2,
+          "angleDeg": 8.7
+        },
+        {
+          "text": "Sintesi",
+          "lines": 1,
+          "textWidth": 54,
+          "gapPx": 2.2,
+          "angleDeg": 8.4
+        },
+        {
+          "text": "Flashcards",
+          "lines": 1,
+          "textWidth": 88,
+          "gapPx": 2.2,
+          "angleDeg": -8.5
+        },
+        {
+          "text": "Ripasso di oggi con tutte le carte scadu",
+          "lines": 4,
+          "textWidth": 133,
+          "gapPx": 2.2,
+          "angleDeg": -0.9
+        },
+        {
+          "text": "Statistiche",
+          "lines": 1,
+          "textWidth": 83,
+          "gapPx": 2.2,
+          "angleDeg": -9.4
+        },
+        {
+          "text": "Quiz",
+          "lines": 1,
+          "textWidth": 37,
+          "gapPx": 2.2,
+          "angleDeg": -20.4
+        },
+        {
+          "text": "Dati sicuri e salvataggi automatici con ",
+          "lines": 4,
+          "textWidth": 147,
+          "gapPx": 2.2,
+          "angleDeg": 14.2
+        },
+        {
+          "text": "Salvataggi",
+          "lines": 1,
+          "textWidth": 84,
+          "gapPx": 2.2,
+          "angleDeg": 9.4
+        },
+        {
+          "text": "Recovery",
+          "lines": 1,
+          "textWidth": 76,
+          "gapPx": 2.2,
+          "angleDeg": 6
+        },
+        {
+          "text": "Multi-scheda con sincronizzazione",
+          "lines": 2,
+          "textWidth": 136,
+          "gapPx": 2.2,
+          "angleDeg": -5.6
+        },
+        {
+          "text": "Backup",
+          "lines": 1,
+          "textWidth": 60,
+          "gapPx": 2.2,
+          "angleDeg": -5.2
+        }
+      ]
+    }
+  },
+  "finishedAt": "2026-12-31T16:55:30.981Z"
+}

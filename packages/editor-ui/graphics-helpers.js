@@ -219,12 +219,12 @@
   // fractions of the chord angle, never the chord itself: no straight
   // diagonal sticks, no angular fan.
   const chord=Math.atan2(dy,span);
-  const endCap=(depth<=1?.32:.36)*(multi?.45:1);
-  const endAngle=Math.max(-endCap,Math.min(endCap,chord*.30));
-  const startCap=(depth<=1?.66:.52)*(multi?.5:1);
-  const startAngle=Math.max(-startCap,Math.min(startCap,chord*(depth<=1?.88:.55)));
-  const cp1={x:start.x+dir*Math.cos(startAngle)*Math.max(28,span*.30),
-             y:start.y+Math.sin(startAngle)*Math.max(28,span*.30)};
+  const endCap=(depth<=1?.28:.32)*(multi?.8:1);
+  const endAngle=Math.max(-endCap,Math.min(endCap,chord*.24));
+  const startCap=(depth<=1?.52:.42)*(multi?.8:1);
+  const startAngle=Math.max(-startCap,Math.min(startCap,chord*(depth<=1?.80:.50)));
+  const cp1={x:start.x+dir*Math.cos(startAngle)*Math.max(28,span*.38),
+             y:start.y+Math.sin(startAngle)*Math.max(28,span*.38)};
   const cp2={x:junction.x-dir*Math.cos(endAngle)*Math.max(40,span*.62),
              y:junction.y-Math.sin(endAngle)*Math.max(40,span*.62)};
   const steps=96,upper=[],lower=[],center=[],widths=[],tangents=[];

@@ -912,23 +912,33 @@
 
 
       drawBuzanLabel(ctx,node,m,label){
-        const text=(m.lines||[node.text])[0]||'';
-        const graphemes=typeof Intl!=='undefined'&&Intl.Segmenter
-          ?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(s=>s.segment)
-          :[...text];
-        const widths=graphemes.map(ch=>ctx.measureText(ch).width);
-        const total=widths.reduce((a,b)=>a+b,0)||1;
-        const scale=label.textWidth/total;
+        // Every line follows the branch curve glyph by glyph. The bottom
+        // line rests 2.2px above the ribbon; upper lines stack on parallel
+        // curves, all anchored at the junction end of the branch.
+        const lines=(m.lines&&m.lines.length?m.lines:[node.text]);
         const dir=node.side==='left'?-1:1;
-        let cursor=0;
+        const lineHeight=m.lineHeight||Math.ceil((m.fontSize||15)*1.24);
         ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';
-        graphemes.forEach((ch,i)=>{
-          const center=(cursor+widths[i]/2)*scale;cursor+=widths[i];
-          if(!ch.trim())return;
-          const dist=label.endInset+(dir===1?label.textWidth-center:center);
-          const pt=NeuroMapGraphics.buzanLabelPoint({label},dist);
-          ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.angle);
-          ctx.fillText(ch,0,0);ctx.restore();
+        lines.forEach((text,lineIndex)=>{
+          const graphemes=typeof Intl!=='undefined'&&Intl.Segmenter
+            ?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(s=>s.segment)
+            :[...text];
+          const widths=graphemes.map(ch=>ctx.measureText(ch).width);
+          const total=widths.reduce((a,b)=>a+b,0)||1;
+          const scale=Math.min(1,label.textWidth/total);
+          const lineWidth=total*scale;
+          const lift=(lines.length-1-lineIndex)*lineHeight;
+          let cursor=0;
+          graphemes.forEach((ch,i)=>{
+            const center=(cursor+widths[i]/2)*scale;cursor+=widths[i];
+            if(!ch.trim())return;
+            const fromEnd=lineWidth-center;
+            const dist=label.endInset+(dir===1?fromEnd:label.textWidth-fromEnd);
+            const pt=NeuroMapGraphics.buzanLabelPoint({label},dist);
+            const nx=Math.sin(pt.angle),ny=-Math.cos(pt.angle);
+            ctx.save();ctx.translate(pt.x+nx*lift,pt.y+ny*lift);ctx.rotate(pt.angle);
+            ctx.fillText(ch,0,0);ctx.restore();
+          });
         });
         ctx.restore();
       }
@@ -1041,7 +1051,7 @@
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           const buzanLabel=this.state.branchStyle==='buzan-curve'&&plain&&
-            (m.lines||[]).length<=1&&!node.illustration?.svg&&!node.objectArt
+            !node.illustration?.svg&&!node.objectArt
             ?this._buzanLabels?.get(logicalId):null;
           const buzanSimple=buzanLabel&&!node.textStyles?.length&&!node.fontHighlight&&
             !node.fontUnderline&&!node.fontStrike&&!m.marksWidth&&

@@ -143,3 +143,22 @@ test('buzan glyph angle equals local tangent; label ends just before junction',(
   assert.ok(Math.hypot(lstart.x-left.junction.x,lstart.y-left.junction.y)<=12,'left label starts at junction');
   assert.ok(Math.abs(left.label.mid.angle)<0.65,'left text never upside down');
 });
+test('buzan long text: hybrid wrap and multi-line curve labels on both platforms',()=>{
+  const root=path.resolve(__dirname,'..','..','..');
+  for(const rel of ['apps/desktop-shared/editor/layout.js','apps/android/editor/layout.js']){
+    const src=fs.readFileSync(path.join(root,rel),'utf8');
+    assert.ok(src.includes("buzanMode==='hybrid'"),rel+' hybrid long-text mode');
+    assert.ok(src.includes('capPx=depth<=1?400:340'),rel+' branch lengthens to a cap then wraps');
+  }
+  for(const rel of ['apps/desktop-shared/editor/renderer.js','apps/android/editor/renderer.js']){
+    const src=fs.readFileSync(path.join(root,rel),'utf8');
+    assert.ok(!src.includes('(m.lines||[]).length<=1&&!node.illustration'),rel+' multi-line labels stay on the curve');
+    assert.ok(src.includes('lines.forEach((text,lineIndex)'),rel+' every line drawn glyph by glyph');
+  }
+  for(const rel of ['apps/desktop-shared/editor/io.js','apps/android/editor/io.js']){
+    const src=fs.readFileSync(path.join(root,rel),'utf8');
+    assert.ok(!src.includes("branchStyle==='buzan-curve'&&lines.length<=1"),rel+' SVG export multi-line on curve');
+  }
+  const install=fs.readFileSync(path.join(root,'packages/editor-ui/graphics-install.js'),'utf8');
+  assert.ok(install.includes('this.branchStyle||null'),'measurement cache key includes branch style');
+});
