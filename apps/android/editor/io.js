@@ -146,7 +146,7 @@
           }else if(this.app.state.branchStyle==='buzan-curve'){
             const curve=NeuroMapGraphics.buzanCurve(g);
             (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
-            branchPaths.push('<path d="'+curve.path+'" fill="url(#'+gradId+')" /><circle cx="'+g.startX+'" cy="'+g.startY+'" r="'+(curve.startWidth*0.42).toFixed(2)+'" fill="url(#'+gradId+')" />');
+            branchPaths.push('<path d="'+curve.path+'" fill="url(#'+gradId+')" /><circle cx="'+curve.junction.x+'" cy="'+curve.junction.y+'" r="'+(curve.endWidth*0.5+0.4).toFixed(2)+'" fill="url(#'+gradId+')" />');
           }else if(this.app.state.branchStyle==='neon'){
             const scale=this.app.state.strokeScale||1,isPrimary=g.pLayout.depth===0;
             const startW=Math.max(2.2,(isPrimary?5.6:3.3)*scale);

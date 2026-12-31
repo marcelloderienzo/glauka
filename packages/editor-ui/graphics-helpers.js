@@ -193,54 +193,56 @@
   return entry.shape||(entry.shape=new Path2D(path));
  }
 
- // Tony Buzan / iMindMap curve: the branch leaves the parent thick, rises
- // (or falls) in one continuous sweep and runs UNDER the label with the
- // label's own slope, tapering to a soft tip beyond the word. Pure function
- // of branch geometry, so canvas, SVG export and drag preview agree.
+ // Tony Buzan / iMindMap junction model: every segment ends EXACTLY at the
+ // node's junction J (outer end of its label underline) and every child
+ // segment starts at that same J, so the tree is one continuous fan with
+ // zero overshoot spikes and zero detached badges. Thickness is a function
+ // of depth only, so a parent's end width equals its children's start
+ // width. Pure function of branch geometry: canvas, SVG export and drag
+ // preview agree.
+ const BUZAN_WIDTHS=[[15,4.4],[4.4,2.6],[2.6,1.8],[1.8,1.35],[1.35,1.1]];
  function buzanCurve(g){
   const dir=g.dir===1?1:-1;
-  const cx=g.cLayout?g.cLayout.x:(g.endX+g.underlineEndX)/2;
-  const baseY=g.underlineEndY-8;
-  const dx=g.endX-g.startX, dy=g.endY-g.startY;
-  const span=Math.max(24,Math.abs(g.underlineEndX-g.startX));
-  // Reading angle: text always reads left-to-right, never upside down.
-  // Outward slope is mirrored on the left side; clamp keeps it elegant.
-  const raw=Math.atan2(dy,Math.max(40,Math.abs(dx)));
+  const depth=Math.max(1,g.cLayout?.depth||1);
+  const scale=Math.max(.5,Math.min(2,Number(g.strokeScale)||1));
+  const [w0,w1]=BUZAN_WIDTHS[Math.min(depth,BUZAN_WIDTHS.length)-1];
+  const startWidth=w0*scale,endWidth=w1*scale;
+  const start={x:g.startX,y:g.startY};
+  const junction={x:g.underlineEndX,y:g.underlineEndY};
+  const span=Math.max(30,Math.abs(junction.x-start.x));
+  const dy=junction.y-start.y;
+  // Reading angle of the final run under the label: never upside down,
+  // mirrored on the left, clamped so words stay elegant on steep fans.
   const multi=(g.cLayout?.lines||[]).length>1;
-  const angle=Math.max(-.32,Math.min(.32,dir*raw*.46))*(multi?.3:1);
-  const slope=Math.tan(angle);
-  const tipX=g.underlineEndX+dir*7;
-  const tipY=baseY+slope*(tipX-cx);
-  const start={x:g.startX,y:g.startY}, tip={x:tipX,y:tipY};
-  const cp1={x:g.startX+dir*span*.26,y:g.startY+dy*.45};
-  const back=Math.max(40,span*.28);
-  const cp2={x:tipX-dir*Math.cos(angle)*back,y:tipY-dir*Math.sin(angle)*back};
-  const depth=g.cLayout?.depth||1;
-  const startW=Math.max(6,g.startWidth*1.55);
-  const midW=Math.max(3.6,(depth<=1?11:depth===2?7.5:5));
-  const endW=1.6;
-  const steps=36,upper=[],lower=[],center=[];
+  const raw=Math.atan2(dy,span);
+  const angle=Math.max(-.22,Math.min(.22,dir*raw*.38))*(multi?.3:1);
+  // Outward tangent at the junction follows the label slope.
+  const tx=dir*Math.cos(angle),ty=dir*Math.sin(angle);
+  const run=Math.max(48,span*.36);
+  const cp2={x:junction.x-tx*run,y:junction.y-ty*run};
+  // The fan leaves the parent junction diagonally toward the child, then
+  // bends into the label run: children look grown, not glued on.
+  const cp1={x:start.x+dir*span*.30,y:start.y+dy*.40};
+  const steps=44,upper=[],lower=[],center=[],widths=[];
   for(let i=0;i<=steps;i++){
    const t=i/steps,u=1-t;
-   const x=u*u*u*start.x+3*u*u*t*cp1.x+3*u*t*t*cp2.x+t*t*t*tip.x;
-   const y=u*u*u*start.y+3*u*u*t*cp1.y+3*u*t*t*cp2.y+t*t*t*tip.y;
-   const tx=3*u*u*(cp1.x-start.x)+6*u*t*(cp2.x-cp1.x)+3*t*t*(tip.x-cp2.x);
-   const ty=3*u*u*(cp1.y-start.y)+6*u*t*(cp2.y-cp1.y)+3*t*t*(tip.y-cp2.y);
-   const len=Math.hypot(tx,ty)||1,nx=-ty/len,ny=tx/len;
-   // Two-stage taper: thick trunk -> label ribbon -> soft point.
-   const w=t<.55?midW+(startW-midW)*Math.pow(1-t/.55,1.5)
-                :endW+(midW-endW)*Math.pow(1-(t-.55)/.45,1.2);
-   center.push({x,y});
+   const x=u*u*u*start.x+3*u*u*t*cp1.x+3*u*t*t*cp2.x+t*t*t*junction.x;
+   const y=u*u*u*start.y+3*u*u*t*cp1.y+3*u*t*t*cp2.y+t*t*t*junction.y;
+   const vx=3*u*u*(cp1.x-start.x)+6*u*t*(cp2.x-cp1.x)+3*t*t*(junction.x-cp2.x);
+   const vy=3*u*u*(cp1.y-start.y)+6*u*t*(cp2.y-cp1.y)+3*t*t*(junction.y-cp2.y);
+   const len=Math.hypot(vx,vy)||1,nx=-vy/len,ny=vx/len;
+   const w=endWidth+(startWidth-endWidth)*Math.pow(u,1.05);
+   center.push({x,y});widths.push(w);
    upper.push({x:x+nx*w/2,y:y+ny*w/2});
    lower.push({x:x-nx*w/2,y:y-ny*w/2});
   }
   const f=n=>Number(n).toFixed(2);
   const path='M '+upper.map(p=>f(p.x)+' '+f(p.y)).join(' L ')+
     ' L '+lower.slice().reverse().map(p=>f(p.x)+' '+f(p.y)).join(' L ')+' Z';
-  return {path,upper,lower,center,angle,start,tip,cp1,cp2,startWidth:startW,midWidth:midW};
+  return {path,upper,lower,center,widths,angle,start,tip:junction,junction,cp1,cp2,startWidth,endWidth,depth};
  }
  function buzanShape(g,node){
-  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.startWidth,g.dir].join('|');
+  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.dir,g.cLayout?.depth,g.strokeScale].join('|');
   const cached=node&&ribbonCache.get(node);
   if(cached?.buzanSignature===signature)return cached.buzan;
   const curve=buzanCurve(g);

@@ -1,0 +1,53 @@
+{
+  "phase": "after",
+  "startedAt": "2026-12-31T15:14:57.908Z",
+  "shots": [
+    "desktop-light-it-replica-full",
+    "desktop-light-it-replica-junction-l1",
+    "desktop-light-it-replica-junction-l2",
+    "desktop-light-it-replica-junction-right",
+    "desktop-light-it-replica-equipment-fan",
+    "desktop-light-it-rich-full",
+    "desktop-light-it-rich-junction-right",
+    "desktop-light-it-rich-junction-left",
+    "desktop-light-it-replica-selected",
+    "desktop-light-it-replica-editing",
+    "desktop-light-it-replica-collapsed",
+    "desktop-light-it-replica-drag-during",
+    "desktop-light-it-replica-drag-after",
+    "desktop-light-it-classic-full",
+    "desktop-light-it-legacy-radial-open",
+    "desktop-dark-it-replica-full",
+    "desktop-light-en-replica-full",
+    "android-light-it-replica-full",
+    "android-light-it-rich-full",
+    "android-dark-it-replica-full",
+    "android-dark-it-rich-full"
+  ],
+  "failures": [],
+  "errors": [],
+  "checks": {
+    "stylePicker": {
+      "styles": [
+        "neon",
+        "elbow",
+        "straight",
+        "arc",
+        "buzan",
+        "buzan-curve",
+        "xmind8",
+        "thickparents",
+        "simple",
+        "dashed",
+        "wave",
+        "fork"
+      ],
+      "hasRadial": false
+    },
+    "legacyRadial": {
+      "style": "radial",
+      "nodes": 34
+    }
+  },
+  "finishedAt": "2026-12-31T15:15:48.284Z"
+}

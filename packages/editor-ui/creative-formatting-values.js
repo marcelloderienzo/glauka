@@ -23,7 +23,6 @@
           "thickparents",
           "xmind8",
           "simple",
-          "radial",
           "elbow",
           "straight",
           "arc",

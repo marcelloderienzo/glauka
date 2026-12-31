@@ -232,7 +232,10 @@
         const rootGap = this.state.rootBranchGap !== undefined && this.state.rootBranchGap !== null && Number.isFinite(+this.state.rootBranchGap)
           ? Math.max(0, Math.min(48, +this.state.rootBranchGap)) : 14;
         let startX, startY;
-        if (isRootParent) {
+        if (isRootParent && this.state.branchStyle==='buzan-curve') {
+          startX = pLayout.x + dir * (pLayout.width * 0.40);
+          startY = pLayout.y + fanFactor * Math.min(pLayout.height*.5,24);
+        } else if (isRootParent) {
           startX = rootGap > 0
             ? pLayout.x + dir * (pLayout.width * 0.5 + rootGap)
             : pLayout.x + dir * (pLayout.width * 0.36);
@@ -312,7 +315,8 @@
           cp2x,
           cp2y,
           startWidth,
-          endWidth
+          endWidth,
+          strokeScale: scale
         };
       }
 
@@ -437,7 +441,8 @@
           (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
           ctx.fillStyle=grad;
           if(curve.shape)ctx.fill(curve.shape);
-          ctx.beginPath();ctx.arc(g.startX,g.startY,curve.startWidth*0.42,0,Math.PI*2);ctx.fill();
+          if(child.children?.length){ctx.beginPath();ctx.arc(curve.junction.x,curve.junction.y,curve.endWidth*0.5+0.4,0,Math.PI*2);ctx.fill();}
+          if((g.cLayout?.depth||1)<=1){ctx.beginPath();ctx.arc(g.startX,g.startY,curve.startWidth*0.5,0,Math.PI*2);ctx.fill();}
         }else if(this.state.branchStyle==='neon'){
           // Sculptural tapered cubic ribbon with rounded origin and smooth transition into label underline.
           const scale=this.state.strokeScale||1,isPrimary=(g.pLayout?g.pLayout.depth===0:parent?.side==='root');
@@ -1113,8 +1118,8 @@
               (m.lines||[]).length<=1&&!node.illustration?.svg&&!node.objectArt
               ?(this._buzanAngles?.get(logicalId)||0):0;
             if(buzanAngle){
-              ctx.save();ctx.translate(m.x,m.y-2);ctx.rotate(buzanAngle);ctx.translate(-m.x,-(m.y-2));
-              this.drawIllustratedLabel(ctx,node,m,-2);ctx.restore();
+              ctx.save();ctx.translate(m.x,m.y);ctx.rotate(buzanAngle);ctx.translate(-m.x,-m.y);
+              this.drawIllustratedLabel(ctx,node,m,(m.depth||1)<=1?-4:0);ctx.restore();
             }else this.drawIllustratedLabel(ctx,node,m,-2);
           }
         }
@@ -1131,7 +1136,7 @@
 
         if (node.side !== 'root' && node.children && node.children.length > 0) {
           const dir = this.state.branchStyle==='radial' ? (m.x>=0?1:-1) : (node.side === 'right' ? 1 : -1);
-          const badgeX = m.x + dir * (m.width / 2 + 12);
+          const badgeX = m.x + dir * (m.width / 2 + (this.state.branchStyle==='buzan-curve'?0:12));
           const badgeY = m.y + m.height / 2 - 2;
           const badgeR = 9;
 

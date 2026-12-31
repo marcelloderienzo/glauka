@@ -89,6 +89,11 @@
     const rx = label.length > 2 ? 16 : label.length > 1 ? 13 : 10;
     const ry = 10;
     const dir = state?.branchStyle === "radial" ? (m.x >= 0 ? 1 : -1) : node.side === "right" ? 1 : -1;
+    if (state?.branchStyle === "buzan-curve") {
+      // The badge IS the junction point: centred exactly where the parent
+      // segment ends and the child fan begins, never floating beyond it.
+      return { cx: m.x + dir * (m.width / 2), cy: m.y + m.height / 2 - 2, rx: 7, ry: 7, label };
+    }
     return {
       cx: m.x + dir * (m.width / 2 + rx + 4),
       cy: m.y + m.height / 2 - 2,
@@ -225,8 +230,8 @@
           ctx.globalAlpha *= amt;
           const buzanAngle=renderer.state?.branchStyle==="buzan-curve"
             ?(renderer._buzanAngles?.get(spec.logicalId||node.logicalId||node.id)||0):0;
-          if(buzanAngle){ctx.save();ctx.translate(m.x,m.y-2);ctx.rotate(buzanAngle);
-            ctx.translate(-m.x,-(m.y-2));
+          if(buzanAngle){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(buzanAngle);
+            ctx.translate(-m.x,-m.y);
             renderer.paintPlainSelection(x, y, m.width, m.height, !!isSelected);ctx.restore();}
           else renderer.paintPlainSelection(x, y, m.width, m.height, !!isSelected);
         } else if (amt > 0.02) {

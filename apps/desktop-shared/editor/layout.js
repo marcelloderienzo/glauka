@@ -164,7 +164,7 @@
         }
         this._nmAttachedPictures=attached;
         this.nodeLayoutMap.clear();
-        const gap=nm68ClampGap(this.branchGapX);
+        const gap=Math.round(nm68ClampGap(this.branchGapX)*(this.branchStyle==='buzan-curve'?.85:1));
         this.levelGapX=gap;
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
         this.primaryGapX=Math.max(36,Math.round(gap*185/150))+rootGap;
