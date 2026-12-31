@@ -43,26 +43,47 @@
     const scroller=document.getElementById('nm-view-scroller'),stage=document.getElementById('nm-view-stage');
     if(!scroller||!stage)return;
     const mode=displayMode(app.state);
-    const raw=Math.min(1.5,(scroller.clientWidth-36)/Math.max(1,stage.offsetWidth),(scroller.clientHeight-36)/Math.max(1,stage.offsetHeight));
-    // A long timeline or a wide chart must stay readable. Manual zoom can
-    // still go closer or farther; this only bounds the Fit command.
-    const framed=mode==='timeline'||mode==='orgchart';
-    const zoom=framed?Math.max(mode==='timeline'?1:0.85,Math.min(1.15,raw)):raw;
-    zoomView(app,zoom,undefined,undefined,!framed);
-    if(!framed)return;
+    // Fit the cards that are actually drawn, not the (often much taller)
+    // stage box: a Kanban board with a long "unassigned" column used to
+    // shrink to 17% and become unreadable even though its width fits.
+    const cards=[...stage.querySelectorAll('.nm-view-card,.nm-work-column')];
+    let left=0,top=0,right=stage.offsetWidth,bottom=stage.offsetHeight;
+    if(cards.length){
+      left=Math.min(...cards.map(card=>Number.parseFloat(card.style.left)||0));
+      top=Math.min(...cards.map(card=>Number.parseFloat(card.style.top)||0));
+      right=Math.max(...cards.map(card=>(Number.parseFloat(card.style.left)||0)+(card.offsetWidth||0)));
+      bottom=Math.max(...cards.map(card=>(Number.parseFloat(card.style.top)||0)+(card.offsetHeight||0)));
+    }
+    // Stage width is the real horizontal extent (a long timeline);
+    // stage height is not (a long Kanban column must not shrink the board).
+    const width=Math.max(1,right-left,stage.offsetWidth-left),height=Math.max(1,bottom-top);
+    const rawWidth=(scroller.clientWidth-36)/width;
+    const raw=Math.min(1.5,rawWidth,(scroller.clientHeight-36)/height);
+    // "Fit" must never produce microscopic text. Boards fit by width and
+    // scroll vertically; a wide chart truly fits when that stays readable
+    // (overview detail below 62%), otherwise it is framed at a readable zoom on the hierarchy.
+    const narrow=scroller.clientWidth<600;
+    let zoom;
+    if(mode==='kanban')zoom=Math.max(narrow?.42:.55,Math.min(1,rawWidth));
+    else if(mode==='timeline')zoom=rawWidth<.5?Math.max(.02,raw):Math.max(1,Math.min(1.15,raw));
+    else if(mode==='orgchart')zoom=raw>=.18?Math.min(1.15,raw):.85;
+    else zoom=Math.max(.5,Math.min(1.15,raw));
+    zoomView(app,zoom,undefined,undefined,false);
     const camera=activeCamera(app);
     if(mode==='timeline'){scroller.scrollLeft=0;scroller.scrollTop=0;}
-    else{
-      const cards=[...stage.querySelectorAll('.nm-view-card')];
-      if(cards.length){
-        const top=Math.min(...cards.map(card=>Number.parseFloat(card.style.top)||0));
-        const lefts=cards.map(card=>Number.parseFloat(card.style.left)||0);
-        const mid=(Math.min(...lefts)+Math.max(...lefts))/2;
-        scroller.scrollLeft=Math.max(0,mid*zoom-scroller.clientWidth/2);
-        scroller.scrollTop=Math.max(0,(top-28)*zoom);
-      }
+    else if(mode==='kanban'){
+      scroller.scrollLeft=Math.max(0,(left-18)*zoom);
+      scroller.scrollTop=Math.max(0,(top-18)*zoom);
+    }else if(mode==='orgchart'&&raw<.18){
+      const mid=(left+right)/2;
+      scroller.scrollLeft=Math.max(0,mid*zoom-scroller.clientWidth/2);
+      scroller.scrollTop=Math.max(0,(top-28)*zoom);
+    }else{
+      scroller.scrollLeft=Math.max(0,(left+width/2)*zoom-scroller.clientWidth/2);
+      scroller.scrollTop=Math.max(0,(top+height/2)*zoom-scroller.clientHeight/2);
     }
     camera.left=scroller.scrollLeft;camera.top=scroller.scrollTop;
+    cameraSave(app);
   }
   // Per-tab session-only focus, never written to project data.
   const focusedIds=new WeakMap();

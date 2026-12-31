@@ -256,6 +256,9 @@
           }
           if(mod&&e.shiftKey&&e.key.toLowerCase()==='d'){e.preventDefault();this.duplicateSelection();return;}
           if(mod&&e.key.toLowerCase()==='d'){e.preventDefault();this.duplicateTab();return;}
+          // Node commands belong to the canvas. With focus on a control,
+          // Tab must move focus and Delete/letters must not edit the map.
+          if(!mod&&e.target.closest('button,select,summary,input,[role="button"],[role="tab"]'))return;
           if(mod)return;
           if(e.key==='Tab'){e.preventDefault();this.addChild();return;}
           if(e.key==='Enter'){e.preventDefault();this.addSibling(e.shiftKey);return;}

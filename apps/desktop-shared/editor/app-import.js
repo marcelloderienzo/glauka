@@ -223,10 +223,10 @@
           }
           // No live state is changed until every sheet and its metadata is ready.
           this.saveActiveTabSnapshot();
-          let lastTab;const opened=[];
+          let lastTab;const opened=[];const batchGroupId='batch-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
           for (const {state, sourceId, studyCards, learningAttempts, learningPlan} of prepared) {
             lastTab=this.addTab(state,state.root.text,false);options.onImportTab?.(lastTab);
-            if(parsed.batch){lastTab.batchFile=true;lastTab._nmSourceTabId=sourceId;lastTab.originSheetIndex=opened.length;lastTab.originSheetCount=prepared.length;}
+            if(parsed.batch){lastTab.batchFile=true;lastTab._nmBatchGroupId=batchGroupId;lastTab._nmSourceTabId=sourceId;lastTab.originSheetIndex=opened.length;lastTab.originSheetCount=prepared.length;}
             opened.push(lastTab);
             this.studyCards.push(...studyCards.map(c=>({...c,sourceTabId:lastTab.id})));
             this.learningAttempts=NeuroMapLearningCore.cleanAttempts([

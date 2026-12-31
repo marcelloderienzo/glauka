@@ -790,7 +790,10 @@ body.glauka-mobile-app #nm-view-overlay .nm-view-header{gap:8px;padding:10px 12p
 .nm-timeline-field{background:#fff;color:#17243a}
 @media(max-width:980px),(max-height:560px){
  #nm-view-overlay{inset:48px 8px 8px 8px}
- #nm-view-overlay .nm-view-header{overflow-x:auto}
+ /* One scrollable row on narrow screens: wrapping ate a third of the
+    phone viewport before the diagram even started. */
+ #nm-view-overlay .nm-view-header{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none}
+ #nm-view-overlay .nm-view-header::-webkit-scrollbar{display:none}
  #nm-view-help{max-height:2.8em}
  #nm-view-overlay .nm-view-controls{max-height:38%}
 }

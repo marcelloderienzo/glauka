@@ -1,0 +1,560 @@
+{
+  "phase": "before",
+  "startedAt": "2026-12-31T12:45:55.704Z",
+  "shots": [
+    "desktop-light-it-01-home",
+    "desktop-light-it-02-editor-rich",
+    "desktop-light-it-menu-file",
+    "desktop-light-it-menu-edit",
+    "desktop-light-it-menu-insert",
+    "desktop-light-it-menu-view",
+    "desktop-light-it-menu-tools",
+    "desktop-light-it-menu-help",
+    "desktop-light-it-context-node",
+    "desktop-light-it-context-canvas",
+    "desktop-light-it-tabs-overflow",
+    "desktop-light-it-editor-1024",
+    "desktop-light-it-inline-root",
+    "desktop-light-it-inline-right",
+    "desktop-light-it-inline-left",
+    "desktop-light-it-inline-multiline",
+    "desktop-light-it-branch-neon",
+    "desktop-light-it-branch-elbow",
+    "desktop-light-it-branch-straight",
+    "desktop-light-it-branch-xmind8",
+    "desktop-light-it-branch-buzan",
+    "desktop-light-it-branch-simple",
+    "desktop-light-it-branch-radial",
+    "desktop-light-it-branch-dashed",
+    "desktop-light-it-branch-wave",
+    "desktop-light-it-branch-fork",
+    "desktop-light-it-drag-reorder-during",
+    "desktop-light-it-drag-reorder-after",
+    "desktop-light-it-drag-reparent-during",
+    "desktop-light-it-drag-reparent-after",
+    "desktop-light-it-drag-side-switch-during",
+    "desktop-light-it-drag-side-switch-after",
+    "desktop-light-it-multiselect",
+    "desktop-light-it-view-orgchart",
+    "desktop-light-it-view-concept-tree",
+    "desktop-light-it-view-concept-network",
+    "desktop-light-it-view-flowchart",
+    "desktop-light-it-view-kanban",
+    "desktop-light-it-view-timeline",
+    "desktop-light-it-layout-panel",
+    "desktop-light-it-inspector",
+    "desktop-light-it-insert-creative",
+    "desktop-light-it-learn",
+    "desktop-light-it-flashcards",
+    "desktop-light-it-spotlight-search",
+    "desktop-light-it-find-ctrlf",
+    "desktop-light-it-navigation-minimap",
+    "desktop-light-it-export-hub",
+    "desktop-light-it-ai-studio",
+    "desktop-light-it-history",
+    "desktop-light-it-shortcuts",
+    "desktop-light-it-zen",
+    "desktop-light-it-settings-appearance",
+    "desktop-light-it-settings-editor",
+    "desktop-light-it-settings-navigation",
+    "desktop-light-it-settings-cloud",
+    "desktop-light-it-close-dirty-dialog",
+    "desktop-dark-it-01-home",
+    "desktop-dark-it-02-editor-rich",
+    "desktop-light-en-01-home",
+    "desktop-light-en-02-editor-rich",
+    "android-light-it-01-welcome",
+    "android-light-it-02-editor-rich",
+    "android-light-it-add-sheet",
+    "android-light-it-options",
+    "android-light-it-projects",
+    "android-light-it-inspector-style",
+    "android-light-it-view-kanban",
+    "android-light-it-view-orgchart",
+    "android-light-it-view-concept-tree",
+    "android-light-it-study",
+    "android-light-it-inline-edit",
+    "android-light-it-context-node",
+    "android-dark-it-01-welcome",
+    "android-dark-it-02-editor-rich",
+    "android-light-en-01-welcome",
+    "android-light-en-02-editor-rich"
+  ],
+  "failures": [
+    {
+      "name": "android-light-it-views-picker",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n  - waiting for locator('#glauka-views-open')\n    - locator resolved to <button type=\"button\" aria-label=\"Viste\" aria-expanded=\"false\" id=\"glauka-views-open\" data-glauka-app-label=\"\" class=\"glauka-views-chip\" data-view-glyph=\"mindmap\" aria-controls="
+    }
+  ],
+  "errors": [],
+  "audits": {
+    "desktop-light-it-editor": {
+      "visibleButtons": 36,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [],
+      "bodyClass": "nm-workspace-v2 nm7-clear-topbar gl-browser-chrome nm615-light nm-orbit-workspace",
+      "lang": "it"
+    },
+    "desktop-light-it-drag-reorder": {
+      "preview": true,
+      "intent": "place",
+      "status": "Sposta dentro \"Strategia\" · Adatta allo spazio libero",
+      "statusVisible": true
+    },
+    "desktop-light-it-drag-reparent": {
+      "preview": true,
+      "intent": "child",
+      "status": "Sotto-ramo di Canvas",
+      "statusVisible": true
+    },
+    "desktop-light-it-drag-side-switch": {
+      "preview": false,
+      "intent": null,
+      "status": null,
+      "statusVisible": false
+    },
+    "desktop-light-it-inspector": {
+      "visibleButtons": 89,
+      "smallTargets": [
+        {
+          "id": "",
+          "text": "Ridimensiona pannello laterale",
+          "w": 2,
+          "h": 578
+        }
+      ],
+      "unnamed": [
+        "v6-preset-trigger",
+        "v5-reset-map-fonts",
+        "theme-card-btn",
+        "theme-card-btn",
+        "theme-card-btn",
+        "theme-card-btn"
+      ],
+      "truncated": [],
+      "offscreen": [
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "v6-preset-trigger",
+          "text": ""
+        },
+        {
+          "id": "v5-reset-map-fonts",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        }
+      ],
+      "bodyClass": "nm-workspace-v2 nm7-clear-topbar gl-browser-chrome nm615-light nm-orbit-workspace nm-workspace-inspector-open nm-minimap-aside",
+      "lang": "it"
+    },
+    "desktop-light-it-export": {
+      "visibleButtons": 68,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        },
+        {
+          "id": "",
+          "text": "×"
+        }
+      ],
+      "bodyClass": "nm-workspace-v2 nm7-clear-topbar gl-browser-chrome nm615-light nm-orbit-workspace",
+      "lang": "it"
+    },
+    "desktop-dark-it-editor": {
+      "visibleButtons": 36,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [],
+      "bodyClass": "nm-workspace-v2 nm7-clear-topbar gl-browser-chrome nm-orbit-workspace",
+      "lang": "it"
+    },
+    "desktop-light-en-editor": {
+      "visibleButtons": 36,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [],
+      "bodyClass": "nm-workspace-v2 nm7-clear-topbar gl-browser-chrome nm615-light nm-orbit-workspace",
+      "lang": "en"
+    },
+    "android-light-it-editor": {
+      "visibleButtons": 15,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [],
+      "bodyClass": "nm-android-light glauka-mobile-app",
+      "lang": "it"
+    },
+    "android-light-it-inspector": {
+      "visibleButtons": 51,
+      "smallTargets": [],
+      "unnamed": [
+        "v6-preset-trigger",
+        "v5-reset-map-fonts",
+        "theme-card-btn",
+        "theme-card-btn",
+        "theme-card-btn",
+        "theme-card-btn",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style",
+        "nm54-style"
+      ],
+      "truncated": [],
+      "offscreen": [
+        {
+          "id": "v5-font-reset",
+          "text": "↺ Ripristina dimensione automatica"
+        },
+        {
+          "id": "v6-preset-trigger",
+          "text": ""
+        },
+        {
+          "id": "v5-reset-map-fonts",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        },
+        {
+          "id": "",
+          "text": ""
+        }
+      ],
+      "bodyClass": "nm-android-light glauka-mobile-app",
+      "lang": "it"
+    },
+    "android-dark-it-editor": {
+      "visibleButtons": 15,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [],
+      "bodyClass": "glauka-mobile-app",
+      "lang": "it"
+    },
+    "android-light-en-editor": {
+      "visibleButtons": 15,
+      "smallTargets": [],
+      "unnamed": [],
+      "truncated": [],
+      "offscreen": [],
+      "bodyClass": "nm-android-light glauka-mobile-app",
+      "lang": "en"
+    }
+  },
+  "finishedAt": "2026-12-31T12:49:24.687Z",
+  "shotCount": 77
+}

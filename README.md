@@ -111,6 +111,8 @@ Glauka follows a transparent **Open Core + Dual-License** model: every core feat
 
 ## Quick Start & Verification
 
+New to the codebase? Start with [`docs/START_HERE.md`](docs/START_HERE.md), then [`docs/CODE_NAVIGATION.md`](docs/CODE_NAVIGATION.md).
+
 ```bash
 # Run core JavaScript test suite
 npm test

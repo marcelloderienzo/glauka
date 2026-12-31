@@ -168,7 +168,7 @@
       label.textContent=app.state.findNode(id).text;card.append(label);
     }
     const ownerState=app.state,ownerMode=viewMode;
-    const field=document.createElement('input');field.className='nm-view-edit';field.type='text';field.maxLength=3000;
+    const field=document.createElement('input');field.className='nm-view-edit';field.type='text';field.maxLength=10000;
     field._nmViewOwner=ownerState;field._nmViewMode=ownerMode;
     field.value=ownerState.findNode(id).text;
     label.replaceWith(field);

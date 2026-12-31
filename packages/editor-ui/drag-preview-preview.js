@@ -8,9 +8,8 @@
   el.id='nm-drag-invalid';el.className='nm6-skiptranslate';el.setAttribute('role','status');el.dataset.drop='invalid';
   el.textContent=reason==='self'?(globalThis.GlaukaI18n?.pair("Non puoi spostare un ramo dentro se stesso","Cannot move a branch into itself")??(en?'Cannot move a branch into itself':'Non puoi spostare un ramo dentro se stesso')):(globalThis.GlaukaI18n?.pair("Spostamento non disponibile","This move is not available")??(en?'This move is not available':'Spostamento non disponibile'));
   const color=globalThis.NeuroMapCanvasPremium?.colors?.().dropInvalid||'#ad2039';
-  el.style.cssText='position:fixed;pointer-events:none;z-index:44;max-width:260px;padding:6px 10px;border-radius:8px;border:1px solid '+color+';background:rgba(20,16,24,.94);color:#f8e8ea;font:600 12px/1.35 system-ui;';
-  const width=globalThis.innerWidth||800,height=globalThis.innerHeight||600;
-  el.style.left=Math.max(8,Math.min(width-268,x+14))+'px';el.style.top=Math.max(8,Math.min(height-48,y+16))+'px';
+  // Fixed bottom HUD: the message must never cover the drop zone it describes.
+  el.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);pointer-events:none;z-index:44;max-width:min(92vw,420px);padding:8px 14px;border-radius:999px;border:1px solid '+color+';background:rgba(20,16,24,.94);color:#f8e8ea;font:600 13px/1.35 system-ui;text-align:center;box-shadow:0 12px 30px #0006;';
   document.body.append(el);app._nmDragInvalid=el;
  }
  function clipText(text,max=24){const s=String(text||'').trim();return s.length>max?s.slice(0,max-1)+'…':s;}
@@ -157,9 +156,9 @@
    if(hm&&hp){ctx.save();ctx.strokeStyle=hintTone;ctx.lineWidth=1.5;ctx.globalAlpha=.55;ctx.setLineDash([3,3]);rrect(ctx,hp.x-hm.width*z/2-4,hp.y-hm.height*z/2-4,hm.width*z+8,hm.height*z+8,9);ctx.stroke();ctx.restore();}
   }
   ctx.restore();
-  if(!app._nmDragStatus){const status=document.createElement('div');status.id='nm-drag-status';status.className='nm6-skiptranslate';status.setAttribute('role','status');status.style.cssText='position:fixed;pointer-events:none;z-index:44;max-width:240px;padding:6px 9px;border:1px solid #58768f;border-radius:8px;background:linear-gradient(145deg,#102940f2,#132c42ef);color:#e0f4ff;font:600 12px/1.35 system-ui;box-shadow:0 12px 30px #0006;backdrop-filter:blur(12px);';document.body.append(status);app._nmDragStatus=status;}
+  if(!app._nmDragStatus){const status=document.createElement('div');status.id='nm-drag-status';status.className='nm6-skiptranslate';status.setAttribute('role','status');status.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);pointer-events:none;z-index:44;max-width:min(92vw,460px);padding:8px 14px;border:1px solid #58768f;border-radius:999px;background:linear-gradient(145deg,#102940f2,#132c42ef);color:#e0f4ff;font:600 13px/1.35 system-ui;text-align:center;box-shadow:0 12px 30px #0006;backdrop-filter:blur(12px);';document.body.append(status);app._nmDragStatus=status;}
   const en=document.documentElement.lang==='en';
-  app._nmDragStatus.textContent=(nodeIds.length>1?nodeIds.length+(en?' branches · ':' rami · '):'')+label(app,intent)+(snapDistance>60?((globalThis.GlaukaI18n?.pair(" · Adatta allo spazio libero"," · Snaps to free space")??(en?' · Snaps to free space':' · Adatta allo spazio libero'))):'');app._nmDragStatus.style.left=Math.max(8,Math.min(innerWidth-255,x+14))+'px';app._nmDragStatus.style.top=Math.max(8,Math.min(innerHeight-70,y+16))+'px';
+  app._nmDragStatus.textContent=(nodeIds.length>1?nodeIds.length+(en?' branches · ':' rami · '):'')+label(app,intent)+(snapDistance>60?((globalThis.GlaukaI18n?.pair(" · Adatta allo spazio libero"," · Snaps to free space")??(en?' · Snaps to free space':' · Adatta allo spazio libero'))):'');
  }
  function install(App){const p=App.prototype,recalculate=p.recalculateAndRender;
   p.recalculateAndRender=function(...args){if(this._v5Candidate&&(this._v5Candidate.state!==this.state||this._v5Candidate.root&&this._v5Candidate.root!==this.state.root))this.nmCancelDrag();this._nmDragRevision=(this._nmDragRevision||0)+1;return recalculate.apply(this,args);};

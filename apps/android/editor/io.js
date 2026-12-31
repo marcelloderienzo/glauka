@@ -422,6 +422,25 @@
         };
       }
 
+      buildSerializedTabPayload(t) {
+        return {
+          id: t.id,
+          title: t.state.root.text,
+          thresholdY: t.state.thresholdY,
+          balanceBias:t.state.balanceBias,compactness:t.state.compactness,branchGapX:t.state.branchGapX,rootBranchGap:nmClampRootBranchGap(t.state.rootBranchGap),wrapCustom:t.state.wrapCustom,
+          strokeScale: t.state.strokeScale || 1,
+          activeThemeId: t.state.activeThemeId || null,
+          typographyPreset:t.state.typographyPreset||'uniform', typographyScale:t.state.typographyScale||1,
+          branchStyle:t.state.branchStyle||'neon',defaultLabelWrapChars:t.state.defaultLabelWrapChars||18,
+          studyCards:this.app.getStudyCardsForTab?this.app.getStudyCardsForTab(t.id):[],
+          learningAttempts:(this.app.learningAttempts||[]).filter(a=>a.tabId===t.id).slice(-2500),
+          learningPlan:(this.app.learningPlans||[]).find(p=>p.tabId===t.id)||null,
+          root: MindMapStateMachine.cloneTree(t.state.root),
+          images: MindMapStateMachine.cloneImages(t.state.images),
+          relationships: MindMapStateMachine.cloneRelationships(t.state.relationships)
+        };
+      }
+
       async saveProjectFile(saveAs = false) {
         const currentTab = this.app.tabs.find(t => t.id === this.app.activeTabId);
         const saveState=currentTab?.state||this.app.state;

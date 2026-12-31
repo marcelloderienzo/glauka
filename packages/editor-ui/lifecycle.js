@@ -153,21 +153,54 @@
   return stringify([s.root,s.images,s.relationships,s.thresholdY,s.balanceBias,s.compactness,s.branchGapX,s.rootBranchGap,s.wrapCustom,s.strokeScale,s.activeThemeId,s.typographyPreset,s.typographyScale,s.branchStyle,s.defaultLabelWrapChars,
    a?.getStudyCardsForTab?.(tab.id)||[],(a?.learningAttempts||[]).filter(x=>x.tabId===tab.id),(a?.learningPlans||[]).filter(x=>x.tabId===tab.id)]);
  }
+ function androidBatchSiblings(a,tab){
+  if(!tab?.batchFile&&!(Number(tab?.originSheetCount)>1))return [tab];
+  const group=a.tabs.filter(t=>t.batchFile&&(
+    (tab._nmBatchGroupId&&t._nmBatchGroupId===tab._nmBatchGroupId)||
+    (tab.androidDocId&&t.androidDocId===tab.androidDocId)));
+  return group.length?group:[tab];
+ }
  async function androidSave(io,opts={}){
   const a=io.app;a.closeEditor(true);a.saveActiveTabSnapshot();
-  const tab=a.tabs.find(t=>t.id===a.activeTabId),before=fingerprint(tab,a);
-  const payload=io.buildSerializedProjectPayload();
+  const tab=a.tabs.find(t=>t.id===a.activeTabId);
+  // A multi-map file must be written back as a multi-map file. Writing the
+  // single-tab payload over it silently destroyed every other sheet.
+  const siblings=androidBatchSiblings(a,tab);
+  const batch=siblings.length>1||Boolean(tab?.batchFile);
+  const expected=batch&&!opts?.saveAs?Math.max(0,...siblings.map(t=>Number(t.originSheetCount)||0)):0;
+  if(expected>siblings.length&&typeof a.nmAsk==='function'){
+   const missing=expected-siblings.length;
+   const choice=await a.nmAsk({
+    title:text('Il file conteneva '+expected+' schede','File originally had '+expected+' tabs'),
+    message:text(missing+' scheda/e di questo file risultano chiuse. Sovrascrivendo verrebbero rimosse dal file.',
+      missing+' tab(s) from this file are currently closed. Saving in place would remove them from disk.'),
+    choices:[
+     {value:'saveAs',text:text('Salva con nome…','Save As…'),primary:true},
+     {value:'overwrite',text:text('Sovrascrivi comunque','Overwrite anyway'),danger:true},
+     {value:'cancel',text:text('Annulla','Cancel')}
+    ]});
+   if(choice==='saveAs')return androidSave(io,{...opts,saveAs:true});
+   if(choice!=='overwrite')return false;
+  }
+  const before=new Map(siblings.map(t=>[t.id,fingerprint(t,a)]));
+  const payload=batch&&typeof io.buildSerializedTabPayload==='function'
+   ?{schema:'NeuroMapArchitect-WorkspaceBatch-v6',exportedAt:new Date().toISOString(),
+     activeTabId:a.activeTabId,tabs:siblings.map(t=>io.buildSerializedTabPayload(t))}
+   :io.buildSerializedProjectPayload();
   const blob=new Blob([(root.NeuroMapSafeJSON?.stringify||JSON.stringify)(payload)],{type:'application/json'});
   if(blob.size>32*1024*1024){a.showToast('Progetto oltre 32 MB: esporta le mappe separatamente.','SALVATAGGIO');return false;}
   const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Impossibile preparare il progetto.'));reader.readAsDataURL(blob);});
   const baseName=tab?.fileName&&/\.(?:gk|glk|neuromap|json)$/i.test(tab.fileName)?tab.fileName:io.sanitizeFilename(tab.state.root.text)+'.gk';
   const targetDocId=(!opts?.saveAs&&tab?.androidDocId&&tab?.androidDocWritable&&typeof root.NMAndroid?.overwriteProject==='function')?tab.androidDocId:null;
   const result=await nativeFileWrite(baseName,data,targetDocId);
-  if(result.ok&&fingerprint(tab,a)===before){tab.state.isDirty=false;tab._nmFileSaveConfirmed=true;}
-  if(result.ok&&tab){
-   if(result.docId){tab.androidDocId=result.docId;tab.androidDocWritable=true;}
-   if(result.filename)tab.fileName=result.filename;
-   recordAndroidRecent({name:tab.fileName||baseName,docId:tab.androidDocId||null,writable:!!tab.androidDocWritable,persistent:true});
+  if(result.ok){
+   for(const t of siblings){
+    if(fingerprint(t,a)===before.get(t.id)){t.state.isDirty=false;t._nmFileSaveConfirmed=true;}
+    if(result.docId){t.androidDocId=result.docId;t.androidDocWritable=true;}
+    if(result.filename)t.fileName=result.filename;
+    if(batch){t.batchFile=true;t.originSheetCount=siblings.length;}
+   }
+   if(tab)recordAndroidRecent({name:tab.fileName||baseName,docId:tab.androidDocId||null,writable:!!tab.androidDocWritable,persistent:true});
   }
   a.renderTabBar();a.scheduleSave();return !!result.ok;
  }
@@ -213,11 +246,13 @@
    const count=await a.importFile(file,{newTab:true});
    const tab=a.tabs.find(t=>t.id===a.activeTabId);
    if(tab&&count>0){
-    tab.fileName=filename;
-    tab.androidDocId=payload.docId||null;
-    tab.androidDocWritable=Boolean(payload.writable);
-    tab.androidDocPersistent=Boolean(payload.persistent);
-    tab.state.isDirty=false;
+    for(const t of androidBatchSiblings(a,tab)){
+     t.fileName=filename;
+     t.androidDocId=payload.docId||null;
+     t.androidDocWritable=Boolean(payload.writable);
+     t.androidDocPersistent=Boolean(payload.persistent);
+     t.state.isDirty=false;
+    }
     recordAndroidRecent({name:filename,docId:tab.androidDocId,writable:tab.androidDocWritable,persistent:tab.androidDocPersistent});
     a.renderTabBar();a.scheduleSave();
     a.showToast?.(tab.androidDocWritable?text('Collegato a: ','Linked to: ')+filename:text('Importato: ','Imported: ')+filename,'DRIVE / FILE');
@@ -264,6 +299,24 @@
    }
    return result;
   };
+  if(typeof App.prototype.saveAllTabs!=='function'){
+   // Android has no saving.js: without this, "Save" in the close dialog
+   // silently did nothing and the app could never quit cleanly.
+   App.prototype.saveAllTabs=async function(){
+    if(!root.NMAndroid?.saveProject)return false;
+    const original=this.activeTabId,seen=new Set();
+    try{
+     for(const t of [...this.tabs]){
+      if(seen.has(t.id))continue;
+      androidBatchSiblings(this,t).forEach(x=>seen.add(x.id));
+      if(!t.state.isDirty&&!androidBatchSiblings(this,t).some(x=>x.state.isDirty))continue;
+      this.activateTab(t.id);
+      if(!await androidSave(this.io,{}))return false;
+     }
+     return !this.tabs.some(t=>t.state.isDirty);
+    }finally{if(original&&this.tabs.some(t=>t.id===original))this.activateTab(original);}
+   };
+  }
   const save=IO.prototype.saveProjectFile,exportJSON=IO.prototype.exportJSON;
   IO.prototype.saveProjectFile=function(...args){return root.NMAndroid?.saveProject?androidSave(this,{saveAs:!!args[0]}):save.apply(this,args);};
   IO.prototype.exportJSON=function(...args){return exportJSON.apply(this,args);};

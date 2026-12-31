@@ -282,7 +282,9 @@
    homeIntroOpen=!homeTourHidden();
    intro.hidden=!homeIntroOpen;
    const show=document.getElementById('nm-home-intro-show');
-   show.hidden=false;
+   // One guide control at a time: while the intro is open its own
+   // "Hide guide" button is the control; the header toggle returns after.
+   show.hidden=homeIntroOpen;
    show.setAttribute('aria-expanded',String(homeIntroOpen));
    show.textContent=homeIntroOpen
      ? (globalThis.GlaukaI18n?.pair("Nascondi guida","Hide guide")??(english?'Hide guide':'Nascondi guida'))

@@ -1005,7 +1005,7 @@
       // v4 flashcard keyboard navigation uses _flashDeck; skip those handlers
       // and use the new cross-tab deck instead.
       $v5('flash-filter').replaceChildren(...[
-        ['due','In scadenza / mai studiate'],['all','Tutte le carte'],['active','Solo scheda attiva'],['stale','Da aggiornare / nodo mancante']
+        ['due','In scadenza / mai studiate'],['all','Tutte le carte'],['active','Solo scheda attiva'],['subtree','Sotto-albero selezionato'],['review','Difficili da ripassare'],['stale','Da aggiornare / nodo mancante']
       ].map(([value,label])=>{const el=document.createElement('option');el.value=value;el.textContent=label;return el;}));
       $v5('flash-filter').value='due';
       on('v5-generate-cards',()=>this.v5GenerateCards());
