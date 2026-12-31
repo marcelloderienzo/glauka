@@ -15,7 +15,8 @@
         const viewportHeight=vv?.height||innerHeight;
         const left=vv?.offsetLeft||0,top=vv?.offsetTop||0;
         const art=window.NeuroMapCreativeCore?.objectGeometry(node,m);
-        const labelY=art?art.labelY+art.labelHeight/2:m.y-2;
+        const buzanLabel=this.state.branchStyle==='buzan-curve'?this.renderer._buzanLabels?.get(node.logicalId||node.id):null;
+        const labelY=art?art.labelY+art.labelHeight/2:(buzanLabel?buzanLabel.center.y:m.y-2);
         const leftIcon=node.illustration?.svg?(m.iconSize||31)+(m.iconGap||9):0;
         const marksReserve=!art&&m.marksWidth?(m.marksWidth+(m.marksGap||8)):0;
         const icon=leftIcon-marksReserve;

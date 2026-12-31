@@ -193,14 +193,15 @@
   return entry.shape||(entry.shape=new Path2D(path));
  }
 
- // Tony Buzan / iMindMap junction model: every segment ends EXACTLY at the
- // node's junction J (outer end of its label underline) and every child
- // segment starts at that same J, so the tree is one continuous fan with
- // zero overshoot spikes and zero detached badges. Thickness is a function
- // of depth only, so a parent's end width equals its children's start
- // width. Pure function of branch geometry: canvas, SVG export and drag
+ // Tony Buzan / iMindMap junction + label model: every segment ends
+ // EXACTLY at the node's junction J and every child segment starts at that
+ // same J. The label baseline is the upper edge of the ribbon itself
+ // (sampled per point, so glyphs sit ON the branch and follow its curve
+ // like iMindMap), never a centred box floating above the branch.
+ // Thickness is a function of depth only, so a parent's end width equals
+ // its children's start width. Pure geometry: canvas, SVG export and drag
  // preview agree.
- const BUZAN_WIDTHS=[[15,4.4],[4.4,2.6],[2.6,1.8],[1.8,1.35],[1.35,1.1]];
+ const BUZAN_WIDTHS=[[18,4.0],[4.0,2.4],[2.4,1.7],[1.7,1.35],[1.35,1.1]];
  function buzanCurve(g){
   const dir=g.dir===1?1:-1;
   const depth=Math.max(1,g.cLayout?.depth||1);
@@ -211,38 +212,86 @@
   const junction={x:g.underlineEndX,y:g.underlineEndY};
   const span=Math.max(30,Math.abs(junction.x-start.x));
   const dy=junction.y-start.y;
-  // Reading angle of the final run under the label: never upside down,
-  // mirrored on the left, clamped so words stay elegant on steep fans.
   const multi=(g.cLayout?.lines||[]).length>1;
+  // Final run slope follows the fan, capped only to keep words readable.
   const raw=Math.atan2(dy,span);
-  const angle=Math.max(-.22,Math.min(.22,dir*raw*.38))*(multi?.3:1);
-  // Outward tangent at the junction follows the label slope.
+  const angle=Math.max(-.64,Math.min(.64,dir*raw*.60))*(multi?.3:1);
   const tx=dir*Math.cos(angle),ty=dir*Math.sin(angle);
-  const run=Math.max(48,span*.36);
+  const run=Math.max(46,span*.42);
   const cp2={x:junction.x-tx*run,y:junction.y-ty*run};
-  // The fan leaves the parent junction diagonally toward the child, then
-  // bends into the label run: children look grown, not glued on.
-  const cp1={x:start.x+dir*span*.30,y:start.y+dy*.40};
-  const steps=44,upper=[],lower=[],center=[],widths=[];
+  const cp1={x:start.x+dir*span*.30,y:start.y+dy*.42};
+  const steps=72,upper=[],lower=[],center=[],widths=[],tangents=[];
   for(let i=0;i<=steps;i++){
    const t=i/steps,u=1-t;
    const x=u*u*u*start.x+3*u*u*t*cp1.x+3*u*t*t*cp2.x+t*t*t*junction.x;
    const y=u*u*u*start.y+3*u*u*t*cp1.y+3*u*t*t*cp2.y+t*t*t*junction.y;
    const vx=3*u*u*(cp1.x-start.x)+6*u*t*(cp2.x-cp1.x)+3*t*t*(junction.x-cp2.x);
    const vy=3*u*u*(cp1.y-start.y)+6*u*t*(cp2.y-cp1.y)+3*t*t*(junction.y-cp2.y);
-   const len=Math.hypot(vx,vy)||1,nx=-vy/len,ny=vx/len;
-   const w=endWidth+(startWidth-endWidth)*Math.pow(u,1.05);
-   center.push({x,y});widths.push(w);
+   const len=Math.hypot(vx,vy)||1;
+   const w=endWidth+(startWidth-endWidth)*Math.pow(u,1.2);
+   center.push({x,y});widths.push(w);tangents.push({x:vx/len,y:vy/len});
+   // Geometric upper edge: perpendicular with negative y.
+   let nx=-vy/len,ny=vx/len;
+   if(ny>0){nx=-nx;ny=-ny;}
    upper.push({x:x+nx*w/2,y:y+ny*w/2});
    lower.push({x:x-nx*w/2,y:y-ny*w/2});
   }
+  // Arc lengths measured back from the junction: the label occupies the
+  // final run of the segment, ending a few px before J (badge room).
+  const distFromJunction=new Array(steps+1).fill(0);
+  for(let i=steps-1;i>=0;i--)
+   distFromJunction[i]=distFromJunction[i+1]+
+    Math.hypot(center[i+1].x-center[i].x,center[i+1].y-center[i].y);
+  const inset=depth<=1?1.2:0.7;
+  const labelPath=center.map((p,i)=>{
+   const t=tangents[i];
+   let nx=-t.y,ny=t.x;
+   if(ny>0){nx=-nx;ny=-ny;}
+   const off=Math.max(0,widths[i]/2-inset*scale);
+   // Reading direction is always left-to-right: on the left side it runs
+   // from the junction back toward the centre.
+   const reading=dir===1?t:{x:-t.x,y:-t.y};
+   return{x:p.x+nx*off,y:p.y+ny*off,
+    angle:Math.max(-.72,Math.min(.72,Math.atan2(reading.y,reading.x))),
+    dist:distFromJunction[i],width:widths[i]};
+  });
+  const textWidth=Math.max(10,Number(g.cLayout?.textWidth)||
+   Math.max(10,(Number(g.cLayout?.width)||120)-32));
+  const fontSize=Number(g.cLayout?.fontSize)||15;
+  const endInset=depth<=1?7:5;
+  const label={
+   path:labelPath,textWidth,fontSize,endInset,
+   gapPx:-inset*scale,
+   occupancy:textWidth/Math.max(1,distFromJunction[0]),
+   segmentLength:distFromJunction[0],
+  };
+  label.mid=buzanLabelPoint({label,dir},endInset+textWidth/2);
+  label.center={x:label.mid.x,y:label.mid.y-fontSize*.34,angle:label.mid.angle};
   const f=n=>Number(n).toFixed(2);
   const path='M '+upper.map(p=>f(p.x)+' '+f(p.y)).join(' L ')+
     ' L '+lower.slice().reverse().map(p=>f(p.x)+' '+f(p.y)).join(' L ')+' Z';
-  return {path,upper,lower,center,widths,angle,start,tip:junction,junction,cp1,cp2,startWidth,endWidth,depth};
+  return {path,upper,lower,center,widths,angle:label.mid.angle,start,
+   tip:junction,junction,cp1,cp2,startWidth,endWidth,depth,dir,label};
+ }
+ // Baseline point at an arc distance measured back from the junction.
+ function buzanLabelPoint(curve,dist){
+  const pts=curve?.label?.path||[];
+  if(!pts.length)return{x:0,y:0,angle:0};
+  const d=Math.max(0,Number(dist)||0);
+  // pts run start->junction, so dist decreases along the array.
+  if(d>=pts[0].dist)return{...pts[0]};
+  for(let i=1;i<pts.length;i++){
+   if(d>=pts[i].dist){
+    const a=pts[i-1],b=pts[i],span=Math.max(1e-6,a.dist-b.dist);
+    const t=(a.dist-d)/span;
+    return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,
+     angle:a.angle+(b.angle-a.angle)*t,width:a.width+(b.width-a.width)*t,dist:d};
+   }
+  }
+  return{...pts[pts.length-1]};
  }
  function buzanShape(g,node){
-  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.dir,g.cLayout?.depth,g.strokeScale].join('|');
+  const signature=[g.startX,g.startY,g.endX,g.endY,g.underlineEndX,g.underlineEndY,g.dir,g.cLayout?.depth,g.cLayout?.textWidth,g.cLayout?.fontSize,g.strokeScale].join('|');
   const cached=node&&ribbonCache.get(node);
   if(cached?.buzanSignature===signature)return cached.buzan;
   const curve=buzanCurve(g);

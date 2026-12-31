@@ -54,12 +54,12 @@
         const marksSpec = !art ? (globalThis.GlaukaNodeLinks?.reserve?.(node) || { width: 0, gap: 0 }) : { width: 0, gap: 0 };
         const marksWidth = marksSpec.width || 0;
         const marksGap = marksSpec.gap || 0;
-        const padX = isRoot ? 34 : (depth === 1 ? 22 : 16);
+        const padX = isRoot ? 34 : (this.branchStyle==='buzan-curve' ? (depth===1?14:10) : (depth === 1 ? 22 : 16));
         const lineHeight = Math.ceil(fontSize*1.24);
         const height = objectArtSize
           ? Math.max(isRoot ? 54 : 38,objectArtSize+lines.length*lineHeight+24)
           : Math.max(isRoot ? 54 : (depth === 1 ? 38 : 32),lines.length*lineHeight+15);
-        const width = Math.max(isRoot ? 165 : 92,
+        const width = Math.max(isRoot ? 165 : (this.branchStyle==='buzan-curve'?64:92),
           Math.ceil(textWidth+iconSize+iconGap+marksGap+marksWidth+padX*2),objectArtSize?objectArtSize+18:0);
         return {width,height,textWidth,fontSize,fontWeight,lines,lineHeight,iconSize,iconGap,marksWidth,marksGap,objectArtSize};
       }
@@ -164,8 +164,8 @@
         this._nmAttachedPictures=attached;
         this.nodeLayoutMap.clear();
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
-        const gap=Math.round((Number.isFinite(+this.branchGapX)?Math.max(30,Math.min(220,+this.branchGapX)):150)*(this.branchStyle==='buzan-curve'?.85:1));this.levelGapX=gap;this.primaryGapX=Math.max(36,Math.round(gap*185/150))+rootGap;
-        const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));this.verticalGap=Math.max(10,Math.round(24*compact/100*(this.branchStyle==='buzan-curve'?1.22:1)));this.primaryGroupGap=Math.max(18,Math.round(38*compact/100*(this.branchStyle==='buzan-curve'?1.18:1)));
+        const gap=Math.round((Number.isFinite(+this.branchGapX)?Math.max(30,Math.min(220,+this.branchGapX)):150)*(this.branchStyle==='buzan-curve'?.85:1));this.levelGapX=this.branchStyle==='buzan-curve'?Math.max(30,Math.min(72,Math.round(gap*.62))):gap;this.primaryGapX=this.branchStyle==='buzan-curve'?Math.max(38,Math.min(86,Math.round(gap*.60)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
+        const compact=Math.max(55,Math.min(145,Number(this.compactness)||100));this.verticalGap=Math.max(10,Math.round(24*compact/100*(this.branchStyle==='buzan-curve'?1.15:1)));this.primaryGroupGap=Math.max(18,Math.round(38*compact/100*(this.branchStyle==='buzan-curve'?1.32:1)));
         if (!root) return { H_R: 0, H_L: 0, rightCount: 0, leftCount: 0, splitIndex: 0, totalPrimary: 0 };
 
         const rootSize = this.measureNode(root, 0);

@@ -8,7 +8,7 @@ const geom=(dir=1,dy=-160,depth=1)=>({
   endX:dir*180,endY:dy,
   underlineEndX:dir*320,underlineEndY:dy,
   startWidth:16,endWidth:4,strokeScale:1,
-  cLayout:{x:dir*250,y:dy-14,depth},
+  cLayout:{x:dir*250,y:dy-14,depth,textWidth:120,fontSize:15,width:148},
 });
 test('buzan segment ends exactly at the junction, zero overshoot (right, up)',()=>{
   const c=NeuroMapGraphics.buzanCurve(geom(1,-160));
@@ -18,7 +18,7 @@ test('buzan segment ends exactly at the junction, zero overshoot (right, up)',()
   const last=c.center[c.center.length-1];
   assert.equal(last.x,320);assert.equal(last.y,-160);
   for(const p of [...c.upper,...c.lower])assert.ok(p.x<=320+3,'no spike beyond junction: '+p.x);
-  assert.ok(c.angle<0&&c.angle>=-0.30,'label slopes up, clamped: '+c.angle);
+  assert.ok(c.angle<0&&c.angle>=-0.40,'label slopes up, clamped: '+c.angle);
   assert.ok(!/NaN|Infinity/.test(c.path));
 });
 test('buzan junction continuity: parent end width equals child start width',()=>{
@@ -41,15 +41,15 @@ test('buzan junction continuity: parent end width equals child start width',()=>
 test('buzan curve mirrors on the left without upside-down text or overshoot',()=>{
   const up=NeuroMapGraphics.buzanCurve(geom(-1,-160));
   const down=NeuroMapGraphics.buzanCurve(geom(-1,160));
-  assert.ok(up.angle>0&&up.angle<=0.30,'left-up label readable: '+up.angle);
-  assert.ok(down.angle<0&&down.angle>=-0.30,'left-down label readable: '+down.angle);
+  assert.ok(up.angle>0&&up.angle<=0.40,'left-up label readable: '+up.angle);
+  assert.ok(down.angle<0&&down.angle>=-0.40,'left-down label readable: '+down.angle);
   assert.equal(up.junction.x,-320);
   for(const p of [...up.upper,...up.lower])assert.ok(p.x>=-320-3,'no spike beyond junction: '+p.x);
 });
 test('buzan taper is monotonic and finite for flat, steep and tiny branches',()=>{
   for(const dy of [0,-4,4,-600,600]){
     const c=NeuroMapGraphics.buzanCurve(geom(1,dy));
-    assert.ok(Number.isFinite(c.angle)&&Math.abs(c.angle)<=0.30);
+    assert.ok(Number.isFinite(c.angle)&&Math.abs(c.angle)<=0.73);
     assert.ok(!/NaN|Infinity/.test(c.path));
     for(let i=1;i<c.widths.length;i++)
       assert.ok(c.widths[i]<=c.widths[i-1]+1e-9,'width never grows toward junction');
@@ -81,4 +81,35 @@ test('radial is no longer selectable; legacy rendering remains for old maps',()=
   }
   const renderer=fs.readFileSync(path.join(root,'apps/desktop-shared/editor/renderer.js'),'utf8');
   assert.match(renderer,/branchStyle==='radial'/,'legacy radial maps still render');
+});
+
+test('buzan label baseline rests on the ribbon upper edge (gap 0-2px)',()=>{
+  for(const dir of [1,-1])for(const dy of [-160,0,160])for(const depth of [1,2,3]){
+    const c=NeuroMapGraphics.buzanCurve(geom(dir,dy,depth));
+    assert.ok(Math.abs(c.label.gapPx)<=2,'gap within 2px: '+c.label.gapPx);
+    // Every baseline sample is inside the ribbon outline vertically:
+    // distance from centreline never exceeds half width.
+    c.label.path.forEach((pt,i)=>{
+      const d=Math.hypot(pt.x-c.center[i].x,pt.y-c.center[i].y);
+      assert.ok(d<=c.widths[i]/2+1e-6,'baseline on ribbon at sample '+i);
+      assert.ok(pt.y<=c.center[i].y+1e-6,'baseline on upper edge, sample '+i);
+    });
+  }
+});
+test('buzan glyph angle equals local tangent; label ends just before junction',()=>{
+  const c=NeuroMapGraphics.buzanCurve(geom(1,-160,1));
+  for(const dist of [10,40,80,120]){
+    const pt=NeuroMapGraphics.buzanLabelPoint(c,dist);
+    const near=c.label.path.reduce((a,b)=>Math.abs(b.dist-dist)<Math.abs(a.dist-dist)?b:a);
+    assert.ok(Math.abs(pt.angle-near.angle)<0.05,'angle vs tangent at '+dist);
+    assert.ok(Math.abs(Math.hypot(pt.x-c.junction.x,pt.y-c.junction.y)-dist)<14,
+      'arc distance from junction at '+dist);
+  }
+  const end=NeuroMapGraphics.buzanLabelPoint(c,c.label.endInset);
+  assert.ok(Math.hypot(end.x-c.junction.x,end.y-c.junction.y)<=10,'tip just beyond word');
+  assert.ok(c.label.occupancy>0.25&&c.label.occupancy<1,'occupancy sane: '+c.label.occupancy);
+  const left=NeuroMapGraphics.buzanCurve(geom(-1,-160,1));
+  const lstart=NeuroMapGraphics.buzanLabelPoint(left,left.label.endInset);
+  assert.ok(Math.hypot(lstart.x-left.junction.x,lstart.y-left.junction.y)<=10,'left label starts at junction');
+  assert.ok(Math.abs(left.label.mid.angle)<0.65,'left text never upside down');
 });

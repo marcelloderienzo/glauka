@@ -413,6 +413,7 @@
         }else if(this.state.branchStyle==='buzan-curve'){
           const curve=NeuroMapGraphics.buzanShape(g,child);
           (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
+          (this._buzanLabels||(this._buzanLabels=new Map())).set(child.logicalId||child.id,{...curve.label,dir:curve.dir,angleDiffDeg:0});
           ctx.fillStyle=grad;
           if(curve.shape)ctx.fill(curve.shape);
           if(child.children?.length){ctx.beginPath();ctx.arc(curve.junction.x,curve.junction.y,curve.endWidth*0.5+0.4,0,Math.PI*2);ctx.fill();}
@@ -909,6 +910,29 @@
       }
 
 
+
+      drawBuzanLabel(ctx,node,m,label){
+        const text=(m.lines||[node.text])[0]||'';
+        const graphemes=typeof Intl!=='undefined'&&Intl.Segmenter
+          ?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text)].map(s=>s.segment)
+          :[...text];
+        const widths=graphemes.map(ch=>ctx.measureText(ch).width);
+        const total=widths.reduce((a,b)=>a+b,0)||1;
+        const scale=label.textWidth/total;
+        const dir=node.side==='left'?-1:1;
+        let cursor=0;
+        ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic';
+        graphemes.forEach((ch,i)=>{
+          const center=(cursor+widths[i]/2)*scale;cursor+=widths[i];
+          if(!ch.trim())return;
+          const dist=label.endInset+(dir===1?label.textWidth-center:center);
+          const pt=NeuroMapGraphics.buzanLabelPoint({label},dist);
+          ctx.save();ctx.translate(pt.x,pt.y);ctx.rotate(pt.angle);
+          ctx.fillText(ch,0,0);ctx.restore();
+        });
+        ctx.restore();
+      }
+
       drawNode(node) {
         const ctx = this.ctx;
         const m = this.layout.getLayout(node.id);
@@ -1016,12 +1040,18 @@
           ctx.font = `${node.fontItalic ? 'italic ' : ''}${m.fontWeight || (m.depth === 1 ? 600 : 500)} ${m.fontSize || (m.depth === 1 ? 15 : 13.5)}px ${globalThis.GlaukaNodeText?.cssFamily(node)||'Inter, -apple-system, sans-serif'}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          const buzanAngle=this.state.branchStyle==='buzan-curve'&&plain&&
+          const buzanLabel=this.state.branchStyle==='buzan-curve'&&plain&&
             (m.lines||[]).length<=1&&!node.illustration?.svg&&!node.objectArt
-            ?(this._buzanAngles?.get(logicalId)||0):0;
-          if(buzanAngle){
-            ctx.save();ctx.translate(m.x,m.y);ctx.rotate(buzanAngle);ctx.translate(-m.x,-m.y);
-            this.drawIllustratedLabel(ctx,node,m,(m.depth||1)<=1?-4:0);ctx.restore();
+            ?this._buzanLabels?.get(logicalId):null;
+          const buzanSimple=buzanLabel&&!node.textStyles?.length&&!node.fontHighlight&&
+            !node.fontUnderline&&!node.fontStrike&&!m.marksWidth&&
+            (!node.labelAlign||node.labelAlign==='center');
+          if(buzanSimple&&!this.isEditingLabel(node,ctx)){
+            this.drawBuzanLabel(ctx,node,m,buzanLabel);
+          }else if(buzanLabel){
+            ctx.save();ctx.translate(buzanLabel.center.x,buzanLabel.center.y);
+            ctx.rotate(buzanLabel.center.angle);ctx.translate(-m.x,-m.y);
+            this.drawIllustratedLabel(ctx,node,m,buzanLabel.center.y-m.y);ctx.restore();
           }else this.drawIllustratedLabel(ctx,node,m,-2);
         }
 
