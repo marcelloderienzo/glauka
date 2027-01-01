@@ -486,7 +486,7 @@
           if(title)title.textContent=(globalThis.GlaukaI18n?.pair("Spazio vuoto","Empty space")??(lang()==='en'?'Empty space':'Spazio vuoto'));
         }else this._nmCanvasContextWorld=null;
         const detachLabel=d.getElementById('ctx-detach-branch-label');
-        if(detachLabel){const sel=this.state.findNode(this.state.selectedNodeId);
+        if(detachLabel){const sel=this.state?.findNode?.(this.state.selectedNodeId);
           detachLabel.textContent=sel?.isFloating
             ?(globalThis.GlaukaI18n?.pair("Aggancia alla mappa","Attach to the map")??(lang()==='en'?'Attach to the map':'Aggancia alla mappa'))
             :(globalThis.GlaukaI18n?.pair("Sgancia: diventa ramo libero","Detach: become a free branch")??(lang()==='en'?'Detach: become a free branch':'Sgancia: diventa ramo libero'));}
@@ -510,7 +510,22 @@
             hit?.type==='node'?LABELS[lang()].node:
             !hit?((globalThis.GlaukaI18n?.pair("MAPPA","CANVAS")??(lang()==='en'?'CANVAS':'MAPPA'))):LABELS[lang()].canvas;
         }
-        if(hit?.type==='node')compactGroup(d.getElementById('ctx-group-node'),'node');
+        if(hit?.type==='node'){compactGroup(d.getElementById('ctx-group-node'),'node');
+          // Reopening a reduced branch is a first-row action with the
+          // exact hidden count, never buried under "Struttura".
+          const sel=this.state?.findNode?.(this.state.selectedNodeId);
+          const foldBtn=d.getElementById('ctx-toggle-collapse');
+          const quickHost=d.getElementById('nm-context-primary-node');
+          if(foldBtn&&sel&&(sel.children||[]).length){
+            let hidden=0;const seen=new Set(),stack=[...(sel.children||[])];
+            while(stack.length){const c=stack.pop();if(!c||seen.has(c))continue;seen.add(c);hidden++;stack.push(...(c.children||[]));}
+            const span=foldBtn.querySelector('span')||foldBtn;
+            span.textContent=sel.collapsed
+              ?(lang()==='en'?`Show ${hidden} hidden branches`:`Mostra i ${hidden} rami nascosti`)
+              :(lang()==='en'?'Hide branches below':'Nascondi i rami sotto');
+            foldBtn.classList.add('nm-context-quick-item');
+            if(quickHost)quickHost.append(foldBtn);
+          }}
         if(isImage)compactGroup(d.getElementById('ctx-group-image'),'image');
         if(!hit){
           d.getElementById('ctx-group-node')?.classList.add('hidden');

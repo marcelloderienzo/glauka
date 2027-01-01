@@ -60,6 +60,7 @@
       }
 
       exportSVG(options={}) {
+        this._buzanLabels=new Map();this._buzanAngles=new Map();
         const bbox = NeuroMapGraphics.bounds(this.app);
         const pad = 60;
         const width = Math.max(600, Math.ceil(bbox.width + pad * 2));
@@ -143,8 +144,8 @@
             branchPaths.push('<path d="'+line+'" fill="none" stroke="url(#'+gradId+')" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+Math.max(.8,2.6*(this.app.state.strokeScale||1))+'"'+(style==='dashed'?' stroke-dasharray="'+dash+'"':'')+' />');
           }else if(this.app.state.branchStyle==='buzan-curve'){
             const curve=NeuroMapGraphics.buzanCurve(g);
-            (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
-            (this._buzanLabels||(this._buzanLabels=new Map())).set(child.logicalId||child.id,{...curve.label,dir:curve.dir});
+            (this._buzanAngles||(this._buzanAngles=new Map())).set(child.id,curve.angle);
+            (this._buzanLabels||(this._buzanLabels=new Map())).set(child.id,{...curve.label,dir:curve.dir});
             branchPaths.push('<path d="'+curve.path+'" fill="url(#'+gradId+')" /><circle cx="'+curve.junction.x+'" cy="'+curve.junction.y+'" r="'+(curve.endWidth*0.5+0.4).toFixed(2)+'" fill="url(#'+gradId+')" />');
           }else if(this.app.state.branchStyle==='neon'){
             const scale=this.app.state.strokeScale||1,isPrimary=g.pLayout.depth===0;
@@ -270,7 +271,7 @@
           const anchor=labelAlign==='left'?'start':labelAlign==='right'?'end':'middle';
           const baseFill=globalThis.GlaukaNodeText?.color(node)||(isRoot?'#fff':NeuroMapGraphics.light()?'#152139':'#f1f5f9');
           const svgFam=globalThis.GlaukaNodeText?.svgFamily(node)||'Inter, -apple-system, sans-serif';
-          const buzanSvgLabel=this.app.state.branchStyle==='buzan-curve'&&!isRoot&&!node.objectArt?this._buzanLabels?.get(node.logicalId||node.id):null;
+          const buzanSvgLabel=this.app.state.branchStyle==='buzan-curve'&&!isRoot&&!node.objectArt?this._buzanLabels?.get(node.id):null;
           const svgRuns=Array.isArray(node.textStyles)&&node.textStyles.length&&globalThis.GlaukaNodeText?.styleRunsForLines?GlaukaNodeText.styleRunsForLines(node,lines,{fontWeight:m.fontWeight??node.fontWeight??400,fontItalic:Boolean(node.fontItalic),fontUnderline:Boolean(node.fontUnderline),fontStrike:Boolean(node.fontStrike),color:baseFill,highlight:node.fontHighlight}):null;
           lines.forEach((line,i)=>{
             const tx=labelX+(i?(labelAlign==='left'?labelIndent:labelAlign==='right'?-labelIndent:labelIndent*.5):0);
@@ -328,7 +329,7 @@
               const xx=tx-(labelAlign==='right'?textWidth:labelAlign==='center'?textWidth/2:0);
               nodeElements.push('<rect x="'+(xx-2).toFixed(2)+'" y="'+(yy-lineH*.45).toFixed(2)+'" width="'+(textWidth+4).toFixed(2)+'" height="'+(lineH*.94).toFixed(2)+'" rx="3" fill="'+highlight+'" fill-opacity=".54"/>');
             }
-            const buzanLabel=this.app.state.branchStyle==='buzan-curve'&&!node.objectArt&&!node.isFloating?this._buzanLabels?.get(node.logicalId||node.id):null;
+            const buzanLabel=this.app.state.branchStyle==='buzan-curve'&&!node.objectArt&&!node.isFloating?this._buzanLabels?.get(node.id):null;
             if(buzanLabel&&line&&/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(line)){
               // RTL: one shaped text element, never per-glyph (joining/order).
               nodeElements.push(`<text x="${tx.toFixed(2)}" y="${yy.toFixed(2)}" dominant-baseline="central" direction="rtl" fill="${baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
@@ -357,14 +358,15 @@
           const linkMarks=globalThis.GlaukaNodeLinks?.svgMarks?.(node,m);
           if(linkMarks)nodeElements.push(linkMarks);
           // Collapsed pill in export too: "+N" hidden branches, branch-colour ring.
-          if(node.collapsed&&node.children&&node.children.length&&node.side!=='root'){
-            let hidden=0;const seen=new Set(),stack=[...node.children];
+          if(node.collapsed&&((node.children&&node.children.length)||Number(node.hiddenCount)>0)&&node.side!=='root'){
+            let hidden=0;const seen=new Set(),stack=[...(node.children||[])];
+            if(!stack.length&&Number(node.hiddenCount)>0)hidden=Math.floor(Number(node.hiddenCount));
             while(stack.length){const c=stack.pop();if(!c||seen.has(c))continue;seen.add(c);hidden++;stack.push(...(c.children||[]));}
-            const label='+'+Math.max(1,hidden),dir=node.side==='left'?-1:1;
-            const rx=15+Math.max(0,label.length-2)*4;
+            const label='+'+Math.max(1,hidden)+(document.documentElement?.lang?.toLowerCase().startsWith('en')?' open':' apri'),dir=node.side==='left'?-1:1;
+            const rx=Math.max(27,8+label.length*2.7);
             const cx=m.x+dir*(m.width/2+(this.app.state.branchStyle==='buzan-curve'?rx-4:rx+4));
             const cy=m.y+m.height/2-2;
-            nodeElements.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx}" ry="10.5" fill="#ffffff" stroke="${escapeXml(node.color||'#6441df')}" stroke-width="2"/><text x="${cx.toFixed(2)}" y="${(cy+0.5).toFixed(2)}" fill="#17233b" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="750" text-anchor="middle" dominant-baseline="central">${label}</text>`);
+            nodeElements.push(`<ellipse cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" rx="${rx}" ry="12" fill="#ffffff" stroke="${escapeXml(node.color||'#6441df')}" stroke-width="2"/><text x="${cx.toFixed(2)}" y="${(cy+0.5).toFixed(2)}" fill="#17233b" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="750" text-anchor="middle" dominant-baseline="central">${label}</text>`);
           }
 
           if (!node.collapsed && node.children) {

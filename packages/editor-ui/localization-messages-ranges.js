@@ -5,5 +5,5 @@
     'nm54-map-wrap-slider':'Caratteri per riga predefiniti della mappa',
     'v5-font-scale':'Ingrandimento del testo nella mappa','nm63-stroke-range':'Spessore dei rami',
     'img-width-slider':'Larghezza immagine','nm68-text-indent':'Rientro delle righe successive',
-    'nm68-branch-gap':'Spazio fra nodo padre e ramo','nm67-compact-slider':'Spaziatura verticale dei rami'
+    'nm68-branch-gap':'Lunghezza dei rami','nm67-compact-slider':'Spaziatura verticale dei rami'
   });

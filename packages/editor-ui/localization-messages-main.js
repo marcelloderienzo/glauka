@@ -242,7 +242,7 @@
   "Spessore dei rami": "Branch thickness",
   "Larghezza immagine": "Image width",
   "Rientro delle righe successive": "Indent subsequent lines",
-  "Spazio fra nodo padre e ramo": "Space between parent and branch",
+  "Lunghezza dei rami": "Branch length",
   "Spaziatura verticale dei rami": "Vertical branch spacing",
   "Spessore rami dal 50% al 300%": "Branch thickness from 50% to 300%",
   "Distanza orizzontale tra un nodo e i suoi figli": "Horizontal distance between a node and its children",

@@ -84,6 +84,10 @@
   // cycle-safe). The pill says the exact number: "+6" is understood at a
   // glance, a bare "+" never told anyone how much was missing.
   function hiddenCount(node) {
+    // Presentation views of a collapsed node carry no children (the
+    // planner treats it as a leaf); the count travels on the view.
+    if (!(node?.children || []).length && Number(node?.hiddenCount) > 0)
+      return Math.floor(Number(node.hiddenCount));
     let count = 0;
     const seen = new Set();
     const stack = [...(node?.children || [])];
@@ -98,7 +102,11 @@
   }
   function badgeLabel(count, collapsed) {
     if (!collapsed) return "−";
-    return "+" + Math.max(1, Math.floor(Number(count) || 1));
+    // "+5" alone never told a first-time user it reopens the branch:
+    // the pill says what tapping it does, in plain words.
+    const en = root.document?.documentElement?.lang?.toLowerCase().startsWith("en") ||
+      (() => { try { return root.localStorage?.getItem("nm6_locale") === "en"; } catch { return false; } })();
+    return "+" + Math.max(1, Math.floor(Number(count) || 1)) + (en ? " open" : " apri");
   }
   function badgeBox(node, m, state) {
     const hidden = node.collapsed ? hiddenCount(node) : 0;
@@ -109,21 +117,25 @@
         // Soft pill growing out of the junction: its inner edge overlaps
         // the branch tip by 4px, so it reads as part of the branch and
         // never covers the last letters of the label.
-        const rx = 15 + Math.max(0, label.length - 2) * 4;
-        return { cx: m.x + dir * (m.width / 2 + rx - 4), cy: m.y + m.height / 2 - 2, rx, ry: 10.5, label, hidden };
+        const rx = Math.max(27, 8 + label.length * 2.7);
+        return { cx: m.x + dir * (m.width / 2 + rx - 4), cy: m.y + m.height / 2 - 2, rx, ry: 12, label, hidden,
+          logicalId: node.logicalId || node.id, viewId: node.id };
       }
       // Expanded: the badge IS the junction point, centred exactly where
       // the parent segment ends and the child fan begins.
-      return { cx: m.x + dir * (m.width / 2), cy: m.y + m.height / 2 - 2, rx: 7, ry: 7, label, hidden };
+      return { cx: m.x + dir * (m.width / 2), cy: m.y + m.height / 2 - 2, rx: 7, ry: 7, label, hidden,
+        logicalId: node.logicalId || node.id, viewId: node.id };
     }
-    const rx = node.collapsed ? 15 + Math.max(0, label.length - 2) * 4 : 10;
+    const rx = node.collapsed ? Math.max(27, 8 + label.length * 2.7) : 10;
     return {
       cx: m.x + dir * (m.width / 2 + rx + 4),
       cy: m.y + m.height / 2 - 2,
       rx,
-      ry: node.collapsed ? 10.5 : 10,
+      ry: node.collapsed ? 12 : 10,
       label,
       hidden,
+      logicalId: node.logicalId || node.id,
+      viewId: node.id,
     };
   }
   function ease(t) {
@@ -253,7 +265,7 @@
           // The soft capsule around the label, as before the premium painter.
           ctx.globalAlpha *= amt;
           const buzanLabel=renderer.state?.branchStyle==="buzan-curve"
-            ?renderer._buzanLabels?.get(spec.logicalId||node.logicalId||node.id):null;
+            ?renderer._buzanLabels?.get(node.id):null;
           if(buzanLabel){ctx.save();ctx.translate(buzanLabel.center.x,buzanLabel.center.y);
             ctx.rotate(buzanLabel.center.angle);ctx.translate(-buzanLabel.center.x,-buzanLabel.center.y);
             renderer.paintPlainSelection(buzanLabel.center.x-m.width/2,
@@ -323,9 +335,12 @@
       ctx.setLineDash([]);
       ctx.restore();
     }
-    if (node.side !== "root" && node.children && node.children.length > 0) {
+    if (node.side !== "root" && ((node.children && node.children.length > 0) ||
+        (node.collapsed && hiddenCount(node) > 0))) {
       const box = badgeBox(node, m, renderer.state);
-      const id = spec.logicalId || node.logicalId || node.id;
+      // Key by VIEW id: a shared ancestor is painted on both sides and
+      // both pills must stay clickable, not overwrite each other.
+      const id = node.id;
       if (!renderer._nmBadgeGeom) renderer._nmBadgeGeom = new Map();
       renderer._nmBadgeGeom.set(id, box);
       // Buzan/iMindMap: at rest the junction is just a small elegant dot
@@ -398,12 +413,21 @@
     const p = app.renderer.screenToWorld(clientX, clientY);
     const zoom = Math.max(0.05, app.renderer.camera?.zoom || 1);
     const slop = (padPx == null ? 12 : padPx) / zoom;
+    let best = null;
     for (const [id, box] of geom) {
       const dx = (p.x - box.cx) / (box.rx + slop);
       const dy = (p.y - box.cy) / (box.ry + slop);
-      if (dx * dx + dy * dy <= 1) return app.state.findNode?.(id) || null;
+      const score = dx * dx + dy * dy;
+      if (score > 1) continue;
+      const node = app.state.findNode?.(box.logicalId || id);
+      if (!node) continue;
+      // Nearest pill wins (collapsed first): at small zoom the slop is
+      // huge and first-match opened the wrong branch.
+      const rank = score * (node.collapsed ? 0.7 : 1);
+      if (!best || rank < best.rank) best = { node, viewId: box.viewId || id, rank };
     }
-    return null;
+    if (best) best.node._nmBadgeViewId = best.viewId;
+    return best?.node || null;
   }
   function install(App, Renderer) {
     if (!App || App.prototype._nmCanvasPremium) return;
@@ -421,6 +445,10 @@
       if (render) {
         Renderer.prototype.render = function (...args) {
           this._nmBadgeGeom = new Map();
+          // Label geometry is per-frame and per-view: never let a stale
+          // entry from a previous layout paint text on the wrong side.
+          this._buzanLabels = new Map();
+          this._buzanAngles = new Map();
           return render.apply(this, args);
         };
       }
@@ -434,6 +462,13 @@
         if (this.state?.branchStyle === "buzan-curve") {
           const dot = badgeAt(this, x, y, 5);
           if (dot) return { type: "badge", item: dot };
+          // The collapsed "+N apri" pill gets a generous touch target:
+          // reopening must never require pixel precision.
+          const pill = badgeAt(this, x, y, 16);
+          if (pill?.collapsed) return { type: "badge", item: pill, viewId: pill._nmBadgeViewId };
+        } else {
+          const pill = badgeAt(this, x, y, 16);
+          if (pill?.collapsed) return { type: "badge", item: pill, viewId: pill._nmBadgeViewId };
         }
         const hit = find.apply(this, arguments);
         if (hit) return hit;
@@ -447,13 +482,26 @@
       App.prototype.bindUI = function (...args) {
         const result = bind.apply(this, args);
         this.canvas?.addEventListener("pointerdown", (event) => {
-          if (event.button !== 0 || event.altKey) return;
+          if (event.button !== 0) return;
           const hit = this.findHit?.(event.clientX, event.clientY);
           if (hit?.type !== "badge") return;
           event.preventDefault();
           event.stopImmediatePropagation();
           const id = hit.item?.logicalId || hit.item?.id;
-          if (id && this.state.toggleCollapse?.(id)) this.markChanged?.();
+          if (id && hit.viewId && this.layout?._preferredViews) this.layout._preferredViews.set(id, hit.viewId);
+          if (id) this.selectNode?.(id);
+          if (id && this.state.toggleCollapse?.(id)) {
+            this.markChanged?.();
+            const node = this.state.findNode?.(id);
+            if (node?.collapsed) {
+              const n = hiddenCount(node);
+              const en = root.document?.documentElement?.lang?.toLowerCase().startsWith("en");
+              this.showToast?.(en
+                ? `Branch hidden: tap “+${n} open” to see the ${n} hidden branches again`
+                : `Ramo ridotto: tocca «+${n} apri» per rivedere i ${n} rami nascosti`,
+                en ? "BRANCH" : "RAMO");
+            }
+          }
         }, true);
         return result;
       };

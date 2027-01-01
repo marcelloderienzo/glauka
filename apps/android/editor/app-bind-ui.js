@@ -63,12 +63,12 @@
             this.state.pushHistory();n.isFloating=false;n.floatingPosition=null;n.sidePinned='right';
             const walk=x=>{x.side='right';(x.children||[]).forEach(walk);};walk(n);
             this.markChanged();
-            this.showToast('Ramo agganciato alla mappa · Ctrl+Z annulla','RAMI');
+            this.showToast('Ramo agganciato alla mappa · tocca Annulla per tornare indietro','RAMI');
           }else{
             const m=this.layout.getLayout(n.id);
             const p=m?this.renderer.worldToScreen(m.x,m.y+180):{x:innerWidth/2,y:innerHeight/2};
             if(this.nmDragCommit&&this.nmDragCommit(n.id,{kind:'detach'},p.x,p.y))
-              this.showToast('Ramo libero: ora è sganciato dalla mappa · Ctrl+Z annulla','RAMI');
+              this.showToast('Ramo libero: ora è sganciato dalla mappa · tocca Annulla per tornare indietro','RAMI');
           }
         });
 
@@ -143,7 +143,11 @@
         this.canvas.addEventListener('contextmenu',e=>{e.preventDefault();this.closeEditor(true);this.showContextMenu(e.clientX,e.clientY,this.findHit(e.clientX,e.clientY));});
         this.canvas.addEventListener('dblclick',e=>{
           const h=this.findHit(e.clientX,e.clientY);
-          if(h?.type==='node'){this.selectNode(h.item.id);this.editSelected();return;}
+          if(h?.type==='node'){this.selectNode(h.item.id);
+            // Double-click a reduced branch reopens it (folder metaphor);
+            // renaming stays on Space / menu "Rinomina".
+            if(h.item.collapsed&&(h.item.children||[]).length&&this.state.toggleCollapse(h.item.id)){this.markChanged();return;}
+            this.editSelected();return;}
           if(!h && !e.ctrlKey && !e.altKey && !e.shiftKey){
             const where=this.renderer.screenToWorld(e.clientX,e.clientY);
             this.state.pushHistory();

@@ -63,7 +63,7 @@
         if(compactEl&&document.activeElement!==compactEl)compactEl.value=String(compact);
         const gapSlider=document.getElementById('nm68-branch-gap');
         if(gapSlider && document.activeElement!==gapSlider)gapSlider.value=String(nm68ClampGap(this.state.branchGapX));
-        put('nm68-gap-value',nm68ClampGap(this.state.branchGapX)+' px');
+        put('nm68-gap-value',(()=>{const v=nm68ClampGap(this.state.branchGapX);return v<=55?'Molto corti':v<=85?'Corti':v<=160?'Normali':v<=190?'Lunghi':'Molto lunghi'})());
         const typNode=this.state.findNode(this.state.selectedNodeId)||this.state.root;
         const aligned=['left','center','right'].includes(typNode?.labelAlign)?typNode.labelAlign:'center';
         document.querySelectorAll('[data-nm68-align]').forEach(b=>b.classList.toggle('active',b.dataset.nm68Align===aligned));

@@ -211,7 +211,12 @@
     rightIds:rights.flatMap(p=>p.roots.map(n=>n.logicalId)),leftIds:lefts.flatMap(p=>p.roots.map(n=>n.logicalId)),
     totalPrimary:logical.children.length,splitIndex:rights[0]?.roots.length||0,pages:plan.pages.length};
   };
-  const get=Layout.prototype.getLayout;Layout.prototype.getLayout=function(id){const preferred=this._preferredViews?.get(id);return get.call(this,this.presentationRoot&&preferred?preferred:id);};
+  const get=Layout.prototype.getLayout;Layout.prototype.getLayout=function(id){
+   const preferred=this._preferredViews?.get(id);
+   if(this.presentationRoot&&preferred){const m=get.call(this,preferred);if(m)return m;
+     this._preferredViews.delete(id);const alias=this.continuationPlan?.aliases?.get(id);
+     if(alias){const am=get.call(this,alias);if(am)return am;}}
+   return get.call(this,id);};
   // Reserve the image footprint for every view of an ancestor, too.
   const measure=Layout.prototype.measureNode;Layout.prototype.measureNode=function(n,...args){
    if(n.logicalId&&this._nmImageMap?.has(n.logicalId))this._nmImageMap.set(n.id,this._nmImageMap.get(n.logicalId));return measure.call(this,n,...args);
@@ -223,7 +228,13 @@
   };
   const p=App.prototype,move=p.nm611MoveSelection;
   p.nm611MoveSelection=function(key){
-   if(!this.layout.presentationRoot)return move.call(this,key);
+   const sel=this.state.findNode?.(this.state.selectedNodeId);
+   const selView=this.layout.viewNodes?.get(this.layout._preferredViews?.get(sel?.id));
+   const selSide=selView?.side||sel?.side;
+   if(sel?.collapsed&&(sel.children||[]).length&&
+      ((selSide==='left'&&key==='ArrowLeft')||(selSide!=='left'&&key==='ArrowRight'))){
+     if(this.state.toggleCollapse(sel.id)){this.markChanged?.();return true;}}
+   if(!this.layout.presentationRoot)return move?move.call(this,key):false;
    const layout=this.layout,id=this.state.selectedNodeId||this.state.root.id,viewId=layout._preferredViews?.get(id)||layout.continuationPlan.aliases.get(id)||id;
    const current=layout.viewNodes.get(viewId);if(!current)return false;
    const here=layout.nodeLayoutMap.get(current.id);let candidates=[];
@@ -243,14 +254,14 @@
   const bounds=p.nm612Bounds;p.nm612Bounds=function(id,...args){return this.layout.presentationRoot?root.NeuroMapGraphics.bounds(this,id):bounds.call(this,id,...args);};
   const hit=p.findHit;p.findHit=function(x,y){
    if(!this.layout.presentationRoot)return hit.call(this,x,y);
-   const initial=hit.call(this,x,y);if(initial?.type==='relationship-handle'||initial?.type==='image'||initial?.type==='image-handle'||initial?.type==='note'||initial?.type==='link'||initial?.type==='badge')return initial;
+   const initial=hit.call(this,x,y);this._distributionHit=null;if(initial?.type==='relationship-handle'||initial?.type==='image'||initial?.type==='image-handle'||initial?.type==='note'||initial?.type==='link'||initial?.type==='badge')return initial;
    const point=this.renderer.screenToWorld(x,y);
    for(const [id,view]of [...this.layout.viewNodes].reverse()){
     const m=this.layout.nodeLayoutMap.get(id);if(!m)continue;
     if(Math.abs(point.x-m.x)<=m.width/2&&Math.abs(point.y-m.y)<=m.height/2){const logicalId=view.logicalId||id;this._distributionHit={logicalId,viewId:id};return {type:'node',item:this.state.findNode(logicalId),viewId:id};}
    }return initial;
   };
-  const select=p.selectNode;p.selectNode=function(id,...args){if(this._distributionHit?.logicalId===id&&this.layout.presentationRoot)this.layout._preferredViews.set(id,this._distributionHit.viewId);this._distributionHit=null;return select.call(this,id,...args);};
+  const select=p.selectNode;p.selectNode=function(id,...args){if(this._distributionHit?.logicalId===id&&this.layout.presentationRoot&&this.layout.viewNodes?.has(this._distributionHit.viewId))this.layout._preferredViews.set(id,this._distributionHit.viewId);this._distributionHit=null;return select.call(this,id,...args);};
   const bind=p.bindUI;p.bindUI=function(...args){const result=bind.apply(this,args);mount(this);return result;};
   // All active-map insertion entry points (toolbar, keyboard and outline) use
   // these same existing state methods. Abort BEFORE pushHistory or mutations

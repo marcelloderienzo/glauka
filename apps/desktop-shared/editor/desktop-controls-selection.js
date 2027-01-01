@@ -29,8 +29,11 @@
     NeuroMapApp.prototype.v6CollapseSelection=function(){
       const nodes=this.v6SelectedNodes().filter(n=>n.side!=='root'&&n.children?.length);
       if(!nodes.length)return;
-      const collapsed=nodes.some(n=>!n.collapsed);
-      this.state.pushHistory();for(const n of nodes)n.collapsed=collapsed;
+      // The menu promises what its label says for the clicked branch:
+      // "Mostra i N rami nascosti" must expand even in a mixed selection.
+      const target=this.state.findNode(this.state.selectedNodeId);
+      const collapsed=target?.collapsed?false:nodes.some(n=>!n.collapsed);
+      this.state.pushHistory();for(const n of nodes)if(n.collapsed!==collapsed)n.collapsed=collapsed;
       this.markChanged();
     };
     NeuroMapApp.prototype.v6PromoteSelection=function(){

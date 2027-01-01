@@ -436,8 +436,19 @@
       );
       return;
     }
-    if (hit?.type === "node") a.selectNode(hit.item.id);
+    if (hit?.type === "node" || hit?.type === "badge") a.selectNode(hit.item.id);
     open("Azioni del ramo", "Branch actions");
+    const selNode = a?.state?.findNode?.(a.state.selectedNodeId);
+    if (selNode && (selNode.children || []).length) {
+      let hidden = 0; const seen = new Set(), stack = [...selNode.children];
+      while (stack.length) { const c = stack.pop(); if (!c || seen.has(c)) continue; seen.add(c); hidden++; stack.push(...(c.children || [])); }
+      if (selNode.collapsed)
+        row("branch", `Mostra i ${hidden} rami nascosti`, `Show ${hidden} hidden branches`,
+          () => { if (a.state.toggleCollapse(selNode.id)) a.markChanged(); });
+      else
+        row("branch", "Nascondi i rami sotto", "Hide branches below",
+          () => { if (a.state.toggleCollapse(selNode.id)) a.markChanged(); });
+    }
     row("edit", "Modifica testo", "Edit text", () => a.editSelected());
     sectionLabel("Rami", "Branches");
     row("branch", "Ramo figlio", "Child branch", () => a.addChild());

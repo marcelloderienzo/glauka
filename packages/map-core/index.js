@@ -140,7 +140,7 @@
     // existing map. This changes only presentation traversal, never child order.
     const primaries=[...(root.children||[])];
     if(options.initialOrder&&options.anchorSides){const rank=n=>options.anchorSides[n.id]==='right'?0:options.anchorSides[n.id]==='left'?1:2;primaries.sort((a,b)=>rank(a)-rank(b));}
-    if(!root.collapsed)for(const node of primaries)if(!node.isFloating){
+    for(const node of primaries) /* root.collapsed from an import must not blank the map */if(!node.isFloating){
       const pinned=['left','right'].includes(node.sidePinned)?node.sidePinned:null;
       const anchor=options.anchorSides?.[node.id];
       if(!pinned&&anchor&&page?.side!==anchor)nextPage(anchor);
@@ -150,8 +150,15 @@
     for(const p of pages){
       const materialize=entry=>{
         const n=entry.source,first=!aliases.has(n.id),id='nm-view:'+p.index+':'+n.id;
+        // A collapsed node is a leaf in the plan, so its view has no
+        // children: carry the hidden descendant count or the "+N apri"
+        // pill (the only obvious way back) would never be painted.
+        let hiddenCount=0;
+        if(n.collapsed){const seen=new Set(),stack=[...(n.children||[])];
+          while(stack.length){const c=stack.pop();if(!c||seen.has(c))continue;
+            seen.add(c);hiddenCount++;stack.push(...(c.children||[]));}}
         const view={...n,id,logicalId:n.id,side:p.side,sidePinned:p.side,manualOffset:options.initialOrder?n.manualOffset:null,
-          children:entry.children.map(materialize)};
+          hiddenCount,children:entry.children.map(materialize)};
         // Summary references stay within their own presentation page.
         if(n.summaryTargetIds){view.summaryTargetIds=n.summaryTargetIds.map(id=>'nm-view:'+p.index+':'+id);if(n.parentId===root.id||!n.summaryTargetIds.some(id=>p.views.has(id)))view.isSummary=false;}
         if(first)aliases.set(n.id,id);

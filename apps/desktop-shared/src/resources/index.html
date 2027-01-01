@@ -623,10 +623,10 @@
       <div class="nm54-row" style="margin-top:12px"><label for="nm63-stroke-range"><strong>Spessore dei rami</strong></label><output id="nm63-stroke-value">100%</output></div>
       <input type="range" id="nm63-stroke-range" class="nm54-range" min="0.5" max="3" step="0.1" value="1" title="Spessore rami dal 50% al 300%" />
       <p class="nm54-hint">Scegli quanto sono visibili i tratti, indipendentemente dalla loro forma.</p>
-      <label class="nm68-row" for="nm68-branch-gap"><span>Spazio fra nodo padre e ramo</span><output id="nm68-gap-value">150 px</output></label>
-      <input type="range" class="nm54-range" id="nm68-branch-gap" min="30" max="220" step="5" value="150" title="Distanza orizzontale tra un nodo e i suoi figli" />
-      <p class="nm54-hint">Riducilo per una mappa più compatta. Non cambia le dimensioni del testo.</p>
-      <div class="nm70-gap-prefs"><button type="button" id="nm70-gap-save" class="nm70-default-button">☆ Salva spazio come predefinito</button><small id="nm70-gap-current-default">Predefinito: 150 px</small><small>Il cursore cambia la scheda attiva; il pulsante salva la preferenza per le nuove mappe.</small></div>
+      <label class="nm68-row" for="nm68-branch-gap"><span>Lunghezza dei rami</span><output id="nm68-gap-value">Normali</output></label>
+      <input type="range" class="nm54-range" id="nm68-branch-gap" min="30" max="220" step="5" value="150" title="A sinistra rami più corti e mappa compatta, a destra rami più lunghi" />
+      <p class="nm54-hint">Corti = mappa compatta, lunghi = più respiro. Non cambia le dimensioni del testo.</p>
+      <div class="nm70-gap-prefs"><button type="button" id="nm70-gap-save" class="nm70-default-button">☆ Salva lunghezza come predefinita</button><small id="nm70-gap-current-default">Predefinito: 150 px</small><small>Il cursore cambia la scheda attiva; il pulsante salva la preferenza per le nuove mappe.</small></div>
       <button id="nm67-apply-all-styles" class="v4-secondary nm67-all-style-btn" type="button">✦ Applica stile a tutte le schede</button>
       <p class="nm54-hint">Copia stile dei rami e spessore su tutte le mappe aperte. Contenuto, posizioni e colori rimangono invariati.</p>
     </div>
@@ -818,7 +818,7 @@
       <button id="nm70-invert-all" class="ctx-item ctx-item-highlight" type="button"><span>⇄ Inverti tutti i sottorami (ogni livello)</span></button>
       <div class="dropdown-divider"></div>
       <button id="ctx-toggle-collapse" class="ctx-item">
-        <span>👁️ Nascondi / mostra i rami sotto</span>
+        <span>Mostra / nascondi i rami sotto</span>
       </button>
       <button id="ctx-delete-node" class="ctx-item ctx-item-danger">
         <span>🗑️ Elimina Sotto-albero</span>

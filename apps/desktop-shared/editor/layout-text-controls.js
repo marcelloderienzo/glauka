@@ -73,7 +73,7 @@ NeuroMapApp.prototype.bindUI=function(...args){
     indent.addEventListener('change',e=>this.nm68SetTextIndent(e.target.value));}
   document.getElementById('nm68-bullets')?.addEventListener('click',()=>this.nm68ToggleBullets());
   const gap=document.getElementById('nm68-branch-gap');
-  if(gap){gap.addEventListener('input',e=>document.getElementById('nm68-gap-value').textContent=e.target.value+' px');
+  if(gap){gap.addEventListener('input',e=>document.getElementById('nm68-gap-value').textContent=(+e.target.value<=55?'Molto corti':+e.target.value<=85?'Corti':+e.target.value<=160?'Normali':+e.target.value<=190?'Lunghi':'Molto lunghi'));
     gap.addEventListener('change',e=>this.nm68SetBranchGap(e.target.value));}
   return result;
 };

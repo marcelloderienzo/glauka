@@ -123,7 +123,7 @@
           if(regular.length>1)childHeight+=gap*(regular.length-1);
           const half=frame.size.height/2;
           let extraAbove=0,extraBelow=0;
-          for(const img of this._nmAttachedPictures?.get(current.id)||[]){
+          for(const img of this._nmAttachedPictures?.get(current.logicalId||current.id)||[]){
             const eff=this.branchStyle==='buzan-curve'&&globalThis.NeuroMapGraphics?.buzanImageOffset
               ?NeuroMapGraphics.buzanImageOffset(img,frame.size):null;
             const dy=Number(img.offset?.dy);
@@ -196,14 +196,15 @@
         const buzan=this.branchStyle==='buzan-curve';
         const gap=Math.round(nm68ClampGap(this.branchGapX)*(buzan?.85:1));
         // Buzan branches do their vertical travel in this gap, before the
-        // label column: it must be generous enough for a soft fan, and the
-        // vertical lane gap must clear multi-line label blocks.
-        this.levelGapX=buzan?Math.max(70,Math.min(170,Math.round(nm68ClampGap(this.branchGapX)*1.8))):gap;
+        // label column. Compact by default (Marcello: Buzan must not make
+        // the same map far bigger than classic): the "Lunghezza dei rami"
+        // slider maps monotonically over its whole range, no dead zone.
+        this.levelGapX=buzan?Math.max(28,Math.min(150,Math.round(nm68ClampGap(this.branchGapX)*.62))):gap;
         const rootGap=Number.isFinite(+this.rootBranchGap)?Math.max(0,Math.min(48,+this.rootBranchGap)):14;
-        this.primaryGapX=buzan?Math.max(88,Math.min(200,Math.round(nm68ClampGap(this.branchGapX)*2)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
+        this.primaryGapX=buzan?Math.max(40,Math.min(180,Math.round(nm68ClampGap(this.branchGapX)*.72)))+rootGap:Math.max(36,Math.round(gap*185/150))+rootGap;
         const compact=Math.max(55,Math.min(145,Number.isFinite(+this.compactness)?+this.compactness:100));
-        this.verticalGap=buzan?Math.max(14,Math.round(24*compact/100)):Math.max(10,Math.round(24*compact/100));
-        this.primaryGroupGap=buzan?Math.max(22,Math.round(38*compact/100*.95)):Math.max(18,Math.round(38*compact/100));
+        this.verticalGap=buzan?Math.max(12,Math.round(20*compact/100)):Math.max(10,Math.round(24*compact/100));
+        this.primaryGroupGap=buzan?Math.max(18,Math.round(30*compact/100)):Math.max(18,Math.round(38*compact/100));
         if (!root) return { H_R: 0, H_L: 0, rightCount: 0, leftCount: 0, splitIndex: 0, totalPrimary: 0 };
 
         const rootSize = this.measureNode(root, 0);

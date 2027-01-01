@@ -140,7 +140,8 @@
         let anchorY = null;
 
         if (imgItem.mode === 'attached' && imgItem.attachedNodeId) {
-          const nodeMetrics = this.layout.getLayout(imgItem.attachedNodeId);
+          const aliasId=this.layout.continuationPlan?.aliases?.get(imgItem.attachedNodeId);
+          const nodeMetrics = aliasId?this.layout.nodeLayoutMap.get(aliasId):this.layout.getLayout(imgItem.attachedNodeId);
           if (!nodeMetrics) return null;
           anchorX = nodeMetrics.x;
           anchorY = nodeMetrics.y;
@@ -269,7 +270,7 @@
         let imageOverhang=0;
         if(this.state.branchStyle==='buzan-curve'&&globalThis.NeuroMapGraphics?.buzanImageOffset){
           for(const img of this.state.images||[]){
-            if(img.mode!=='attached'||img.attachedNodeId!==parent.id)continue;
+            if(img.mode!=='attached'||img.attachedNodeId!==(parent.logicalId||parent.id))continue;
             const eff=NeuroMapGraphics.buzanImageOffset(img,pLayout);
             const w=Number(img.width)||135;
             imageOverhang=Math.max(imageOverhang,dir===1
@@ -427,8 +428,8 @@
           if(shape==='dashed')ctx.setLineDash([]);
         }else if(this.state.branchStyle==='buzan-curve'){
           const curve=NeuroMapGraphics.buzanShape(g,child);
-          (this._buzanAngles||(this._buzanAngles=new Map())).set(child.logicalId||child.id,curve.angle);
-          (this._buzanLabels||(this._buzanLabels=new Map())).set(child.logicalId||child.id,{...curve.label,dir:curve.dir,angleDiffDeg:0});
+          (this._buzanAngles||(this._buzanAngles=new Map())).set(child.id,curve.angle);
+          (this._buzanLabels||(this._buzanLabels=new Map())).set(child.id,{...curve.label,dir:curve.dir,angleDiffDeg:0});
           ctx.fillStyle=grad;
           if(curve.shape)ctx.fill(curve.shape);
           if(child.children?.length){ctx.beginPath();ctx.arc(curve.junction.x,curve.junction.y,curve.endWidth*0.5+0.4,0,Math.PI*2);ctx.fill();}
@@ -711,8 +712,8 @@
 
         if (Array.isArray(this.state.relationships)) {
           this.state.relationships.forEach((rel) => {
-            const fromL = this.layout.getLayout(rel.fromId);
-            const toL = this.layout.getLayout(rel.toId);
+            const fromAlias=this.layout.continuationPlan?.aliases?.get(rel.fromId);const fromL = fromAlias?this.layout.nodeLayoutMap.get(fromAlias):this.layout.getLayout(rel.fromId);
+            const toAlias=this.layout.continuationPlan?.aliases?.get(rel.toId);const toL = toAlias?this.layout.nodeLayoutMap.get(toAlias):this.layout.getLayout(rel.toId);
             if (!fromL || !toL) return;
 
             const curve = this.computeRelationshipCurve(fromL, toL, rel);
@@ -869,9 +870,16 @@
       isEditingLabel(node,ctx=this.ctx){
         // The on-screen canvas owns the editable label, including virtual layout copies.
         // Export/preview contexts still paint committed document text normally.
-        return !!this.inlineEditingNodeId &&
-          this.inlineEditingNodeId===(node.logicalId||node.id) &&
-          !this._nmNavExport && ctx.canvas===this.canvas;
+        if(!this.inlineEditingNodeId||this.inlineEditingNodeId!==(node.logicalId||node.id)||
+           this._nmNavExport||ctx.canvas!==this.canvas)return false;
+        // Only the copy under the DOM editor hides its text; the shared
+        // copy on the other side keeps its label readable.
+        if(node.logicalId&&this.layout?.presentationRoot){
+          const active=this.layout._preferredViews?.get(node.logicalId)||
+            this.layout.continuationPlan?.aliases?.get(node.logicalId);
+          if(active&&node.id!==active)return false;
+        }
+        return true;
       }
 
       drawIllustratedLabel(ctx,node,m,offsetY=0){
@@ -1146,7 +1154,7 @@
           ctx.textBaseline = 'middle';
           const buzanLabel=this.state.branchStyle==='buzan-curve'&&plain&&
             !node.objectArt&&!node.isFloating
-            ?this._buzanLabels?.get(logicalId):null;
+            ?this._buzanLabels?.get(node.id):null;
           const buzanSimple=buzanLabel&&
             (!node.labelAlign||node.labelAlign==='center');
           if(buzanSimple&&!this.isEditingLabel(node,ctx)){
@@ -1168,7 +1176,7 @@
           ctx.setLineDash([]);
         }
 
-        if (node.side !== 'root' && node.children && node.children.length > 0) {
+        if (node.side !== 'root' && ((node.children && node.children.length > 0)||(node.collapsed&&Number(node.hiddenCount)>0))) {
           const dir = this.state.branchStyle==='radial' ? (m.x>=0?1:-1) : (node.side === 'right' ? 1 : -1);
           const badgeX = m.x + dir * (m.width / 2 + (this.state.branchStyle==='buzan-curve'?0:12));
           const badgeY = m.y + m.height / 2 - 2;
@@ -1176,11 +1184,12 @@
           // Collapsed: soft "+N" pill (N = hidden branches) in the branch
           // colour, matching canvas-premium; expanded stays a quiet dot.
           let hidden=0;
-          if(node.collapsed){const seen=new Set(),stack=[...(node.children||[])];
+          if(node.collapsed&&!(node.children||[]).length&&Number(node.hiddenCount)>0)hidden=Math.floor(Number(node.hiddenCount));
+          else if(node.collapsed){const seen=new Set(),stack=[...(node.children||[])];
             while(stack.length){const c=stack.pop();if(!c||seen.has(c))continue;seen.add(c);hidden++;stack.push(...(c.children||[]));}}
-          const label=node.collapsed?'+'+Math.max(1,hidden):'−';
-          const rx=buzanIdle?3.4:node.collapsed?15+Math.max(0,label.length-2)*4:9;
-          const ry=buzanIdle?3.4:node.collapsed?10.5:9;
+          const label=node.collapsed?'+'+Math.max(1,hidden)+(document.documentElement?.lang?.toLowerCase().startsWith('en')?' open':' apri'):'−';
+          const rx=buzanIdle?3.4:node.collapsed?Math.max(27,8+label.length*2.7):9;
+          const ry=buzanIdle?3.4:node.collapsed?12:9;
           const cx=badgeX+(node.collapsed&&this.state.branchStyle==='buzan-curve'?dir*(rx-4):0);
           ctx.beginPath();
           if(ctx.ellipse)ctx.ellipse(cx,badgeY,rx,ry,0,0,Math.PI*2);else ctx.arc(cx,badgeY,rx,0,Math.PI*2);

@@ -39,7 +39,7 @@
 
       toggleCollapse(nodeId) {
         const node = this.findNode(nodeId);
-        if (!node || node.side === 'root' || node.children.length === 0) return false;
+        if (!node || node.children.length === 0 || (node.side === 'root' && !node.collapsed)) return false;
         this.pushHistory();
         node.collapsed = !node.collapsed;
         return true;

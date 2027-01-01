@@ -244,7 +244,11 @@
         this.canvas.addEventListener('contextmenu',e=>{e.preventDefault();this.closeEditor(true);this.showContextMenu(e.clientX,e.clientY,this.findHit(e.clientX,e.clientY));});
         this.canvas.addEventListener('dblclick',e=>{
           const h=this.findHit(e.clientX,e.clientY);
-          if(h?.type==='node'){this.selectNode(h.item.id);this.editSelected();return;}
+          if(h?.type==='node'){this.selectNode(h.item.id);
+            // Double-click a reduced branch reopens it (folder metaphor);
+            // renaming stays on Space / menu "Rinomina".
+            if(h.item.collapsed&&(h.item.children||[]).length&&this.state.toggleCollapse(h.item.id)){this.markChanged();return;}
+            this.editSelected();return;}
           if(!h && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey){
             const where=this.renderer.screenToWorld(e.clientX,e.clientY);
             this.createFloatingTopicAt(where.x,where.y);

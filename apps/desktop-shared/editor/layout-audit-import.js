@@ -116,6 +116,10 @@ NeuroMapApp.prototype.nm611MoveSelection = function(key){
   const all=this.state.getAllNodes().filter(n=>this.layout.getLayout(n.id)&&n.id!==this.state.root.id);
   if(!all.length)return false;
   const current=this.state.findNode(this.state.selectedNodeId)||this.state.root;
+  // Arrow pointing outward from a reduced branch reopens it first.
+  if(current.collapsed&&(current.children||[]).length&&
+     ((current.side==='left'&&key==='ArrowLeft')||(current.side!=='left'&&key==='ArrowRight'))){
+    if(this.state.toggleCollapse(current.id)){this.markChanged();return true;}}
   const here=this.layout.getLayout(current.id)||{x:0,y:0};
   const candidates=all.map(n=>({node:n,pos:this.layout.getLayout(n.id)})).filter(v=>v.node.id!==current.id);
   const dir=key==='ArrowUp'?'up':key==='ArrowDown'?'down':key==='ArrowLeft'?'left':'right';

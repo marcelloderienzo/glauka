@@ -1,0 +1,2596 @@
+{
+ "phase": "before",
+ "shots": [
+  "shared-full",
+  "arrows-full",
+  "arrows-light",
+  "collapse-expanded",
+  "collapse-collapsed",
+  "collapse-reexpanded",
+  "collapse-after-dblclick",
+  "collapse-context-menu",
+  "collapse-zoom-small",
+  "shared-collapsed",
+  "shared-after-expand-attempts",
+  "deep-shared-full",
+  "deep-shared-collapsed",
+  "classic-full",
+  "android-arrows",
+  "android-collapse-expanded",
+  "android-collapsed",
+  "android-reexpanded"
+ ],
+ "failures": [],
+ "errors": [],
+ "checks": {
+  "shared-inspect": {
+   "presentation": true,
+   "viewCount": 65,
+   "sharedCount": 1,
+   "shared": [
+    {
+     "id": "node_ingi241_x3i",
+     "text": "Cartilagine condivisa",
+     "views": [
+      {
+       "viewId": "nm-view:0:node_ingi241_x3i",
+       "text": "Cartilagine condivisa",
+       "side": "right",
+       "x": 286,
+       "y": 0,
+       "w": 203,
+       "textWidth": 166,
+       "lines": [
+        "Cartilagine condivisa"
+       ],
+       "collapsed": false,
+       "kids": 16
+      },
+      {
+       "viewId": "nm-view:1:node_ingi241_x3i",
+       "text": "Cartilagine condivisa",
+       "side": "left",
+       "x": -286,
+       "y": 30,
+       "w": 203,
+       "textWidth": 166,
+       "lines": [
+        "Cartilagine condivisa"
+       ],
+       "collapsed": false,
+       "kids": 14
+      }
+     ]
+    }
+   ],
+   "labelCount": 63,
+   "badgeCount": 32,
+   "sharedLabels": [
+    {
+     "text": "Cartilagine condivisa",
+     "views": [
+      "right:286",
+      "left:-286"
+     ],
+     "labelKeys": [
+      "node_ingi241_x3i dir-1 mid-296"
+     ]
+    }
+   ],
+   "sharedBadges": [
+    {
+     "text": "Cartilagine condivisa",
+     "badgeKeys": [
+      "node_ingi241_x3i cx-387 −"
+     ]
+    }
+   ]
+  },
+  "shared-gaps": [
+   {
+    "text": "Cartilagine condivisa",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 166,
+    "nodeWidth": 203,
+    "gapToJunction": 600,
+    "labelDir": -1
+   },
+   {
+    "text": "1) condroblasti",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 118,
+    "nodeWidth": 143,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 1 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "2) lacune cartilaginee",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 171,
+    "nodeWidth": 196,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 2 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "cell. si allontanano ->",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 170,
+    "nodeWidth": 194,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "3) sintesi ECM",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 117,
+    "nodeWidth": 142,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "4) inclusione in lacune",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 178,
+    "nodeWidth": 203,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 4 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "5) matrice extracellulare",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 192,
+    "nodeWidth": 217,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 5 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "6) fibre collagene",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 6 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "7) proteoglicani",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 123,
+    "nodeWidth": 148,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 7 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "8) acqua e sali",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 117,
+    "nodeWidth": 142,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 8 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "9) pericondrio",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 110,
+    "nodeWidth": 135,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 9 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 175,
+    "nodeWidth": 200,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "10) crescita interstiziale",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 188,
+    "nodeWidth": 213,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 10 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "11) crescita apposizionale",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 207,
+    "nodeWidth": 231,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 11 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 184,
+    "nodeWidth": 208,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "12) cartilagine ialina",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 160,
+    "nodeWidth": 185,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 12 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "13) cartilagine elastica",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 179,
+    "nodeWidth": 204,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 13 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "14) fibrocartilagine",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 148,
+    "nodeWidth": 173,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 14 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "15) disco intervertebrale",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 193,
+    "nodeWidth": 218,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 15 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "16) menisco del ginocchio",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 208,
+    "nodeWidth": 233,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "dettaglio 16 del tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "Cartilagine condivisa",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 166,
+    "nodeWidth": 203,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "30) artrosi precoce",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 150,
+    "nodeWidth": 175,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 30 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "29) riparazione lenta",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 164,
+    "nodeWidth": 189,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 29 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "28) nutrimento per diffusione",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 229,
+    "nodeWidth": 253,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 28 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "27) vasi sanguigni assenti",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 207,
+    "nodeWidth": 232,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 27 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "26) calcificazione",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 26 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "25) condrociti ipertrofici",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 186,
+    "nodeWidth": 211,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 25 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "24) piastra di crescita",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 171,
+    "nodeWidth": 196,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 24 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "23) nuclei di ossificazione",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 205,
+    "nodeWidth": 230,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 23 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "22) superfici articolari",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 171,
+    "nodeWidth": 196,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 22 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "21) coste e sterno",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 144,
+    "nodeWidth": 169,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 21 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "20) epiglottide",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 113,
+    "nodeWidth": 138,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 20 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "19) padiglione auricolare",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 197,
+    "nodeWidth": 222,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 19 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "18) trachea e bronchi",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 170,
+    "nodeWidth": 195,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 18 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "17) sinfisi pubica",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 134,
+    "nodeWidth": 159,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "dettaglio 17 del tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 185,
+    "nodeWidth": 210,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "Altro ramo",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 83,
+    "nodeWidth": 120,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "foglia altra",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 83,
+    "nodeWidth": 108,
+    "gapToJunction": 7,
+    "labelDir": -1
+   }
+  ],
+  "arrow-gaps": [
+   {
+    "text": "cell. si allontanano ->",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 170,
+    "nodeWidth": 206,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "3) sintesi ECM",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 117,
+    "nodeWidth": 142,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "freccia => doppia",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 175,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "4) inclusione in lacune",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 178,
+    "nodeWidth": 203,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "trattino - maggiore > separati",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 231,
+    "nodeWidth": 267,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio normale",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 107,
+    "nodeWidth": 132,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "unicode → freccia vera",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 184,
+    "nodeWidth": 221,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio unicode",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 105,
+    "nodeWidth": 130,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "senza simboli del tutto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 178,
+    "nodeWidth": 215,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio semplice",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 113,
+    "nodeWidth": 138,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "sinistra -> con freccia",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 171,
+    "nodeWidth": 207,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "3) sintesi ECM sinistra",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 179,
+    "nodeWidth": 204,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "sinistra => doppia",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 142,
+    "nodeWidth": 179,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio sinistra",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 99,
+    "nodeWidth": 124,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "3) numero e parentesi",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 176,
+    "nodeWidth": 213,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio numero",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 103,
+    "nodeWidth": 128,
+    "gapToJunction": 7,
+    "labelDir": -1
+   }
+  ],
+  "shared-collapsed-inspect": {
+   "presentation": true,
+   "viewCount": 4,
+   "sharedCount": 0,
+   "shared": [],
+   "labelCount": 63,
+   "badgeCount": 1,
+   "sharedLabels": [],
+   "sharedBadges": []
+  },
+  "deep-inspect": {
+   "presentation": true,
+   "viewCount": 69,
+   "sharedCount": 2,
+   "shared": [
+    {
+     "id": "node_cl8iy1m_pd1",
+     "text": "Tessuto",
+     "views": [
+      {
+       "viewId": "nm-view:0:node_cl8iy1m_pd1",
+       "text": "Tessuto",
+       "side": "right",
+       "x": 234,
+       "y": 0,
+       "w": 99,
+       "textWidth": 62,
+       "lines": [
+        "Tessuto"
+       ],
+       "collapsed": false,
+       "kids": 1
+      },
+      {
+       "viewId": "nm-view:1:node_cl8iy1m_pd1",
+       "text": "Tessuto",
+       "side": "left",
+       "x": -234,
+       "y": 30,
+       "w": 99,
+       "textWidth": 62,
+       "lines": [
+        "Tessuto"
+       ],
+       "collapsed": false,
+       "kids": 2
+      }
+     ]
+    },
+    {
+     "id": "node_ts4hu5w_pd1",
+     "text": "cell. si allontanano ->",
+     "views": [
+      {
+       "viewId": "nm-view:0:node_ts4hu5w_pd1",
+       "text": "cell. si allontanano ->",
+       "side": "right",
+       "x": 451,
+       "y": 0,
+       "w": 194,
+       "textWidth": 170,
+       "lines": [
+        "cell. si allontanano ->"
+       ],
+       "collapsed": false,
+       "kids": 16
+      },
+      {
+       "viewId": "nm-view:1:node_ts4hu5w_pd1",
+       "text": "cell. si allontanano ->",
+       "side": "left",
+       "x": -450,
+       "y": 56,
+       "w": 194,
+       "textWidth": 170,
+       "lines": [
+        "cell. si allontanano ->"
+       ],
+       "collapsed": false,
+       "kids": 14
+      }
+     ]
+    }
+   ],
+   "labelCount": 66,
+   "badgeCount": 34,
+   "sharedLabels": [
+    {
+     "text": "Tessuto",
+     "views": [
+      "right:234",
+      "left:-234"
+     ],
+     "labelKeys": [
+      "node_cl8iy1m_pd1 dir-1 mid-244"
+     ]
+    },
+    {
+     "text": "cell. si allontanano ->",
+     "views": [
+      "right:451",
+      "left:-450"
+     ],
+     "labelKeys": [
+      "node_ts4hu5w_pd1 dir-1 mid-456"
+     ]
+    }
+   ],
+   "sharedBadges": [
+    {
+     "text": "Tessuto",
+     "badgeKeys": [
+      "node_cl8iy1m_pd1 cx-283 −"
+     ]
+    },
+    {
+     "text": "cell. si allontanano ->",
+     "badgeKeys": [
+      "node_ts4hu5w_pd1 cx-547 −"
+     ]
+    }
+   ]
+  },
+  "deep-gaps": [
+   {
+    "text": "Tessuto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 62,
+    "nodeWidth": 99,
+    "gapToJunction": 496,
+    "labelDir": -1
+   },
+   {
+    "text": "cell. si allontanano ->",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 170,
+    "nodeWidth": 194,
+    "gapToJunction": 918,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 1",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 1",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 2",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 2",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 3",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 3",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 4",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 4",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 5",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 5",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 6",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 6",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 7",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 7",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 8",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 8",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 9",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 128,
+    "nodeWidth": 153,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 9",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 64,
+    "nodeWidth": 89,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 10",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 10",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 11",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 137,
+    "nodeWidth": 161,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 11",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 73,
+    "nodeWidth": 97,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 12",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 12",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 13",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 13",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 14",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 14",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 15",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 15",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio profondo 16",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "nipote 16",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "Tessuto",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 62,
+    "nodeWidth": 99,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "lacune cartilaginee",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 150,
+    "nodeWidth": 175,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "4) inclusione in lacune",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 178,
+    "nodeWidth": 203,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "cell. si allontanano ->",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 170,
+    "nodeWidth": 194,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 30",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 30",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 29",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 29",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 28",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 28",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 27",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 27",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 26",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 26",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 25",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 25",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 24",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 24",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 23",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 23",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 22",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 22",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 21",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 21",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 20",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 20",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 19",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 19",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 18",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 18",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio profondo 17",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 163,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "nipote 17",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 74,
+    "nodeWidth": 99,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "Altro",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 37,
+    "nodeWidth": 74,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "foglia",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 43,
+    "nodeWidth": 68,
+    "gapToJunction": 7,
+    "labelDir": -1
+   }
+  ],
+  "android-arrow-gaps": [
+   {
+    "text": "cell. si allontanano ->",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 170,
+    "nodeWidth": 206,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "3) sintesi ECM",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 117,
+    "nodeWidth": 142,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "freccia => doppia",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 138,
+    "nodeWidth": 175,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "4) inclusione in lacune",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 178,
+    "nodeWidth": 203,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "trattino - maggiore > separati",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 231,
+    "nodeWidth": 267,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio normale",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 107,
+    "nodeWidth": 132,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "unicode → freccia vera",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 184,
+    "nodeWidth": 221,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio unicode",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 105,
+    "nodeWidth": 130,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "senza simboli del tutto",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 178,
+    "nodeWidth": 215,
+    "gapToJunction": 9,
+    "labelDir": 1
+   },
+   {
+    "text": "figlio semplice",
+    "side": "right",
+    "lines": 1,
+    "textWidth": 113,
+    "nodeWidth": 138,
+    "gapToJunction": 7,
+    "labelDir": 1
+   },
+   {
+    "text": "sinistra -> con freccia",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 171,
+    "nodeWidth": 207,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "3) sintesi ECM sinistra",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 179,
+    "nodeWidth": 204,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "sinistra => doppia",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 142,
+    "nodeWidth": 179,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio sinistra",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 99,
+    "nodeWidth": 124,
+    "gapToJunction": 7,
+    "labelDir": -1
+   },
+   {
+    "text": "3) numero e parentesi",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 176,
+    "nodeWidth": 213,
+    "gapToJunction": 9,
+    "labelDir": -1
+   },
+   {
+    "text": "figlio numero",
+    "side": "left",
+    "lines": 1,
+    "textWidth": 103,
+    "nodeWidth": 128,
+    "gapToJunction": 7,
+    "labelDir": -1
+   }
+  ]
+ },
+ "ops": [
+  {
+   "name": "shared-inspect",
+   "result": {
+    "presentation": true,
+    "viewCount": 65,
+    "sharedCount": 1,
+    "shared": [
+     {
+      "id": "node_ingi241_x3i",
+      "text": "Cartilagine condivisa",
+      "views": [
+       {
+        "viewId": "nm-view:0:node_ingi241_x3i",
+        "text": "Cartilagine condivisa",
+        "side": "right",
+        "x": 286,
+        "y": 0,
+        "w": 203,
+        "textWidth": 166,
+        "lines": [
+         "Cartilagine condivisa"
+        ],
+        "collapsed": false,
+        "kids": 16
+       },
+       {
+        "viewId": "nm-view:1:node_ingi241_x3i",
+        "text": "Cartilagine condivisa",
+        "side": "left",
+        "x": -286,
+        "y": 30,
+        "w": 203,
+        "textWidth": 166,
+        "lines": [
+         "Cartilagine condivisa"
+        ],
+        "collapsed": false,
+        "kids": 14
+       }
+      ]
+     }
+    ],
+    "labelCount": 63,
+    "badgeCount": 32,
+    "sharedLabels": [
+     {
+      "text": "Cartilagine condivisa",
+      "views": [
+       "right:286",
+       "left:-286"
+      ],
+      "labelKeys": [
+       "node_ingi241_x3i dir-1 mid-296"
+      ]
+     }
+    ],
+    "sharedBadges": [
+     {
+      "text": "Cartilagine condivisa",
+      "badgeKeys": [
+       "node_ingi241_x3i cx-387 −"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "shared-gaps-worst",
+   "result": [
+    {
+     "text": "Cartilagine condivisa",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 166,
+     "nodeWidth": 203,
+     "gapToJunction": 600,
+     "labelDir": -1
+    },
+    {
+     "text": "Cartilagine condivisa",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 166,
+     "nodeWidth": 203,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "Altro ramo",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 83,
+     "nodeWidth": 120,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "1) condroblasti",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 118,
+     "nodeWidth": 143,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "dettaglio 1 del tessuto",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 175,
+     "nodeWidth": 200,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "2) lacune cartilaginee",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 171,
+     "nodeWidth": 196,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "dettaglio 2 del tessuto",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 175,
+     "nodeWidth": 200,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "cell. si allontanano ->",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 170,
+     "nodeWidth": 194,
+     "gapToJunction": 7,
+     "labelDir": 1
+    }
+   ]
+  },
+  {
+   "name": "arrow-gaps",
+   "result": [
+    {
+     "text": "cell. si allontanano ->",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 170,
+     "nodeWidth": 206,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "3) sintesi ECM",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 117,
+     "nodeWidth": 142,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "freccia => doppia",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 138,
+     "nodeWidth": 175,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "4) inclusione in lacune",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 178,
+     "nodeWidth": 203,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "trattino - maggiore > separati",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 231,
+     "nodeWidth": 267,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio normale",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 107,
+     "nodeWidth": 132,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "unicode → freccia vera",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 184,
+     "nodeWidth": 221,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio unicode",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 105,
+     "nodeWidth": 130,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "senza simboli del tutto",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 178,
+     "nodeWidth": 215,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio semplice",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 113,
+     "nodeWidth": 138,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "sinistra -> con freccia",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 171,
+     "nodeWidth": 207,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "3) sintesi ECM sinistra",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 179,
+     "nodeWidth": 204,
+     "gapToJunction": 7,
+     "labelDir": -1
+    },
+    {
+     "text": "sinistra => doppia",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 142,
+     "nodeWidth": 179,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "figlio sinistra",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 99,
+     "nodeWidth": 124,
+     "gapToJunction": 7,
+     "labelDir": -1
+    },
+    {
+     "text": "3) numero e parentesi",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 176,
+     "nodeWidth": 213,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "figlio numero",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 103,
+     "nodeWidth": 128,
+     "gapToJunction": 7,
+     "labelDir": -1
+    }
+   ]
+  },
+  {
+   "name": "badge-pt-expanded",
+   "result": {
+    "x": 798.7908396946564,
+    "y": 503.7297709923664,
+    "zoom": 0.8076335877862595,
+    "box": {
+     "cx": 352,
+     "rx": 7,
+     "label": "−"
+    },
+    "nodePt": {
+     "x": 731.3534351145038,
+     "y": 490
+    },
+    "collapsed": false,
+    "side": "right"
+   }
+  },
+  {
+   "name": "after-badge-click-collapse",
+   "result": {
+    "collapsed": true
+   }
+  },
+  {
+   "name": "badge-pt-collapsed",
+   "result": {
+    "x": 807.6748091603054,
+    "y": 503.7297709923664,
+    "zoom": 0.8076335877862595,
+    "box": {
+     "cx": 363,
+     "rx": 15,
+     "label": "+5"
+    },
+    "nodePt": {
+     "x": 731.3534351145038,
+     "y": 490
+    },
+    "collapsed": true,
+    "side": "right"
+   }
+  },
+  {
+   "name": "after-badge-click-expand",
+   "result": {
+    "collapsed": false
+   }
+  },
+  {
+   "name": "collapsed-again",
+   "result": {
+    "collapsed": true
+   }
+  },
+  {
+   "name": "after-dblclick-node",
+   "result": {
+    "collapsed": true,
+    "editing": true
+   }
+  },
+  {
+   "name": "key-\" \"",
+   "result": {
+    "before": true,
+    "after": true
+   }
+  },
+  {
+   "name": "key-\"Enter\"",
+   "result": {
+    "before": true,
+    "after": true
+   }
+  },
+  {
+   "name": "key-\"ArrowRight\"",
+   "result": {
+    "before": true,
+    "after": true
+   }
+  },
+  {
+   "name": "key-\"+\"",
+   "result": {
+    "before": true,
+    "after": true
+   }
+  },
+  {
+   "name": "ctx-menu-text",
+   "result": {
+    "text": "Nascondi / mostra i rami sotto",
+    "hidden": false
+   }
+  },
+  {
+   "name": "badge-pt-zoom45",
+   "result": {
+    "x": 649.3197022900763,
+    "y": 489.75,
+    "zoom": 0.45,
+    "box": {
+     "cx": 363,
+     "rx": 15,
+     "label": "+5"
+    },
+    "nodePt": {
+     "x": 606.7947022900763,
+     "y": 482.1
+    },
+    "collapsed": true,
+    "side": "right"
+   }
+  },
+  {
+   "name": "zoom45-badge-expand",
+   "result": {
+    "collapsed": false
+   }
+  },
+  {
+   "name": "shared-collapsed-inspect",
+   "result": {
+    "presentation": true,
+    "viewCount": 4,
+    "sharedCount": 0,
+    "shared": [],
+    "labelCount": 63,
+    "badgeCount": 1,
+    "sharedLabels": [],
+    "sharedBadges": []
+   }
+  },
+  {
+   "name": "shared-badge-right",
+   "result": {
+    "x": 892.6015503875968,
+    "y": 468.67596899224804,
+    "zoom": 1.6403100775193797,
+    "box": null,
+    "nodePt": {
+     "x": 708.0666666666666,
+     "y": 440.7906976744186
+    },
+    "collapsed": true,
+    "side": "right"
+   }
+  },
+  {
+   "name": "shared-expand-click-right",
+   "result": {
+    "collapsed": true
+   }
+  },
+  {
+   "name": "shared-badge-left",
+   "result": {
+    "x": 892.6015503875968,
+    "y": 468.67596899224804,
+    "zoom": 1.6403100775193797,
+    "box": null,
+    "nodePt": {
+     "x": 708.0666666666666,
+     "y": 440.7906976744186
+    },
+    "collapsed": true,
+    "side": "right"
+   }
+  },
+  {
+   "name": "shared-expand-click-left",
+   "result": {
+    "collapsed": true
+   }
+  },
+  {
+   "name": "deep-inspect",
+   "result": {
+    "presentation": true,
+    "viewCount": 69,
+    "sharedCount": 2,
+    "shared": [
+     {
+      "id": "node_cl8iy1m_pd1",
+      "text": "Tessuto",
+      "views": [
+       {
+        "viewId": "nm-view:0:node_cl8iy1m_pd1",
+        "text": "Tessuto",
+        "side": "right",
+        "x": 234,
+        "y": 0,
+        "w": 99,
+        "textWidth": 62,
+        "lines": [
+         "Tessuto"
+        ],
+        "collapsed": false,
+        "kids": 1
+       },
+       {
+        "viewId": "nm-view:1:node_cl8iy1m_pd1",
+        "text": "Tessuto",
+        "side": "left",
+        "x": -234,
+        "y": 30,
+        "w": 99,
+        "textWidth": 62,
+        "lines": [
+         "Tessuto"
+        ],
+        "collapsed": false,
+        "kids": 2
+       }
+      ]
+     },
+     {
+      "id": "node_ts4hu5w_pd1",
+      "text": "cell. si allontanano ->",
+      "views": [
+       {
+        "viewId": "nm-view:0:node_ts4hu5w_pd1",
+        "text": "cell. si allontanano ->",
+        "side": "right",
+        "x": 451,
+        "y": 0,
+        "w": 194,
+        "textWidth": 170,
+        "lines": [
+         "cell. si allontanano ->"
+        ],
+        "collapsed": false,
+        "kids": 16
+       },
+       {
+        "viewId": "nm-view:1:node_ts4hu5w_pd1",
+        "text": "cell. si allontanano ->",
+        "side": "left",
+        "x": -450,
+        "y": 56,
+        "w": 194,
+        "textWidth": 170,
+        "lines": [
+         "cell. si allontanano ->"
+        ],
+        "collapsed": false,
+        "kids": 14
+       }
+      ]
+     }
+    ],
+    "labelCount": 66,
+    "badgeCount": 34,
+    "sharedLabels": [
+     {
+      "text": "Tessuto",
+      "views": [
+       "right:234",
+       "left:-234"
+      ],
+      "labelKeys": [
+       "node_cl8iy1m_pd1 dir-1 mid-244"
+      ]
+     },
+     {
+      "text": "cell. si allontanano ->",
+      "views": [
+       "right:451",
+       "left:-450"
+      ],
+      "labelKeys": [
+       "node_ts4hu5w_pd1 dir-1 mid-456"
+      ]
+     }
+    ],
+    "sharedBadges": [
+     {
+      "text": "Tessuto",
+      "badgeKeys": [
+       "node_cl8iy1m_pd1 cx-283 −"
+      ]
+     },
+     {
+      "text": "cell. si allontanano ->",
+      "badgeKeys": [
+       "node_ts4hu5w_pd1 cx-547 −"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "deep-gaps-worst",
+   "result": [
+    {
+     "text": "cell. si allontanano ->",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 170,
+     "nodeWidth": 194,
+     "gapToJunction": 918,
+     "labelDir": -1
+    },
+    {
+     "text": "Tessuto",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 62,
+     "nodeWidth": 99,
+     "gapToJunction": 496,
+     "labelDir": -1
+    },
+    {
+     "text": "Tessuto",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 62,
+     "nodeWidth": 99,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "Altro",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 37,
+     "nodeWidth": 74,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "figlio profondo 1",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 128,
+     "nodeWidth": 153,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "nipote 1",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 64,
+     "nodeWidth": 89,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio profondo 2",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 128,
+     "nodeWidth": 153,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "nipote 2",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 64,
+     "nodeWidth": 89,
+     "gapToJunction": 7,
+     "labelDir": 1
+    }
+   ]
+  },
+  {
+   "name": "deep-collapsed-views",
+   "result": {
+    "views": [
+     {
+      "t": "isl_2",
+      "side": "root",
+      "kids": 2,
+      "collapsed": false
+     },
+     {
+      "t": "Tessuto",
+      "side": "right",
+      "kids": 2,
+      "collapsed": false
+     },
+     {
+      "t": "cell. si allontanano ->",
+      "side": "right",
+      "kids": 0,
+      "collapsed": true
+     },
+     {
+      "t": "lacune cartilaginee",
+      "side": "right",
+      "kids": 1,
+      "collapsed": false
+     },
+     {
+      "t": "4) inclusione in lacune",
+      "side": "right",
+      "kids": 0,
+      "collapsed": false
+     },
+     {
+      "t": "Altro",
+      "side": "right",
+      "kids": 1,
+      "collapsed": false
+     },
+     {
+      "t": "foglia",
+      "side": "right",
+      "kids": 0,
+      "collapsed": false
+     }
+    ],
+    "badges": [
+     "node_cl8iy1m_pd1 − cx284",
+     "node_kp8vjrb_pd3 − cx529",
+     "node_z72xwt0_pd3 − cx259"
+    ]
+   }
+  },
+  {
+   "name": "android-arrow-gaps",
+   "result": [
+    {
+     "text": "cell. si allontanano ->",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 170,
+     "nodeWidth": 206,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "3) sintesi ECM",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 117,
+     "nodeWidth": 142,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "freccia => doppia",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 138,
+     "nodeWidth": 175,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "4) inclusione in lacune",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 178,
+     "nodeWidth": 203,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "trattino - maggiore > separati",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 231,
+     "nodeWidth": 267,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio normale",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 107,
+     "nodeWidth": 132,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "unicode → freccia vera",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 184,
+     "nodeWidth": 221,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio unicode",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 105,
+     "nodeWidth": 130,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "senza simboli del tutto",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 178,
+     "nodeWidth": 215,
+     "gapToJunction": 9,
+     "labelDir": 1
+    },
+    {
+     "text": "figlio semplice",
+     "side": "right",
+     "lines": 1,
+     "textWidth": 113,
+     "nodeWidth": 138,
+     "gapToJunction": 7,
+     "labelDir": 1
+    },
+    {
+     "text": "sinistra -> con freccia",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 171,
+     "nodeWidth": 207,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "3) sintesi ECM sinistra",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 179,
+     "nodeWidth": 204,
+     "gapToJunction": 7,
+     "labelDir": -1
+    },
+    {
+     "text": "sinistra => doppia",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 142,
+     "nodeWidth": 179,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "figlio sinistra",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 99,
+     "nodeWidth": 124,
+     "gapToJunction": 7,
+     "labelDir": -1
+    },
+    {
+     "text": "3) numero e parentesi",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 176,
+     "nodeWidth": 213,
+     "gapToJunction": 9,
+     "labelDir": -1
+    },
+    {
+     "text": "figlio numero",
+     "side": "left",
+     "lines": 1,
+     "textWidth": 103,
+     "nodeWidth": 128,
+     "gapToJunction": 7,
+     "labelDir": -1
+    }
+   ]
+  },
+  {
+   "name": "android-badge-pt",
+   "result": {
+    "x": 255.62780806979282,
+    "y": 422.95321701199566,
+    "zoom": 0.1737186477644493,
+    "box": {
+     "cx": 464,
+     "rx": 7,
+     "label": "−"
+    },
+    "nodePt": {
+     "x": 241.1223009814613,
+     "y": 420
+    },
+    "collapsed": false,
+    "side": "right"
+   }
+  },
+  {
+   "name": "android-tap-collapse",
+   "result": {
+    "collapsed": true
+   }
+  },
+  {
+   "name": "android-tap-expand",
+   "result": {
+    "collapsed": false
+   }
+  }
+ ]
+}
