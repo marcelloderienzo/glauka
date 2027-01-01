@@ -226,7 +226,7 @@ test("saving, new-map sliders, privacy and about use the real controls", async (
   document.getElementById("gl-settings-nav").querySelector('[data-category="general"]').listeners.click[0]();
   const autosave = document.getElementById("gl-settings-autosave-minutes");
   assert.equal(autosave.value, "0");
-  assert.equal(autosave.children[0].textContent, "Solo copia di recupero continua (predefinito)");
+  assert.equal(autosave.children[0].textContent, "Solo copia di sicurezza automatica (consigliato)");
   autosave.value = "5";
   autosave.listeners.change[0]();
   assert.deepEqual(saved, [5]);
@@ -268,4 +268,48 @@ test("saving, new-map sliders, privacy and about use the real controls", async (
   readDetails(document.getElementById("gl-settings-body"));
   assert.equal(details.includes(`${versions.editor} (SingleTab-v6)`), true);
   assert.equal(details.includes("glauka.it"), true);
+});
+
+test("unified Save/Discard footer lights up on change, saves cleanly, reverts on discard, and removes duplicate device name", () => {
+  const { document, data } = installDocument();
+  globalThis.NeuroMapUISkin = {
+    get: () => ({ theme: "prisma", contrast: "normal", readability: "standard" }),
+    set(value) { this.get = () => ({ theme: "prisma", contrast: "normal", readability: "standard", ...value }); }
+  };
+  globalThis.NeuroMapAppSettings = require("../settings-center-core.js");
+  require("../settings-center.js");
+  globalThis.NeuroMapSettingsCenter.install();
+  globalThis.NeuroMapSettingsCenter.close();
+  document.getElementById("gl-settings-quick").listeners.click[0]();
+  const dialog = document.getElementById("gl-settings-center");
+  const saveBtn = document.getElementById("gl-settings-save");
+  const discardBtn = document.getElementById("gl-settings-discard");
+  const stateEl = document.getElementById("gl-settings-save-state");
+  assert.ok(saveBtn && discardBtn && stateEl);
+  assert.equal(saveBtn.disabled, true);
+  assert.equal(discardBtn.hidden, true);
+  // General tab must not duplicate Device Name (lives only in Cloud)
+  document.getElementById("gl-settings-nav").querySelector('[data-category="general"]').listeners.click[0]();
+  assert.equal(document.getElementById("gl-settings-device-name"), null);
+  document.getElementById("gl-settings-nav").querySelector('[data-category="cloud"]').listeners.click[0]();
+  assert.ok(document.getElementById("gl-settings-cloud-device-name"));
+  // Mutate theme in Appearance and notify footer
+  document.getElementById("gl-settings-nav").querySelector('[data-category="appearance"]').listeners.click[0]();
+  document.getElementById("gl-settings-theme-slate").listeners.click[0]();
+  assert.equal(saveBtn.disabled, false);
+  assert.equal(discardBtn.hidden, false);
+  assert.equal(stateEl.dataset.dirty, "true");
+  // Save commits and clears dirty state
+  saveBtn.listeners.click[0]();
+  assert.equal(saveBtn.disabled, true);
+  assert.equal(discardBtn.hidden, true);
+  assert.equal(stateEl.dataset.saved, "true");
+  assert.equal(JSON.parse(data.get("neuromap.format.defaults.v1")).vertical.compactness, 55);
+  // Change theme again and Discard reverts back to saved slate baseline
+  document.getElementById("gl-settings-theme-prisma").listeners.click[0]();
+  assert.equal(saveBtn.disabled, false);
+  discardBtn.listeners.click[0]();
+  assert.equal(globalThis.NeuroMapUISkin.get().theme, "slate");
+  assert.equal(saveBtn.disabled, true);
+  assert.equal(dialog.id, "gl-settings-center");
 });

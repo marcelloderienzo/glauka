@@ -24,6 +24,17 @@
 #gl-settings-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 #gl-settings-main-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 24px 0;flex:0 0 auto}
 #gl-settings-main-head h3{margin:0;font:700 20px/1.25 system-ui}
+#gl-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;border-top:1px solid var(--nm-skin-stroke,#d5dbe6);background:var(--nm-skin-top,#fff);flex:0 0 auto;flex-wrap:wrap}
+#gl-settings-save-state{font:600 12.5px/1.3 system-ui;color:var(--nm-skin-muted,#625e70);display:inline-flex;align-items:center;gap:6px}
+#gl-settings-save-state[data-dirty="true"]{color:#b45309}
+#gl-settings-save-state[data-saved="true"]{color:#15803d}
+#gl-settings-footer-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+#gl-settings-discard,#gl-settings-save{min-height:36px;padding:0 16px;border-radius:10px;font:650 13px/1 system-ui;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease}
+#gl-settings-discard{border:1px solid var(--nm-skin-stroke,#c5ceda);background:transparent;color:inherit}
+#gl-settings-discard[hidden]{display:none}
+#gl-settings-save{border:1px solid var(--nm-skin-stroke,#c5ceda);background:color-mix(in srgb,var(--nm-skin-stroke,#c5ceda) 35%,transparent);color:var(--nm-skin-muted,#625e70);opacity:.72;cursor:not-allowed}
+#gl-settings-save:not(:disabled){border-color:transparent;background:var(--nm-theme-action,#6441df);color:#fff;opacity:1;cursor:pointer;box-shadow:0 3px 12px color-mix(in srgb,var(--nm-theme-action,#6441df) 35%,transparent)}
+#gl-settings-save:not(:disabled):hover{filter:brightness(1.06)}
 #gl-settings-body{flex:1;min-width:0;overflow:auto;padding:12px 24px 24px;display:flex;flex-direction:column;gap:0;scrollbar-gutter:stable;scrollbar-width:thin}
 #gl-settings-body.gl-settings-more{box-shadow:inset 0 -28px 16px -12px color-mix(in srgb,var(--nm-skin-ink,#16243d) 28%,transparent)}
 #gl-settings-body.gl-settings-more::after{content:attr(data-more);position:sticky;bottom:0;display:block;margin-top:8px;padding:8px 0 2px;text-align:center;font:600 12px/1.3 system-ui;color:var(--nm-skin-muted,#625e70);background:linear-gradient(transparent,var(--nm-skin-surface,#f7f8fb) 45%)}
@@ -150,7 +161,7 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     ["navigation", "Navigazione e zoom", "Navigation and zoom", "zoom velocità speed minimappa minimap cursore ingrandimento modifica autofocus viste zen focus schermo"],
     ["editor", "Editor e mappe", "Editor and maps", "compattezza spaziatura spacing animazioni rami comparsa durata prestazioni disegno importazione suddivisione nodi wrap a capo libreria creativa qualità"],
     ["study", "Studio e strumenti", "Study and tools", "studio flashcard ripasso quiz ocr pdf scansioni appunti immagini hotspot dashboard riepilogo voce audio lettura rapida ascolta etimologia tts"],
-    ["ai", "AI e API", "AI and API", "provider modello voce chiave key studio assistente illustra audit coerenza"],
+    ["ai", "Assistente AI", "AI assistant", "provider modello voce chiave key studio assistente illustra audit coerenza"],
     ["cloud", "Cloud e dispositivi", "Cloud and devices", "drive dropbox onedrive condividi trasferisci qr dispositivi device confronta copie"],
     ["files", "Importazione ed esportazione", "Import and export", "import export nodi suddivisione json gk html xmind opml markdown"],
     ["privacy", "Privacy e dati", "Privacy and data", "privacy backup recupero telemetria chiavi esportazione salvataggio cronologia versioni recenti"],
@@ -192,6 +203,183 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
   let shade = null;
   let lastFocus = null;
   let current = "general";
+  let baseline = null;
+  let justSavedTimer = null;
+  let justSaved = false;
+
+  function activeMapBgKey() {
+    const checked = document.querySelector?.('#gl-format-map-canvas .nm-theme-option[aria-checked="true"]');
+    return String(checked?.dataset?.bgId || checked?.dataset?.theme || checked?.getAttribute?.("data-theme") || checked?.getAttribute?.("aria-label") || "");
+  }
+  function captureSnapshot() {
+    const skin = root.NeuroMapUISkin?.get?.() || { theme: "prisma", contrast: "normal", readability: "standard" };
+    const orbit = root.NeuroMapOrbit?.get?.() || null;
+    const motion = root.NeuroMapMotion?.get?.() || null;
+    const nav = root.NeuroMapNavigationPrefs?.get?.() || { semantic: false, minimap: true };
+    const zoom = prefs()?.zoom?.() || { speed: 2, animate: true, cursor: true };
+    const spacing = root.NeuroMapMedia?.currentDefaults?.() || readSpacing();
+    const qTts = root.NeuroMapAppSettings?.quickSpeech?.read?.(root, root.neuroMapApp) || { mode: "edge", voice: "" };
+    const appState = root.neuroMapApp?.state;
+    return {
+      language: String(root.GlaukaI18n?.locale?.() || document.documentElement?.lang || "it"),
+      autosave: Number(root.NM611?.preferences?.().minutes || 0),
+      skin: {
+        theme: String(skin.theme || "prisma"),
+        contrast: String(skin.contrast || "normal"),
+        readability: String(skin.readability || "standard"),
+      },
+      orbit: orbit ? { accent: String(orbit.accent || "auto"), density: String(orbit.density || "comfortable") } : null,
+      androidTheme: root.GlaukaAndroidStylePanel ? readAndroidTheme() : null,
+      motion: motion ? { interface: motion.interface !== false, branches: motion.branches !== false, duration: Number(motion.duration || 360) } : null,
+      fontPreset: String(lsGet("neuromap.typography.default.v6") || "uniform"),
+      wrapChars: String(lsGet("nm64_default_wrap_chars") || "0"),
+      zoom: { speed: Number(zoom.speed ?? 2), animate: zoom.animate !== false, cursor: zoom.cursor !== false },
+      nav: { minimap: nav.minimap !== false, semantic: !!nav.semantic },
+      autofocus: lsGet("glauka.edit.autofocus.v1") === "1",
+      spacing: { compactness: Number(spacing.compactness ?? 55), branchGapX: Number(spacing.branchGapX ?? 30) },
+      fastCanvas: !!document.getElementById("nm-fast-canvas-toggle")?.checked,
+      smartSuggest: lsGet("glauka.edit.smartSuggest.v1") !== "0",
+      smartSuggestMode: String(lsGet("glauka.edit.smartSuggestMode.v1") || "all"),
+      importSize: String(root.NM613?.capacity?.() || lsGet("neuromap.import.nodesPerMap.v613") || "125"),
+      quickTts: { mode: String(qTts.mode || "edge"), voice: String(qTts.voice || "") },
+      deviceName: String(lsGet("glauka.f11.deviceName") || ""),
+      mapRefinements: root.NeuroMapRefinements?.get?.() ? { ...root.NeuroMapRefinements.get() } : null,
+      mapBackground: activeMapBgKey(),
+      mapBranches: appState ? {
+        branchStyle: String(appState.branchStyle || "neon"),
+        rootBranchGap: Number(appState.rootBranchGap ?? 14),
+        strokeScale: Number(appState.strokeScale ?? 1),
+      } : null,
+    };
+  }
+  function isDirty() {
+    if (!baseline) return false;
+    try {
+      return JSON.stringify(captureSnapshot()) !== JSON.stringify(baseline);
+    } catch {
+      return false;
+    }
+  }
+  function updateFooter() {
+    const saveBtn = document.getElementById("gl-settings-save");
+    const discardBtn = document.getElementById("gl-settings-discard");
+    const stateEl = document.getElementById("gl-settings-save-state");
+    const dirty = isDirty();
+    if (dirty && justSaved) {
+      justSaved = false;
+      if (justSavedTimer) { clearTimeout(justSavedTimer); justSavedTimer = null; }
+    }
+    if (saveBtn) {
+      saveBtn.disabled = !dirty;
+      saveBtn.setAttribute("aria-disabled", String(!dirty));
+    }
+    if (discardBtn) {
+      discardBtn.hidden = !dirty;
+      discardBtn.disabled = !dirty;
+    }
+    if (stateEl) {
+      if (dirty) {
+        stateEl.textContent = tr("● Modifiche da salvare", "● Unsaved changes");
+        if (stateEl.dataset) { stateEl.dataset.dirty = "true"; stateEl.dataset.saved = "false"; }
+      } else if (justSaved) {
+        stateEl.textContent = tr("✓ Impostazioni salvate", "✓ Settings saved");
+        if (stateEl.dataset) { stateEl.dataset.dirty = "false"; stateEl.dataset.saved = "true"; }
+      } else {
+        stateEl.textContent = tr("Tutte le impostazioni sono salvate", "All settings are saved");
+        if (stateEl.dataset) { stateEl.dataset.dirty = "false"; stateEl.dataset.saved = "false"; }
+      }
+    }
+  }
+  function commitSave() {
+    const snap = captureSnapshot();
+    // 1. Sync spacing to both localStorage and native Desktop editor-preferences.json
+    const spacingNext = root.NeuroMapMedia?.setDefaults?.(snap.spacing) || writeSpacing(snap.spacing.compactness, snap.spacing.branchGapX);
+    // 2. Sync Android theme explicitly if present
+    if (snap.androidTheme && root.GlaukaAndroidStylePanel) writeAndroidTheme(snap.androidTheme);
+    // 3. Sync typography, wrap, spacing, AND Appearance -> Rami e collegamenti into format defaults
+    try {
+      const fmtKey = "neuromap.format.defaults.v1";
+      const fmt = JSON.parse(lsGet(fmtKey) || "{}") || {};
+      fmt.vertical = { compactness: spacingNext.compactness };
+      fmt.gap = { branchGapX: spacingNext.branchGapX };
+      if (snap.fontPreset) fmt.profile = { typographyPreset: snap.fontPreset };
+      const wrapNum = Number(snap.wrapChars);
+      if (Number.isFinite(wrapNum) && wrapNum >= 8 && wrapNum <= 60) {
+        fmt.wrap = { defaultLabelWrapChars: wrapNum };
+      }
+      if (snap.mapBranches && baseline?.mapBranches) {
+        if (snap.mapBranches.branchStyle !== baseline.mapBranches.branchStyle) {
+          fmt.branches = { branchStyle: snap.mapBranches.branchStyle };
+        }
+        if (snap.mapBranches.rootBranchGap !== baseline.mapBranches.rootBranchGap) {
+          fmt["root-gap"] = { rootBranchGap: snap.mapBranches.rootBranchGap };
+        }
+        if (snap.mapBranches.strokeScale !== baseline.mapBranches.strokeScale) {
+          fmt.stroke = { strokeScale: snap.mapBranches.strokeScale };
+        }
+      }
+      lsSet(fmtKey, JSON.stringify(fmt));
+    } catch {}
+    // 4. Persist device name, smart suggest, autofocus, import split, quick TTS
+    lsSet("glauka.f11.deviceName", snap.deviceName.trim().slice(0, 40));
+    lsSet("neuromap.typography.default.v6", snap.fontPreset);
+    lsSet("nm64_default_wrap_chars", snap.wrapChars);
+    lsSet("glauka.edit.autofocus.v1", snap.autofocus ? "1" : "0");
+    lsSet("glauka.edit.smartSuggest.v1", snap.smartSuggest ? "1" : "0");
+    lsSet("glauka.edit.smartSuggestMode.v1", snap.smartSuggestMode);
+    lsSet("neuromap.import.nodesPerMap.v613", snap.importSize);
+    root.NeuroMapAppSettings?.quickSpeech?.write?.(snap.quickTts);
+    root.neuroMapApp?.nmFormatRefresh?.();
+    baseline = captureSnapshot();
+    justSaved = true;
+    if (justSavedTimer) clearTimeout(justSavedTimer);
+    justSavedTimer = setTimeout(() => { justSaved = false; updateFooter(); }, 2800);
+    updateFooter();
+    root.neuroMapApp?.showToast?.(tr("Impostazioni salvate.", "Settings saved."), tr("IMPOSTAZIONI", "SETTINGS"));
+  }
+  function discardChanges() {
+    if (!baseline) return;
+    const b = baseline;
+    if (root.NeuroMapUISkin?.set) root.NeuroMapUISkin.set(b.skin);
+    if (b.orbit && root.NeuroMapOrbit?.set) root.NeuroMapOrbit.set(b.orbit);
+    if (b.androidTheme && root.GlaukaAndroidStylePanel) writeAndroidTheme(b.androidTheme);
+    if (b.motion && root.NeuroMapMotion?.set) root.NeuroMapMotion.set(b.motion);
+    if (root.NeuroMapNavigationPrefs?.set) root.NeuroMapNavigationPrefs.set(b.nav);
+    prefs()?.write?.(b.zoom);
+    lsSet("glauka.edit.autofocus.v1", b.autofocus ? "1" : "0");
+    const editZoom = document.getElementById("gl-edit-auto-zoom");
+    if (editZoom) editZoom.checked = b.autofocus;
+    root.NeuroMapMedia?.setDefaults?.(b.spacing) || writeSpacing(b.spacing.compactness, b.spacing.branchGapX);
+    const fast = document.getElementById("nm-fast-canvas-toggle");
+    if (fast && fast.checked !== b.fastCanvas) {
+      fast.checked = b.fastCanvas;
+      fast.dispatchEvent?.(new Event("change", { bubbles: true }));
+    }
+    lsSet("neuromap.typography.default.v6", b.fontPreset);
+    lsSet("nm64_default_wrap_chars", b.wrapChars);
+    lsSet("glauka.edit.smartSuggest.v1", b.smartSuggest ? "1" : "0");
+    lsSet("glauka.edit.smartSuggestMode.v1", b.smartSuggestMode);
+    root.NeuroMapInlineSuggest?.setEnabled?.(b.smartSuggest);
+    root.NeuroMapInlineSuggest?.setMode?.(b.smartSuggestMode);
+    lsSet("neuromap.import.nodesPerMap.v613", b.importSize);
+    root.NeuroMapAppSettings?.quickSpeech?.write?.(b.quickTts);
+    lsSet("glauka.f11.deviceName", b.deviceName);
+    if (b.mapRefinements && root.NeuroMapRefinements?.set) root.NeuroMapRefinements.set(b.mapRefinements);
+    if (b.mapBranches && root.neuroMapApp?.state) {
+      Object.assign(root.neuroMapApp.state, b.mapBranches);
+      root.neuroMapApp.recalculateAndRender?.();
+      root.neuroMapApp.nm54SyncSettings?.();
+    }
+    if (b.autosave !== Number(root.NM611?.preferences?.().minutes || 0)) {
+      try { root.neuroMapApp?.nm611ConfigureAutosave?.(b.autosave); } catch {}
+    }
+    if (b.language !== String(root.GlaukaI18n?.locale?.() || document.documentElement?.lang || "it")) {
+      void root.GlaukaI18n?.setLanguage?.(b.language);
+    }
+    justSaved = false;
+    render(current);
+    updateFooter();
+  }
 
   function prefs() { return root.NeuroMapAppSettings; }
   function readSpacing() {
@@ -378,7 +566,7 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     const autosave = document.createElement("select");
     autosave.id = "gl-settings-autosave-minutes";
     const autosaveChoices = [
-      ["0", "Solo copia di recupero continua (predefinito)", "Continuous recovery backup only (default)"],
+      ["0", "Solo copia di sicurezza automatica (consigliato)", "Automatic safety copy only (recommended)"],
       ["1", "Ogni minuto (su file già salvato)", "Every minute (on saved file)"],
       ["3", "Ogni 3 minuti", "Every 3 minutes"],
       ["5", "Ogni 5 minuti", "Every 5 minutes"],
@@ -410,48 +598,16 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       catch { /* a missing status line must not block the choice already shown */ }
       paintBadge();
     });
-    const deviceNameInput = document.createElement("input");
-    deviceNameInput.type = "text";
-    deviceNameInput.id = "gl-settings-device-name";
-    deviceNameInput.maxLength = 40;
-    deviceNameInput.placeholder = tr("Es. PC Studio, MacBook, Telefono", "e.g. Studio PC, MacBook, Phone");
-    deviceNameInput.value = lsGet("glauka.f11.deviceName") || "";
-    deviceNameInput.setAttribute("aria-label", tr("Nome di questo dispositivo", "This device name"));
-    deviceNameInput.addEventListener("input", () => lsSet("glauka.f11.deviceName", deviceNameInput.value.trim().slice(0, 40)));
     const isAndroidApp = Boolean(root.GlaukaMobile || document.body?.classList?.contains?.("glauka-mobile-app"));
-    const openHomeBtn = actionButton(
-      isAndroidApp ? tr("Mostra guida iniziale", "Show welcome guide") : tr("Apri Home", "Open Home"),
-      () => {
-        if (document.getElementById("nm-home-open")) click("nm-home-open");
-        else {
-          lsRemove("nm6_welcome_seen");
-          close();
-          document.querySelector(".nm6-shade")?.classList?.remove?.("hidden");
-        }
-      },
-      "gl-settings-open-home"
-    );
-    const openCommandsBtn = actionButton(
-      isAndroidApp ? tr("Tutti i comandi", "All commands") : tr("Comandi e scorciatoie", "Commands & shortcuts"),
-      () => {
-        if (document.getElementById("nm-android-command-open")) click("nm-android-command-open");
-        else if (document.getElementById("nm-orbit-command-trigger")) click("nm-orbit-command-trigger");
-        else click("btn-shortcuts");
-      },
-      "gl-settings-open-commands"
-    );
     general.append(
       heading(tr("Interfaccia", "Interface")),
-      SettingsRow(tr("Lingua dell'interfaccia", "Interface language"), tr("Vale per i comandi, non per il testo delle mappe.", "Applies to the controls, not to the text of your maps."), language),
-      SettingsRow(tr("Nome di questo dispositivo", "Device name"), tr("Identifica questo dispositivo durante l'invio e la condivisione delle mappe.", "Identifies this device when sending and sharing maps."), deviceNameInput),
-      SettingsRow(tr("Schermata iniziale e guida", "Home screen & guide"), tr("Torna ai progetti recenti o rivedi i passaggi principali.", "Return to recent projects or review the quick introduction."), openHomeBtn),
-      SettingsRow(tr("Ricerca rapida comandi", "Quick command finder"), tr("Cerca qualsiasi funzione o azione dell'app in un elenco unico.", "Find any app feature or action from one searchable list."), openCommandsBtn),
+      SettingsRow(tr("Lingua dell'interfaccia", "Interface language"), tr("Cambia la lingua dei menu e dei comandi. Il testo delle mappe resta invariato.", "Changes the language of menus and controls. Your map text stays unchanged."), language),
       heading(tr("Salvataggio", "Saving")),
       SettingsRow(
         tr("Salvataggio automatico", "Automatic save"),
         isAndroidApp
           ? tr("Su Android il recupero continuo resta attivo e i file Drive si salvano direttamente dal menu Progetti.", "On Android continuous recovery stays active and Drive files save directly from Projects.")
-          : tr("Solo per un file che ha già un percorso.", "Only for a file that already has a path."),
+          : tr("Salva automaticamente i file che hanno già un percorso su disco. Le bozze restano sempre protette dal recupero.", "Automatically saves files that already have a path on disk. Drafts stay protected by recovery."),
         autosave
       )
     );
@@ -558,8 +714,14 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       ["compact", "Compatto · mappe dense", "Compact · dense maps"]
     ], ["uniform", "balanced", "pyramid", "branches", "compact"].includes(savedFontPreset) ? savedFontPreset : "uniform", tr("Dimensioni del testo predefinite", "Default text hierarchy"), (value) => {
       lsSet("neuromap.typography.default.v6", value);
+      try {
+        const fmt = JSON.parse(lsGet("neuromap.format.defaults.v1") || "{}") || {};
+        fmt.profile = { typographyPreset: value };
+        lsSet("neuromap.format.defaults.v1", JSON.stringify(fmt));
+      } catch {}
       const sel = document.getElementById("v5-font-preset");
       if (sel) sel.value = value;
+      updateFooter();
     });
     const styleShortcut = (globalThis.GlaukaMobile || androidFinish)
       ? actionButton(
@@ -624,34 +786,15 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       const existing = document.getElementById("gl-edit-auto-zoom");
       if (existing) existing.checked = checked;
     }, "gl-settings-edit-zoom");
-    const navViewSelect = root.NeuroMapLinkedViews?.setMode
-      ? choice("gl-settings-view-mode", [
-          ["mindmap", "Mappa mentale", "Mind map"],
-          ["outline", "Struttura gerarchica", "Outline"],
-          ["list", "Elenco rapido", "List"],
-          ["presentation", "Presentazione passo-passo", "Step presentation"],
-          ["kanban", "Schede Kanban", "Kanban boards"]
-        ], String(root.neuroMapApp?.state?.root?.viewMode || "mindmap"), tr("Vista mappa attiva", "Active map view"), (value) => {
-          const currentApp = root.neuroMapApp;
-          if (currentApp) root.NeuroMapLinkedViews.setMode(currentApp, value);
-        })
-      : null;
-    const fitMapBtn = actionButton(tr("Centra mappa", "Fit map"), () => { close(); root.neuroMapApp?.fitToScreen?.(); }, "gl-settings-fit-map");
-    const zenBtn = document.getElementById("nm616-zen-switch")
-      ? actionButton(tr("Attiva / Disattiva Concentrazione", "Toggle Focus mode"), () => click("nm616-zen-switch"), "gl-settings-toggle-zen")
-      : null;
     navigation.append(
       heading(tr("Comportamento zoom", "Zoom behavior")),
       SettingsRow(tr("Velocità zoom", "Zoom speed"), tr("Da 0,5× a 3×, solo su questo dispositivo.", "From 0.5× to 3×, on this device only."), speedLabel),
       SettingsRow(tr("Animazione dello zoom", "Zoom animation"), tr("Se la disattivi, lo zoom arriva subito al punto scelto.", "When off, zoom jumps straight to the chosen size."), animate),
       SettingsRow(tr("Zoom sul cursore", "Zoom toward the pointer"), tr("Lo scorrimento ordinario della mappa resta com'è.", "Ordinary map scrolling stays as it is."), cursor),
-      SettingsRow(tr("Ingrandimento durante la modifica", "Zoom while editing"), tr("Facoltativo. Il testo resta sul nodo.", "Optional. The text stays on the topic."), autofocus),
-      heading(tr("Navigazione e viste", "Navigation and views")),
-      SettingsRow(tr("Minimappa", "Minimap"), tr("Una mappa piccola per spostarti senza perdere il punto in cui sei.", "A small map so you can move without losing your place."), minimap),
-      SettingsRow(tr("Zoom semantico", "Semantic zoom"), tr("Da vicino compaiono i dettagli. Da lontano resta la struttura.", "Up close, the details appear. From far away, the structure remains."), semantic),
-      ...(navViewSelect ? [SettingsRow(tr("Vista della mappa corrente", "Current map view"), tr("Passa tra Mappa mentale, Struttura, Elenco, Presentazione o Kanban.", "Switch between Mind map, Outline, List, Presentation or Kanban."), navViewSelect)] : []),
-      ...(zenBtn ? [SettingsRow(tr("Modalità lettura e Concentrazione (Zen)", "Focus reading mode (Zen)"), tr("Nasconde le barre per leggere e studiare la mappa senza distrazioni.", "Hides chrome so you can read and study without distractions."), zenBtn)] : []),
-      SettingsRow(tr("Centra tutta la mappa nello schermo", "Fit full map on screen"), tr("Inquadra tutti i rami visibili al centro dell'area di lavoro.", "Frames every visible branch in the center of the workspace."), fitMapBtn)
+      SettingsRow(tr("Ingrandimento durante la modifica", "Zoom while editing"), tr("Facoltativo. Avvicina il nodo mentre scrivi.", "Optional. Zooms toward the topic while typing."), autofocus),
+      heading(tr("Navigazione", "Navigation")),
+      SettingsRow(tr("Minimappa", "Minimap"), tr("Una mappa piccola nell'angolo per spostarti senza perdere l'orientamento.", "A small corner map so you can move without losing your place."), minimap),
+      SettingsRow(tr("Zoom semantico", "Semantic zoom"), tr("Da vicino compaiono i dettagli. Da lontano resta la struttura principale.", "Up close, the details appear. From far away, the main structure remains."), semantic)
     );
     const editor = document.createElement("div");
     const spacing = root.NeuroMapMedia?.currentDefaults?.() || readSpacing();
@@ -818,28 +961,20 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       ["60", "Esteso (60 caratteri)", "Extended (60 chars)"]
     ], [0, 28, 36, 48, 60].includes(savedWrapChars) ? String(savedWrapChars) : "0", tr("A capo automatico", "Line wrapping"), (value) => {
       lsSet("nm64_default_wrap_chars", value);
+      const wrapNum = Number(value);
+      try {
+        const fmt = JSON.parse(lsGet("neuromap.format.defaults.v1") || "{}") || {};
+        if (wrapNum >= 8 && wrapNum <= 60) fmt.wrap = { defaultLabelWrapChars: wrapNum };
+        else delete fmt.wrap;
+        lsSet("neuromap.format.defaults.v1", JSON.stringify(fmt));
+      } catch {}
       const wrapInput = document.getElementById("nm64-default-wrap");
       if (wrapInput) wrapInput.value = value;
+      updateFooter();
     });
-    const openLibBtn = actionButton(
-      tr("Apri Libreria creativa", "Open Creative library"),
-      () => { close(); root.neuroMapApp?.nm62OpenAssets?.(); },
-      "gl-settings-open-library"
-    );
-    const openQualityBtn = actionButton(
-      tr("Controlla qualità mappa", "Check map quality"),
-      () => {
-        if (document.getElementById("nm-quality-open")) click("nm-quality-open");
-        else if (root.NeuroMapQualityUI?.open) { close(); root.NeuroMapQualityUI.open(root.neuroMapApp); }
-        else openToolsSection("quality");
-      },
-      "gl-settings-open-quality"
-    );
     editorRows.push(
-      heading(tr("Testo, grafica e verifica", "Text, graphics & check")),
-      SettingsRow(tr("A capo automatico nei nuovi rami", "Automatic line wrapping for new topics"), tr("Imposta la larghezza massima consigliata per le etichette dei nuovi nodi.", "Sets the recommended max line width for newly created topics."), wrapSelect),
-      SettingsRow(tr("Libreria creativa (Simboli, Forme, Icone)", "Creative library (Symbols, Shapes, Icons)"), tr("Apri simboli, frecce, icone vettoriali, illustrazioni ed elementi salvati.", "Open markers, shapes, vector icons, illustrations and saved items."), openLibBtn),
-      SettingsRow(tr("Verifica qualità e collegamenti", "Check map quality & links"), tr("Individua nodi orfani, collegamenti incompleti o campi vuoti.", "Finds orphan topics, broken links or incomplete fields."), openQualityBtn)
+      heading(tr("Testo predefinito", "Default text")),
+      SettingsRow(tr("A capo automatico nei nuovi rami", "Automatic line wrapping for new topics"), tr("Imposta la larghezza massima consigliata per le etichette dei nuovi nodi.", "Sets the recommended max line width for newly created topics."), wrapSelect)
     );
     editor.append(...editorRows);
 
@@ -1028,16 +1163,6 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     });
 
     study.append(
-      heading(tr("Studio attivo e ripasso", "Active study & review")),
-      SettingsRow(
-        tr("Flashcard e Quiz offline", "Offline Flashcards & Quiz"),
-        cardCount
-          ? tr("Carte salvate nel workspace: ", "Saved cards in workspace: ") + cardCount + "."
-          : tr("Crea domande dai rami o importa mazzi TSV Anki per studiare senza rete.", "Generate branch questions or import Anki TSV decks offline."),
-        flashBtn
-      ),
-      SettingsRow(tr("Studia la mappa e scadenze SRS", "Study map & review schedule"), tr("Ripeti a memoria, consulta le scadenze dei ripassi e il piano d'esame.", "Recall from memory, track review deadlines and exam schedule."), learnBtn),
-      SettingsRow(tr("Ripasso visivo su immagini (Hotspot)", "Visual hotspot image study"), tr("Nascondi etichette su schemi anatomici, grafici e immagini della mappa.", "Practice recall on hidden hotspots in diagrams and images."), imageStudyBtn),
       heading(tr("Lettura rapida (Flashcard, Spiega & etimologia)", "Quick read-aloud (Flashcards, Explain & etymology)")),
       SettingsRow(
         tr("Motore vocale per pulsanti Ascolta", "Voice engine for Listen buttons"),
@@ -1049,9 +1174,15 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
         tr("Scegli quale voce usare quando premi Ascolta su una card o spiegazione.", "Choose which voice plays when pressing Listen on a card or explanation."),
         quickVoiceWrap
       ),
-      heading(tr("Documenti, OCR e appunti", "Documents, OCR & notes")),
+      heading(tr("Strumenti di studio e documenti", "Study & document tools")),
+      SettingsRow(
+        tr("Flashcard e Quiz offline", "Offline Flashcards & Quiz"),
+        cardCount
+          ? tr("Carte salvate nel workspace: ", "Saved cards in workspace: ") + cardCount + "."
+          : tr("Crea domande dai rami o importa mazzi TSV Anki per studiare senza rete.", "Generate branch questions or import Anki TSV decks offline."),
+        flashBtn
+      ),
       SettingsRow(tr("OCR · Testo da PDF e scansioni", "OCR · Text from PDFs & scans"), tr("Riconosci testo locale sul dispositivo da PDF o immagini senza inviarli in rete.", "Extract text locally on device from scanned PDFs and photos."), ocrBtn),
-      SettingsRow(tr("Appunti rapidi, wiki e citazioni PDF", "Quick notes, wiki & PDF citations"), tr("Collega note, database personalizzati e riferimenti puntuali alle pagine PDF.", "Link rich notes, structured fields and exact PDF page references."), notesSourcesBtn),
       SettingsRow(tr("Riepilogo delle mappe aperte", "Open maps overview"), tr("Panoramica su nodi, attività, risorse e avanzamento di studio.", "Overview of topics, tasks, resources and study progress."), dashBtn)
     );
 
@@ -1206,7 +1337,9 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       root.NeuroMapUISkin?.set?.({ theme: "prisma", contrast: "normal", readability: "standard" });
       root.NeuroMapOrbit?.set?.({ accent: "auto", density: "comfortable" });
       if (root.GlaukaAndroidStylePanel) writeAndroidTheme({ theme: "light", accent: "violet", density: "comfortable" });
+      baseline = captureSnapshot();
       render("privacy");
+      updateFooter();
     });
     const recentList = root.NeuroMapLifecycle?.recentAndroidFiles?.() || [];
     const privacyExtra = [];
@@ -1230,7 +1363,6 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       SettingsRow(tr("Archiviazione locale e copie di recupero", "Local storage and recovery copies"), tr("Solo su questo dispositivo.", "Only on this device."), backup),
       SettingsRow(tr("Verifica integrità e recupero", "Integrity check and recovery"), tr("Controlla l'ultimo salvataggio.", "Checks the latest save."), recovery),
       ...privacyExtra,
-      SettingsRow(tr("Esporta pacchetto o copia HTML", "Export full package or HTML copy"), tr("Crea una copia completa (.json) oppure una pagina web offline di sola lettura.", "Creates a complete bundle (.json) or a read-only offline webpage."), actionButton(tr("Esporta copia", "Export copy"), () => openSharePanel("save"), "gl-settings-privacy-export")),
       SettingsRow(tr("Telemetria e chiavi API", "Telemetry and API keys"), tr("Nessuna telemetria. Le chiavi non finiscono nei file.", "No telemetry. Keys are not written into files."), reset)
     );
     const about = document.createElement("div");
@@ -1304,8 +1436,8 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       const labelBranches = () => {
         heading.textContent = tr("Rami e collegamenti", "Branches & connections");
         sub.textContent = tr(
-          "Scegli lo stile visivo dei collegamenti, il distacco dal nodo centrale e lo spessore.",
-          "Choose connector geometry, center node separation and line thickness.",
+          "Stile dei collegamenti, distacco dal centro e spessore. Premi Salva in basso per mantenerli come predefiniti.",
+          "Connector geometry, center separation and thickness. Press Save below to keep them as defaults.",
         );
       };
       labelBranches();
@@ -1378,16 +1510,24 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     apply();
   }
   function placeMapTools() {
+    // On Android, Stile e sfondo mappa owns #gl-branches-control directly;
+    // never steal or park it when opening Settings.
+    if (globalThis.GlaukaMobile || document.querySelector(".glauka-map-background")) return;
     legacyPark();
     const branchesBox = branchesHost();
     const branchesControl = document.getElementById("gl-branches-control") || document.getElementById("nm54-style-grid")?.closest(".nm54-control");
     if (branchesControl && branchesBox) {
+      const oldAccordion = branchesControl.closest?.(".nm70-inspector-accordion");
       branchesControl.id = branchesControl.id || "gl-branches-control";
       if (branchesControl.parentElement !== branchesBox) branchesBox.append(branchesControl);
       const picker = document.getElementById("nm54-branch-picker");
       if (picker) picker.open = true;
+      // Remove empty orphaned "Rami e collegamenti" accordion from Desktop Formato sidebar
+      if (oldAccordion && oldAccordion.parentElement?.id === "inspector-sidebar") {
+        const body = oldAccordion.querySelector?.(".nm70-inspector-body");
+        if (!body || body.children.length === 0) oldAccordion.remove?.();
+      }
     }
-    if (globalThis.GlaukaMobile || document.querySelector(".glauka-map-background")) return;
     const host = formatHost();
     if (!host) return;
     const sidebar = document.getElementById("inspector-sidebar");
@@ -1453,6 +1593,7 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     };
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(paintMore);
     else paintMore();
+    updateFooter();
   }
   function searchAll(query) {
     const needle = query.trim().toLocaleLowerCase();
@@ -1479,6 +1620,9 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     if (branches) legacyPark().append(branches);
     shade?.remove();
     shade = null;
+    baseline = null;
+    justSaved = false;
+    if (justSavedTimer) { clearTimeout(justSavedTimer); justSavedTimer = null; }
     lastFocus = null;
     document.getElementById("gl-settings-quick")?.focus?.();
   }
@@ -1605,13 +1749,46 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       }, { passive: false });
     }
     if (typeof ResizeObserver === "function") new ResizeObserver(watchScroll).observe(body);
-    main.append(mainHead, body);
+    const footer = document.createElement("footer");
+    footer.id = "gl-settings-footer";
+    const saveState = document.createElement("span");
+    saveState.id = "gl-settings-save-state";
+    saveState.setAttribute("role", "status");
+    saveState.setAttribute("aria-live", "polite");
+    const footerActions = document.createElement("div");
+    footerActions.id = "gl-settings-footer-actions";
+    const discardBtn = document.createElement("button");
+    discardBtn.type = "button";
+    discardBtn.id = "gl-settings-discard";
+    discardBtn.textContent = tr("Annulla modifiche", "Discard changes");
+    discardBtn.hidden = true;
+    discardBtn.disabled = true;
+    discardBtn.addEventListener("click", discardChanges);
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.id = "gl-settings-save";
+    saveBtn.textContent = tr("Salva", "Save");
+    saveBtn.disabled = true;
+    saveBtn.setAttribute("aria-disabled", "true");
+    saveBtn.addEventListener("click", commitSave);
+    footerActions.append(discardBtn, saveBtn);
+    footer.append(saveState, footerActions);
+    main.append(mainHead, body, footer);
     layout.append(nav, main);
     dialog.append(header, layout);
+    const watchDirty = () => {
+      if (typeof queueMicrotask === "function") queueMicrotask(updateFooter);
+      else updateFooter();
+    };
+    dialog.addEventListener("input", watchDirty);
+    dialog.addEventListener("change", watchDirty);
+    dialog.addEventListener("click", watchDirty);
     shade.append(dialog);
     shade.addEventListener("mousedown", (event) => { if (event.target === shade) close(); });
     document.body.append(shade);
+    baseline = captureSnapshot();
     render(current);
+    updateFooter();
     search.focus();
   }
   function ensureButton() {

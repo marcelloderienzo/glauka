@@ -36,7 +36,19 @@ function nm70OrganizeControls(){
   const at=global.parentNode;
   sidebar.insertBefore(type.el,global);
   sidebar.insertBefore(hierarchy.el,global);
-  sidebar.insertBefore(connections.el,global);
+  // On Desktop, Branches & connectors lives canonically in Settings -> Appearance.
+  // Park its DOM node instead of dropping it so Settings always mounts all 12 styles
+  // without leaving an empty/duplicate accordion inside Formato.
+  if(stroke){
+    if(globalThis.NeuroMapSettingsCenter && !globalThis.GlaukaMobile && !document.querySelector('.glauka-map-background')){
+      let park=document.getElementById('gl-appearance-park');
+      if(!park){park=document.createElement('div');park.id='gl-appearance-park';park.hidden=true;document.body.append(park);}
+      stroke.id=stroke.id||'gl-branches-control';
+      park.append(stroke);
+    }else if(connections.body.children.length>0){
+      sidebar.insertBefore(connections.el,global);
+    }
+  }
   sidebar.insertBefore(paint.el,global);
   global.remove();
   // Compact node context menu into accessible expandable groups.

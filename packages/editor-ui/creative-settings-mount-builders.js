@@ -222,6 +222,22 @@
         panel.append(line);
         checks.push({ check, entry });
       }
+      const applyOpenTabsWrap = document.createElement("label");
+      applyOpenTabsWrap.className = "nm-default-choice nm-apply-open-tabs";
+      const applyOpenTabsCheck = document.createElement("input");
+      applyOpenTabsCheck.type = "checkbox";
+      applyOpenTabsCheck.id = "nm-settings-apply-open-tabs";
+      applyOpenTabsCheck.checked = false;
+      applyOpenTabsWrap.append(
+        applyOpenTabsCheck,
+        note(
+          "Applica subito anche a tutte le altre schede aperte",
+          "Also apply immediately to all other open maps",
+        ),
+      );
+      if (Array.isArray(app.tabs) && app.tabs.length > 1) {
+        panel.append(applyOpenTabsWrap);
+      }
       const feedback = note("", "");
       feedback.setAttribute("role", "status");
       panel.append(feedback);
@@ -253,13 +269,65 @@
               if (check.checked && !check.disabled)
                 saved[entry.spec.id] = entry.value;
             localStorage.setItem(KEY, JSON.stringify(saved));
+            // Keep legacy/native spacing, typography and wrap stores strictly in sync
+            // across Desktop (editor-preferences.json) and Android (localStorage).
+            const nextCompact = saved.vertical?.compactness;
+            const nextGap = saved.gap?.branchGapX;
+            if (Number.isFinite(nextCompact) || Number.isFinite(nextGap)) {
+              const curSpacing = root.NeuroMapMedia?.currentDefaults?.() || { compactness: 55, branchGapX: 30 };
+              const mergedSpacing = {
+                compactness: Number.isFinite(nextCompact) ? nextCompact : curSpacing.compactness,
+                branchGapX: Number.isFinite(nextGap) ? nextGap : curSpacing.branchGapX,
+              };
+              if (root.NeuroMapMedia?.setDefaults) {
+                root.NeuroMapMedia.setDefaults(mergedSpacing);
+              } else {
+                try {
+                  localStorage.setItem("neuromap.editor.spacing.defaults.v1", JSON.stringify(mergedSpacing));
+                  localStorage.setItem("neuromap.default.branchGapX.v6.11", String(mergedSpacing.branchGapX));
+                } catch {}
+              }
+            }
+            if (saved.profile?.typographyPreset) {
+              try { localStorage.setItem("neuromap.typography.default.v6", saved.profile.typographyPreset); } catch {}
+            }
+            if (Number.isFinite(saved.wrap?.defaultLabelWrapChars)) {
+              try { localStorage.setItem("nm64_default_wrap_chars", String(saved.wrap.defaultLabelWrapChars)); } catch {}
+            }
+            let updatedTabs = 0;
+            if (applyOpenTabsCheck.checked && Array.isArray(app.tabs)) {
+              const seen = new Set([app.state]);
+              for (const tab of app.tabs) {
+                const st = tab?.state;
+                if (!st || seen.has(st)) continue;
+                seen.add(st);
+                st.pushHistory?.();
+                for (const { check, entry } of checks) {
+                  if (check.checked && !check.disabled && entry.spec.kind === "map") {
+                    write(st, entry.spec, entry.value, false);
+                  }
+                }
+                st._nmNeedsLayout = true;
+                st.isDirty = true;
+                updatedTabs++;
+              }
+              if (updatedTabs > 0) {
+                app.renderTabBar?.();
+                app.scheduleSave?.();
+              }
+            }
             refresh();
             close();
             app.showToast(
-              tr(
-                "Preferenze salvate per le prossime creazioni.",
-                "Preferences saved for future items.",
-              ),
+              updatedTabs > 0
+                ? tr(
+                    `Preferenze salvate e applicate anche a ${updatedTabs} schede aperte.`,
+                    `Preferences saved and also applied to ${updatedTabs} open maps.`,
+                  )
+                : tr(
+                    "Preferenze salvate per le prossime creazioni.",
+                    "Preferences saved for future items.",
+                  ),
               "PREFERENZE",
             );
           } catch {
@@ -286,6 +354,22 @@
             const saved = load();
             for (const spec of group.specs) saved[spec.id] = null;
             localStorage.setItem(KEY, JSON.stringify(saved));
+            if (group.specs.some((s) => s.id === "vertical" || s.id === "gap")) {
+              if (root.NeuroMapMedia?.setDefaults) {
+                root.NeuroMapMedia.setDefaults({ compactness: 55, branchGapX: 30 });
+              } else {
+                try {
+                  localStorage.removeItem("neuromap.editor.spacing.defaults.v1");
+                  localStorage.removeItem("neuromap.default.branchGapX.v6.11");
+                } catch {}
+              }
+            }
+            if (group.specs.some((s) => s.id === "profile")) {
+              try { localStorage.removeItem("neuromap.typography.default.v6"); } catch {}
+            }
+            if (group.specs.some((s) => s.id === "wrap")) {
+              try { localStorage.removeItem("nm64_default_wrap_chars"); } catch {}
+            }
             refresh();
             close();
             app.showToast(

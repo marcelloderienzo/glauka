@@ -28,6 +28,7 @@
         this.recalculateAndRender();
         if (fit || !tab.camera) this.fitToScreen();
         this.renderTabBar();
+        this.aiStudio?.onActiveTabChanged?.();
       }
       renderTabBar() {
         this.saveActiveTabSnapshot();

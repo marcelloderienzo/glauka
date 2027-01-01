@@ -10,6 +10,16 @@
  function currentDefaults(){if(haveDefaults)return defaults;try{const gap=Number(localStorage.getItem('neuromap.default.branchGapX.v6.11'));if(Number.isFinite(gap)&&gap>=30&&gap<=220)return {...defaults,branchGapX:gap};}catch{}return defaults;}
  const item=app=>app?.state?.findImage(app.state.selectedImageId);
  const emptyMap=tab=>tab&&!tab.filePath&&!tab.state?.isDirty&&!tab.state?.root?.children?.length;
+ function syncFormatDefaultsSpacing(next){
+  try{
+   const fmtKey='neuromap.format.defaults.v1';
+   const raw=JSON.parse(localStorage.getItem(fmtKey)||'null');
+   if(!raw||typeof raw!=='object')return;
+   raw.vertical={compactness:next.compactness};
+   raw.gap={branchGapX:next.branchGapX};
+   localStorage.setItem(fmtKey,JSON.stringify(raw));
+  }catch{}
+ }
  function load(app){
   if(initialized)return;
   initialized=true;
@@ -17,8 +27,15 @@
    if(!json||revision)return;
    let values;try{values=JSON.parse(json);}catch{return;}
    if(!values||typeof values!=='object'||!Number.isFinite(values.compactness)||!Number.isFinite(values.branchGapX))return;
-   defaults=core.spacing(values);haveDefaults=true;
-   try{localStorage.setItem(KEY,JSON.stringify(defaults));}catch{}
+   // Do not let stale disk editor-preferences.json overwrite explicit values
+   // already saved in neuromap.format.defaults.v1.
+   let fmt=null;try{fmt=JSON.parse(localStorage.getItem('neuromap.format.defaults.v1')||'null');}catch{}
+   const merged={
+    compactness:Number.isFinite(fmt?.vertical?.compactness)?fmt.vertical.compactness:values.compactness,
+    branchGapX:Number.isFinite(fmt?.gap?.branchGapX)?fmt.gap.branchGapX:values.branchGapX,
+   };
+   defaults=core.spacing(merged);haveDefaults=true;
+   try{localStorage.setItem(KEY,JSON.stringify(defaults));localStorage.setItem('neuromap.default.branchGapX.v6.11',String(defaults.branchGapX));}catch{}
    // Only empty unsaved startup tabs may adopt new defaults. Open project values belong to that project.
    let dirty=false;for(const tab of app.tabs||[])if(emptyMap(tab)){
     tab.state.compactness=defaults.compactness;tab.state.branchGapX=defaults.branchGapX;
@@ -48,7 +65,7 @@
   if(root.neuromapDesktop?.writeEditorPreferences){
    await root.neuromapDesktop.writeEditorPreferences(JSON.stringify(next));
   }
-  try{localStorage.setItem(KEY,JSON.stringify(next));localStorage.setItem('neuromap.default.branchGapX.v6.11',String(next.branchGapX));}catch(e){
+  try{localStorage.setItem(KEY,JSON.stringify(next));localStorage.setItem('neuromap.default.branchGapX.v6.11',String(next.branchGapX));syncFormatDefaultsSpacing(next);}catch(e){
    if(!root.neuromapDesktop?.writeEditorPreferences)throw e;
   }
   defaults=next;haveDefaults=true;status();

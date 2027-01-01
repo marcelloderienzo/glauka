@@ -2675,8 +2675,8 @@
       ]
     },
     "m0a0b9904073a": {
-      "it": "Modello da configurare",
-      "en": "Model needs setup",
+      "it": "Scegli il servizio AI per iniziare",
+      "en": "Choose an AI service to start",
       "known": true,
       "origins": [
         "packages/editor-ui/ai-studio.js",
@@ -61597,6 +61597,150 @@
       "origins": [
         "packages/editor-ui/desktop-media.js"
       ]
+    },
+    "mb63861bc3f10": {
+      "it": "Nessun copione salvato (bozza auto-salvata)",
+      "en": "No saved script (auto-saved draft)",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/ai-studio-methods-audio.js"
+      ]
+    },
+    "me47bd45f3535": {
+      "it": "Voci EN + Multilingua HD gratuite: Emma, Ava, Andrew, Brian, Jenny.",
+      "en": "Free EN + Multilingual HD voices: Emma, Ava, Andrew, Brian, Jenny.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/ai-studio-methods-audio.js"
+      ]
+    },
+    "m1305ab160ff6": {
+      "it": "Voci IT + Multilingua HD gratuite: Isabella, Giuseppe, Elsa, Diego, Emma, Ava, Andrew.",
+      "en": "Free IT + Multilingual HD voices: Isabella, Giuseppe, Elsa, Diego, Emma, Ava, Andrew.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/ai-studio-methods-audio.js"
+      ]
+    },
+    "md1515654726d": {
+      "it": "Nome copione (opzionale)…",
+      "en": "Script name (optional)…",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/ai-studio-mount-panel-preview.js"
+      ]
+    },
+    "md77d5fc54349": {
+      "it": "Nome per il nuovo copione salvato",
+      "en": "Name for the new saved script",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/ai-studio-mount-panel-preview.js"
+      ]
+    },
+    "m09780abbedef": {
+      "it": "● Modifiche da salvare",
+      "en": "● Unsaved changes",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m800f44894e89": {
+      "it": "✓ Impostazioni salvate",
+      "en": "✓ Settings saved",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m62f4e592c9ea": {
+      "it": "Tutte le impostazioni sono salvate",
+      "en": "All settings are saved",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m52898ace649d": {
+      "it": "Impostazioni salvate.",
+      "en": "Settings saved.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m9c178f5376ec": {
+      "it": "IMPOSTAZIONI",
+      "en": "SETTINGS",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m0e851200345d": {
+      "it": "Cambia la lingua dei menu e dei comandi. Il testo delle mappe resta invariato.",
+      "en": "Changes the language of menus and controls. Your map text stays unchanged.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m41320c76e5e9": {
+      "it": "Salva automaticamente i file che hanno già un percorso su disco. Le bozze restano sempre protette dal recupero.",
+      "en": "Automatically saves files that already have a path on disk. Drafts stay protected by recovery.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m1e417c1dff14": {
+      "it": "Facoltativo. Avvicina il nodo mentre scrivi.",
+      "en": "Optional. Zooms toward the topic while typing.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "mf71c6e9f0a95": {
+      "it": "Una mappa piccola nell'angolo per spostarti senza perdere l'orientamento.",
+      "en": "A small corner map so you can move without losing your place.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m7913d3ad8613": {
+      "it": "Da vicino compaiono i dettagli. Da lontano resta la struttura principale.",
+      "en": "Up close, the details appear. From far away, the main structure remains.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m392c961093e2": {
+      "it": "Testo predefinito",
+      "en": "Default text",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "m2d2d9d9bb442": {
+      "it": "Strumenti di studio e documenti",
+      "en": "Study & document tools",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
+    },
+    "mf54b06249d38": {
+      "it": "Stile dei collegamenti, distacco dal centro e spessore. Premi Salva in basso per mantenerli come predefiniti.",
+      "en": "Connector geometry, center separation and thickness. Press Save below to keep them as defaults.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
     }
   },
   "aliases": {
@@ -66967,14 +67111,14 @@
     "Model (opt. e.g. kokoro / chatterbox)": "m3b8cf4e47dbd",
     "Model Name / ID": "meba4925e1f95",
     "Model name / ID": "meba4925e1f95",
-    "Model needs setup": "m0a0b9904073a",
+    "Choose an AI service to start": "m0a0b9904073a",
     "Modelli e chiavi API": "m8161bb612455",
     "Modelli rapidi": "m01ff18abaf5a",
     "Modello": "m5e2c614c23f0",
     "Modello (opz. es. kokoro / chatterbox)": "m3b8cf4e47dbd",
     "Modello AI configurato (non verificato)": "mb1787f450393",
     "Modello AI offline ad alta qualità dopo il primo download.": "md3758a174cac",
-    "Modello da configurare": "m0a0b9904073a",
+    "Scegli il servizio AI per iniziare": "m0a0b9904073a",
     "Modello iniziale": "m18387d74b48b",
     "Modello neurale non ancora scaricato in Studio AI: uso la voce migliore disponibile.": "ma3c6f97a1ea5",
     "Modello neurale scaricabile disponibile su Windows/macOS Desktop.": "m667ca1ef4f98",
@@ -72784,6 +72928,42 @@
     "Incolla accanto": "mac34982c5d67",
     "Paste beside": "mac34982c5d67",
     "Nascondi / mostra i rami sotto": "m784cbc4f522d",
-    "Hide / show branches below": "m784cbc4f522d"
+    "Hide / show branches below": "m784cbc4f522d",
+    "Nessun copione salvato (bozza auto-salvata)": "mb63861bc3f10",
+    "No saved script (auto-saved draft)": "mb63861bc3f10",
+    "Voci EN + Multilingua HD gratuite: Emma, Ava, Andrew, Brian, Jenny.": "me47bd45f3535",
+    "Free EN + Multilingual HD voices: Emma, Ava, Andrew, Brian, Jenny.": "me47bd45f3535",
+    "Voci IT + Multilingua HD gratuite: Isabella, Giuseppe, Elsa, Diego, Emma, Ava, Andrew.": "m1305ab160ff6",
+    "Free IT + Multilingual HD voices: Isabella, Giuseppe, Elsa, Diego, Emma, Ava, Andrew.": "m1305ab160ff6",
+    "Nome copione (opzionale)…": "md1515654726d",
+    "Script name (optional)…": "md1515654726d",
+    "Nome per il nuovo copione salvato": "md77d5fc54349",
+    "Name for the new saved script": "md77d5fc54349",
+    "● Modifiche da salvare": "m09780abbedef",
+    "● Unsaved changes": "m09780abbedef",
+    "✓ Impostazioni salvate": "m800f44894e89",
+    "✓ Settings saved": "m800f44894e89",
+    "Tutte le impostazioni sono salvate": "m62f4e592c9ea",
+    "All settings are saved": "m62f4e592c9ea",
+    "Impostazioni salvate.": "m52898ace649d",
+    "Settings saved.": "m52898ace649d",
+    "IMPOSTAZIONI": "m9c178f5376ec",
+    "SETTINGS": "m9c178f5376ec",
+    "Cambia la lingua dei menu e dei comandi. Il testo delle mappe resta invariato.": "m0e851200345d",
+    "Changes the language of menus and controls. Your map text stays unchanged.": "m0e851200345d",
+    "Salva automaticamente i file che hanno già un percorso su disco. Le bozze restano sempre protette dal recupero.": "m41320c76e5e9",
+    "Automatically saves files that already have a path on disk. Drafts stay protected by recovery.": "m41320c76e5e9",
+    "Facoltativo. Avvicina il nodo mentre scrivi.": "m1e417c1dff14",
+    "Optional. Zooms toward the topic while typing.": "m1e417c1dff14",
+    "Una mappa piccola nell'angolo per spostarti senza perdere l'orientamento.": "mf71c6e9f0a95",
+    "A small corner map so you can move without losing your place.": "mf71c6e9f0a95",
+    "Da vicino compaiono i dettagli. Da lontano resta la struttura principale.": "m7913d3ad8613",
+    "Up close, the details appear. From far away, the main structure remains.": "m7913d3ad8613",
+    "Testo predefinito": "m392c961093e2",
+    "Default text": "m392c961093e2",
+    "Strumenti di studio e documenti": "m2d2d9d9bb442",
+    "Study & document tools": "m2d2d9d9bb442",
+    "Stile dei collegamenti, distacco dal centro e spessore. Premi Salva in basso per mantenerli come predefiniti.": "mf54b06249d38",
+    "Connector geometry, center separation and thickness. Press Save below to keep them as defaults.": "mf54b06249d38"
   }
 }

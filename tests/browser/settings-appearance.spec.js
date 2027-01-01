@@ -42,8 +42,25 @@ test("desktop appearance keeps one control per preference and still reaches the 
   await expect(page.locator("#inspector-sidebar #nm-map-refinements")).toHaveCount(0);
   await expect(page.locator("#inspector-sidebar #nm-map-presets")).toHaveCount(0);
   await expect(page.locator("#inspector-sidebar #nm-node-link-panel")).toHaveCount(0);
+  // Desktop Formato must not carry an orphaned/duplicate "Rami e collegamenti" accordion
+  await expect(page.locator("#inspector-sidebar .nm70-inspector-accordion", { hasText: /Rami e collegamenti|Branches & connectors/ })).toHaveCount(0);
   await page.locator("#inspector-sidebar").screenshot({ path: info.outputPath("format-map.png") });
   await page.locator("#gl-settings-quick").click();
+  // Unified Save / Discard footer starts clean, lights up on change, saves cleanly, and discards cleanly
+  await expect(page.locator("#gl-settings-save")).toBeDisabled();
+  await expect(page.locator("#gl-settings-discard")).toBeHidden();
+  await page.locator('#gl-settings-nav button[data-category="appearance"]').click();
+  await page.locator("#gl-settings-theme-prisma").click();
+  await expect(page.locator("#gl-settings-save")).toBeEnabled();
+  await expect(page.locator("#gl-settings-discard")).toBeVisible();
+  await page.locator("#gl-settings-discard").click();
+  await expect(page.locator("body")).toHaveAttribute("data-nm-skin", "slate");
+  await expect(page.locator("#gl-settings-save")).toBeDisabled();
+  await page.locator("#gl-settings-theme-prisma").click();
+  await expect(page.locator("#gl-settings-save")).toBeEnabled();
+  await page.locator("#gl-settings-save").click();
+  await expect(page.locator("#gl-settings-save")).toBeDisabled();
+  await expect(page.locator("#gl-settings-save-state")).toHaveAttribute("data-saved", "true");
   await page.locator('#gl-settings-nav button[data-category="editor"]').click();
   await expect(page.locator("#gl-settings-branch-motion")).toBeVisible();
   await expect(page.locator("#gl-settings-branch-duration")).toBeVisible();
