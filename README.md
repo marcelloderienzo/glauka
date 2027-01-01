@@ -42,6 +42,15 @@ Most note-taking and mind-mapping apps trap your ideas behind subscriptions, slu
 - **Encrypted `PC ↔ Phone` Wi-Fi Pairing & `.glk` Security**: Transfer maps directly over your local Wi-Fi using pinned TLS (`QR + 6-digit confirmation`) or lock standalone `.glk` archives with AES-256-GCM passwords.
 - **8 Built-In Languages**: English, Italian, German, Spanish, French, Portuguese, Arabic, and Simplified Chinese (`en`, `it`, `de`, `es`, `fr`, `pt`, `ar`, `zh-CN`).
 
+## What's new: Buzan branches, free branches, plain words
+
+- **Buzan · text on the branch**: soft, organic Tony Buzan/iMindMap-style branches that rise and curve; words rest just above the branch and follow its curve, even for very long text (the branch lengthens, then the text wraps along the curve without covering neighbours).
+- **"+N" badge**: collapsing a branch shows a small pill with how many branches are hidden inside (e.g. `+12`); one click reopens them.
+- **Free branches**: detach a branch and leave it free on the sheet, outside the map and not connected to the centre; move it, rename it, attach images, reattach or delete it — all undoable.
+- **Classic unchanged**: the classic style is exactly as before; the old radial layout is no longer offered, but existing radial maps still open.
+- **Plain words everywhere**: buttons, dialogs and messages rewritten in clear English and Italian, understandable without technical knowledge.
+- **AI assistant (Pro, bring your own key)**: in the full Glauka app, AI creates maps from text, documents or dictation, translates, reorders and splits branches — always with a preview to approve and a single Undo. Your key, your provider: AI usage costs are paid to the provider you choose; without a key or network, everything else keeps working offline.
+
 ---
 
 ## Visual Tour (fresh 2× Retina captures)
