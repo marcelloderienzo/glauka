@@ -212,13 +212,13 @@
   const box=document.createElement('div');box.id='nm-media-tools';box.className='nm-media-box nm6-skiptranslate';
   const header=document.createElement('strong');header.textContent=tr('Modifica e didascalia','Edit and caption');box.append(header);
   const actions=document.createElement('div');actions.className='nm-media-actions';
-  for(const [id,it,en,delta]of [['nm-img-rot-left','↶ Ruota 90°','↶ Rotate left',-90],['nm-img-rot-right','↷ Ruota 90°','↷ Rotate right',90]]){
+  for(const [id,it,en,delta]of [['nm-img-rot-left','↶ Ruota a sinistra','↶ Rotate left',-90],['nm-img-rot-right','↷ Ruota a destra','↷ Rotate right',90]]){
    const b=document.createElement('button');b.type='button';b.id=id;b.textContent=tr(it,en);b.addEventListener('click',()=>setImage(app,p=>{p.rotation=(p.rotation+delta+360)%360;}));actions.append(b);
   }box.append(actions);
   const cropButton=document.createElement('button');cropButton.id='nm-img-crop';cropButton.type='button';
   cropButton.addEventListener('click',()=>openCrop(app));box.append(cropButton);
   const frame=labeled('select',tr('Cornice','Frame'),'nm-img-frame',{options:[['none',tr('Nessuna','None')],['thin',tr('Sottile','Thin')],['double',tr('Doppia','Double')]]});
-  const radius=labeled('select',tr('Angoli','Corners'),'nm-img-radius',{options:[[0,'0 px'],[8,'8 px'],[16,'16 px'],[24,'24 px'],[32,'32 px']]});
+  const radius=labeled('select',tr('Angoli','Corners'),'nm-img-radius',{options:[[0,tr('Angoli vivi','Sharp corners')],[8,tr('Poco arrotondati','Slightly rounded')],[16,tr('Arrotondati','Rounded')],[24,tr('Molto arrotondati','Very rounded')],[32,tr('Rotondissimi','Extra round')]]});
   frame.control.addEventListener('change',()=>setImage(app,p=>{p.frame=frame.control.value;}));
   radius.control.addEventListener('change',()=>setImage(app,p=>{p.borderRadius=Number(radius.control.value);}));
   box.append(frame.wrapper,radius.wrapper);
@@ -256,7 +256,7 @@
   },true);
   // Explicit per-map values remain untouched on reopen; only the global defaults apply to new maps.
   const translate=()=>{header.textContent=tr('Modifica e didascalia','Edit and caption');cropButton.textContent=tr('Ritaglia immagine…','Crop image…');
-   document.getElementById('nm-img-rot-left').textContent=tr('↶ Ruota 90°','↶ Rotate left');document.getElementById('nm-img-rot-right').textContent=tr('↷ Ruota 90°','↷ Rotate right');
+   document.getElementById('nm-img-rot-left').textContent=tr('↶ Ruota a sinistra','↶ Rotate left');document.getElementById('nm-img-rot-right').textContent=tr('↷ Ruota a destra','↷ Rotate right');
    frame.title.textContent=tr('Cornice','Frame');radius.title.textContent=tr('Angoli','Corners');captionEditor.translate();
    [['Nessuna','None'],['Sottile','Thin'],['Doppia','Double']].forEach(([it,en],i)=>frame.control.options[i].textContent=tr(it,en));
    document.getElementById('nm-inline-image-caption')?.setAttribute('aria-label',tr('Titolo immagine','Image caption'));

@@ -268,6 +268,19 @@
       }
       lines.push(current||' ');if(lines.length===200)return lines;
     }
+    // Widow control: never strand one short word on the last line when the
+    // previous line can share its last word ("... deve" / "restare" becomes
+    // "..." / "deve restare"). Only moves a word, never drops or reorders.
+    for(let guard=0;guard<4&&lines.length>1;guard++){
+      const last=lines[lines.length-1],prev=lines[lines.length-2];
+      if(!last.trim()||last.length>=Math.max(12,max*.38))break;
+      const prevWords=prev.split(' ');
+      if(prevWords.length<3)break;
+      const moved=prevWords[prevWords.length-1];
+      if(moved.length+1+last.length>max)break;
+      lines[lines.length-2]=prevWords.slice(0,-1).join(' ');
+      lines[lines.length-1]=moved+' '+last;
+    }
     return lines;
   }
   // External Markdown keeps unsupported inline constructs as literal text.

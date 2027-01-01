@@ -56,6 +56,22 @@
         on('quick-icon-summary',()=>this.addSummary());
         on('ctx-add-child',()=>this.addChild());on('ctx-add-sibling',()=>this.addSibling());
         on('ctx-edit-text',()=>this.editSelected());on('ctx-delete-node',()=>this.deleteSelected());
+        on('ctx-detach-branch',()=>{
+          const n=this.state.findNode(this.state.selectedNodeId);
+          if(!n||n.id===this.state.root.id||n.isSummary)return;
+          if(n.isFloating){
+            this.state.pushHistory();n.isFloating=false;n.floatingPosition=null;n.sidePinned='right';
+            const walk=x=>{x.side='right';(x.children||[]).forEach(walk);};walk(n);
+            this.markChanged();
+            this.showToast('Ramo agganciato alla mappa · Ctrl+Z annulla','RAMI');
+          }else{
+            const m=this.layout.getLayout(n.id);
+            const p=m?this.renderer.worldToScreen(m.x,m.y+180):{x:innerWidth/2,y:innerHeight/2};
+            if(this.nmDragCommit&&this.nmDragCommit(n.id,{kind:'detach'},p.x,p.y))
+              this.showToast('Ramo libero: ora è sganciato dalla mappa · Ctrl+Z annulla','RAMI');
+          }
+        });
+
         on('ctx-invert-branch',()=>{if(this.state.invertBranchAndSubbranches(this.state.selectedNodeId))this.markChanged();});
         on('ctx-toggle-boundary',()=>this.toggleBoundary());on('ctx-add-summary',()=>this.addSummary());
         on('ctx-toggle-collapse',()=>{if(this.state.toggleCollapse(this.state.selectedNodeId))this.markChanged();});
@@ -131,7 +147,7 @@
           if(!h && !e.ctrlKey && !e.altKey && !e.shiftKey){
             const where=this.renderer.screenToWorld(e.clientX,e.clientY);
             this.state.pushHistory();
-            const newNode={id:this.state.generateId(),text:'Argomento libero',parentId:this.state.root.id,
+            const newNode={id:this.state.generateId(),text:'Ramo libero',parentId:this.state.root.id,
               side:'right',collapsed:false,customOrder:this.state.root.children.length,
               colorIndex:0,color:'#38bdf8',isFloating:true,
               floatingPosition:{x:where.x,y:where.y},children:[]};

@@ -61429,6 +61429,174 @@
       "origins": [
         "muse-buzan8 copy audit"
       ]
+    },
+    "me1c6b9b3ba1a": {
+      "it": "Nuovo ramo libero qui",
+      "en": "New free branch here",
+      "known": true,
+      "origins": [
+        "scripts/qa/muse-critici9-capture.cjs"
+      ]
+    },
+    "m930c3ae6ed7f": {
+      "it": "＋ Nuovo ramo libero qui",
+      "en": "＋ New free branch here",
+      "known": true,
+      "origins": [
+        "scripts/qa/muse-critici9-capture.cjs"
+      ]
+    },
+    "m829f7de62aa7": {
+      "it": "Il ramo libero nasce qui, senza collegamento con la mappa. Scrivi subito il suo nome.",
+      "en": "The free branch starts here, not connected to the map. Type its name right away.",
+      "known": true,
+      "origins": [
+        "scripts/qa/muse-critici9-capture.cjs"
+      ]
+    },
+    "m299e46c81c54": {
+      "it": "Lascia qui: ramo libero, senza collegamento",
+      "en": "Drop here: free branch, not connected",
+      "known": true,
+      "origins": [
+        "scripts/qa/muse-critici9-capture.cjs"
+      ]
+    },
+    "m3ca378c4f647": {
+      "it": "↶ Ruota a sinistra",
+      "en": "↶ Rotate left",
+      "known": true,
+      "origins": [
+        "scripts/qa/muse-critici9-capture.cjs"
+      ]
+    },
+    "m334106be17f0": {
+      "it": "↷ Ruota a destra",
+      "en": "↷ Rotate right",
+      "known": true,
+      "origins": [
+        "scripts/qa/muse-critici9-capture.cjs"
+      ]
+    },
+    "me5c9cc1eb754": {
+      "it": "Spazio vuoto",
+      "en": "Empty space",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/context-menu-refresh.js"
+      ]
+    },
+    "m864f2a80794e": {
+      "it": "Aggiungi sotto",
+      "en": "Add below",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/context-menu-refresh.js"
+      ]
+    },
+    "m14148ca8f7a6": {
+      "it": "Aggiungi accanto",
+      "en": "Add beside",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/context-menu-refresh.js"
+      ]
+    },
+    "mae15ea115c3b": {
+      "it": "Sgancia: diventa ramo libero",
+      "en": "Detach: become a free branch",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/app-bind-ui.js"
+      ]
+    },
+    "m4183ece60512": {
+      "it": "Aggancia alla mappa",
+      "en": "Attach to the map",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/app-bind-ui.js"
+      ]
+    },
+    "m9acc788076a2": {
+      "it": "Ramo libero: ora è sganciato dalla mappa · Ctrl+Z annulla",
+      "en": "Free branch: now detached from the map · Ctrl+Z to undo",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/app-bind-ui.js"
+      ]
+    },
+    "m841e25277dd0": {
+      "it": "Ramo agganciato alla mappa · Ctrl+Z annulla",
+      "en": "Branch attached to the map · Ctrl+Z to undo",
+      "known": true,
+      "origins": [
+        "apps/desktop-shared/editor/app-bind-ui.js"
+      ]
+    },
+    "m8cc9d6b35388": {
+      "it": "Angoli vivi",
+      "en": "Sharp corners",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "m6439c0f1c12b": {
+      "it": "Poco arrotondati",
+      "en": "Slightly rounded",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "mc3ccfb2fe9cc": {
+      "it": "Arrotondati",
+      "en": "Rounded",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "mba8eb22c8274": {
+      "it": "Molto arrotondati",
+      "en": "Very rounded",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "me0b075407b89": {
+      "it": "Rotondissimi",
+      "en": "Extra round",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "m9c829e3d2345": {
+      "it": "Ramo e contenuti",
+      "en": "Branch & content",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "mac34982c5d67": {
+      "it": "Incolla accanto",
+      "en": "Paste beside",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
+    },
+    "m784cbc4f522d": {
+      "it": "Nascondi / mostra i rami sotto",
+      "en": "Hide / show branches below",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/desktop-media.js"
+      ]
     }
   },
   "aliases": {
@@ -72175,9 +72343,9 @@
     "↩ Ripristina vista": "ma33fb8cc9647",
     "↳ Add as child": "m21ae744f0f31",
     "↳ Aggiungi come figlio": "m21ae744f0f31",
-    "↶ Rotate left": "m1b25abbccb1c",
+    "↶ Rotate left": "m3ca378c4f647",
     "↶ Ruota 90°": "m1b25abbccb1c",
-    "↷ Rotate right": "m2729c3b50373",
+    "↷ Rotate right": "m334106be17f0",
     "↷ Ruota 90°": "m2729c3b50373",
     "↺ Apply text profile to all nodes": "mc466057c31cd",
     "↺ Azzera ripassi": "mf73bdae8f768",
@@ -72576,6 +72744,46 @@
     "Crea una mappa da un documento…": "m799e032eb4c8",
     "Create a map from a document…": "m799e032eb4c8",
     "Crea una mappa da un documento": "m3d126a59a34b",
-    "Create a map from a document": "m3d126a59a34b"
+    "Create a map from a document": "m3d126a59a34b",
+    "Nuovo ramo libero qui": "me1c6b9b3ba1a",
+    "New free branch here": "me1c6b9b3ba1a",
+    "＋ Nuovo ramo libero qui": "m930c3ae6ed7f",
+    "＋ New free branch here": "m930c3ae6ed7f",
+    "Il ramo libero nasce qui, senza collegamento con la mappa. Scrivi subito il suo nome.": "m829f7de62aa7",
+    "The free branch starts here, not connected to the map. Type its name right away.": "m829f7de62aa7",
+    "Lascia qui: ramo libero, senza collegamento": "m299e46c81c54",
+    "Drop here: free branch, not connected": "m299e46c81c54",
+    "↶ Ruota a sinistra": "m3ca378c4f647",
+    "↷ Ruota a destra": "m334106be17f0",
+    "Spazio vuoto": "me5c9cc1eb754",
+    "Empty space": "me5c9cc1eb754",
+    "Aggiungi sotto": "m864f2a80794e",
+    "Add below": "m864f2a80794e",
+    "Aggiungi accanto": "m14148ca8f7a6",
+    "Add beside": "m14148ca8f7a6",
+    "Sgancia: diventa ramo libero": "mae15ea115c3b",
+    "Detach: become a free branch": "mae15ea115c3b",
+    "Aggancia alla mappa": "m4183ece60512",
+    "Attach to the map": "m4183ece60512",
+    "Ramo libero: ora è sganciato dalla mappa · Ctrl+Z annulla": "m9acc788076a2",
+    "Free branch: now detached from the map · Ctrl+Z to undo": "m9acc788076a2",
+    "Ramo agganciato alla mappa · Ctrl+Z annulla": "m841e25277dd0",
+    "Branch attached to the map · Ctrl+Z to undo": "m841e25277dd0",
+    "Angoli vivi": "m8cc9d6b35388",
+    "Sharp corners": "m8cc9d6b35388",
+    "Poco arrotondati": "m6439c0f1c12b",
+    "Slightly rounded": "m6439c0f1c12b",
+    "Arrotondati": "mc3ccfb2fe9cc",
+    "Rounded": "mc3ccfb2fe9cc",
+    "Molto arrotondati": "mba8eb22c8274",
+    "Very rounded": "mba8eb22c8274",
+    "Rotondissimi": "me0b075407b89",
+    "Extra round": "me0b075407b89",
+    "Ramo e contenuti": "m9c829e3d2345",
+    "Branch & content": "m9c829e3d2345",
+    "Incolla accanto": "mac34982c5d67",
+    "Paste beside": "mac34982c5d67",
+    "Nascondi / mostra i rami sotto": "m784cbc4f522d",
+    "Hide / show branches below": "m784cbc4f522d"
   }
 }

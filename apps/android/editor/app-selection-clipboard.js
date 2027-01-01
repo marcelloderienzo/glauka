@@ -178,7 +178,7 @@
         this.state.selectedNodeIds=created.map(n=>n.id);
         this.state.selectedNodeId=created[created.length-1].id;
         this.selectionAnchorId=created[0].id;
-        this.markChanged();this.showToast(created.length+' rami incollati','INCOLLA');
+        this.markChanged();this.showToast((created.length===1?'1 ramo incollato':created.length+' rami incollati'),'INCOLLA');
       }
       duplicateSelection() {
         const data=this.buildClipboardPayload();

@@ -202,7 +202,7 @@
         this.state.selectedNodeIds=created.map(n=>n.id);
         this.state.selectedNodeId=created[created.length-1].id;
         this.selectionAnchorId=created[0].id;
-        this.markChanged();this.showToast(created.length+(siblingPaste?' rami incollati come fratelli':' rami incollati come figli'),'INCOLLA');
+        this.markChanged();this.showToast((created.length===1?(siblingPaste?'1 ramo incollato accanto':'1 ramo incollato sotto'):created.length+(siblingPaste?' rami incollati accanto':' rami incollati sotto')),'INCOLLA');
       }
       duplicateSelection() {
         const data=this.buildClipboardPayload();

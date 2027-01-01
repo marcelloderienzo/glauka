@@ -227,7 +227,7 @@
               <kbd class="kbd-key">Shift+Invio</kbd>
             </button>
             <div class="dropdown-divider"></div>
-            <button id="menu-iconify-single" class="dropdown-item"><span>🖼️ Cerca illustrazione...</span><span class="counter-pill">SVG</span></button>
+            <button id="menu-iconify-single" class="dropdown-item"><span>🖼️ Cerca illustrazione...</span></button>
             <button id="menu-iconify-bulk" class="dropdown-item"><span>✨ Illustra con AI</span><span class="counter-pill">AI · PRO</span></button>
             <button id="menu-add-image" class="dropdown-item">
               <span>Immagine sul Nodo...</span>
@@ -789,11 +789,14 @@
         <span>✏️ Rinomina Nodo</span>
         <kbd class="kbd-key">Spazio</kbd>
       </button>
+      <button id="ctx-detach-branch" class="ctx-item" type="button">
+        <span id="ctx-detach-branch-label">✂️ Sgancia: diventa ramo libero</span>
+      </button>
       <button id="ctx-add-image" class="ctx-item" style="color:#a5b4fc;">
         <span>🖼️ Aggiungi Immagine...</span>
-        <span class="counter-pill">IMG</span>
+        
       </button>
-      <button id="ctx-iconify-search" class="ctx-item" style="color:#f9a8d4"><span>🖼️ Cerca illustrazione...</span><span class="counter-pill">SVG</span></button>
+      <button id="ctx-iconify-search" class="ctx-item" style="color:#f9a8d4"><span>🖼️ Cerca illustrazione...</span></button>
       <button id="nm62-ctx-markers" class="ctx-item" style="color:#fbbf24"><span>🏷️ Simboli &amp; libreria grafica</span></button>
       <div class="dropdown-divider"></div>
       <button id="ctx-toggle-boundary" class="ctx-item" style="color:#d8b4fe;">
@@ -815,7 +818,7 @@
       <button id="nm70-invert-all" class="ctx-item ctx-item-highlight" type="button"><span>⇄ Inverti tutti i sottorami (ogni livello)</span></button>
       <div class="dropdown-divider"></div>
       <button id="ctx-toggle-collapse" class="ctx-item">
-        <span>👁️ Comprimi / Espandi Sotto-rami</span>
+        <span>👁️ Nascondi / mostra i rami sotto</span>
       </button>
       <button id="ctx-delete-node" class="ctx-item ctx-item-danger">
         <span>🗑️ Elimina Sotto-albero</span>
@@ -826,7 +829,7 @@
     <div id="ctx-group-canvas" class="hidden">
       <div class="nm-context-section-title" id="ctx-canvas-heading">Azioni sullo spazio libero</div>
       <button id="ctx-canvas-new-floating" class="ctx-item" type="button">
-        <span>＋ Nuovo nodo libero qui</span>
+        <span>＋ Nuovo ramo libero qui</span>
       </button>
       <button id="ctx-canvas-center" class="ctx-item" type="button">
         <span>⤢ Centra e adatta la mappa</span>

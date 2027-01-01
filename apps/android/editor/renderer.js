@@ -960,6 +960,22 @@
           const scale=Math.min(1,label.textWidth/total);
           const lineWidth=total*scale;
           const lift=(lines.length-1-lineIndex)*lineHeight;
+          // Right-to-left scripts (Arabic, Hebrew) must be shaped as a whole
+          // line: per-glyph painting disconnects joined letters and reverses
+          // the reading order. Draw the shaped line on the curve instead.
+          if(/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(text)){
+            const centerDist=NeuroMapGraphics.buzanGlyphDist(label,dir,lines.length,lineWidth/2,lineWidth);
+            const pt=NeuroMapGraphics.buzanLabelPoint({label},centerDist);
+            const nx=Math.sin(pt.angle),ny=-Math.cos(pt.angle);
+            ctx.save();ctx.translate(pt.x+nx*lift,pt.y+ny*lift);ctx.rotate(pt.angle);
+            ctx.scale(scale,1);ctx.direction='rtl';ctx.textAlign='center';
+            ctx.font=baseFont;ctx.fillStyle=baseColor;
+            const hl=/^#[0-9a-f]{6}$/i.test(node.fontHighlight||'')?node.fontHighlight:null;
+            if(hl){ctx.save();ctx.globalAlpha*=.54;ctx.fillStyle=hl;
+              ctx.fillRect(-total/2,-lineHeight*.8,total,lineHeight*.94);ctx.restore();ctx.fillStyle=baseColor;}
+            ctx.fillText(text,0,0);
+            ctx.restore();return;
+          }
           let cursor=0,charIndex=0;
           graphemes.forEach((ch,i)=>{
             const center=(cursor+widths[i]/2)*scale;cursor+=widths[i];
@@ -1111,13 +1127,25 @@
           }
           }
 
+          // A free branch root gets a soft pill so it reads as the start of
+          // its own little map, not as stray text lost on the canvas.
+          if(node.isFloating&&plain){
+            ctx.save();
+            const lightPill=NeuroMapGraphics.light();
+            this.roundRectPath(x-6,y-4,m.width+12,m.height+5,(m.height+5)/2);
+            ctx.fillStyle=lightPill?'rgba(255,255,255,.92)':'rgba(15,23,42,.88)';
+            ctx.shadowColor='rgba(56,189,248,.35)';ctx.shadowBlur=8;
+            ctx.fill();ctx.shadowBlur=0;
+            ctx.lineWidth=1.6;ctx.strokeStyle=node.color||'#38bdf8';ctx.stroke();
+            ctx.restore();
+          }
           ctx.shadowBlur = 0;
           ctx.fillStyle = NeuroMapGraphics.light()?'#152139':(isSelected ? '#ffffff' : '#f1f5f9');
           ctx.font = `${node.fontItalic ? 'italic ' : ''}${m.fontWeight || (m.depth === 1 ? 600 : 500)} ${m.fontSize || (m.depth === 1 ? 15 : 13.5)}px ${globalThis.GlaukaNodeText?.cssFamily(node)||'Inter, -apple-system, sans-serif'}`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           const buzanLabel=this.state.branchStyle==='buzan-curve'&&plain&&
-            !node.objectArt
+            !node.objectArt&&!node.isFloating
             ?this._buzanLabels?.get(logicalId):null;
           const buzanSimple=buzanLabel&&
             (!node.labelAlign||node.labelAlign==='center');

@@ -33,7 +33,7 @@
   oldParent.children.splice(oldIndex,1);parent.children.splice(index,0,source);
   source.parentId=parent.id;source.manualOffset=null;
   if(intent.kind==='detach'){
-    source.isFloating=true;source.floatingPosition={x:world.x,y:world.y};source.sidePinned=null;
+    source.isFloating=true;source.floatingPosition={x:world.x,y:world.y};source.sidePinned=null;source.side='right';
     if(!source.children?.some(c=>c.sidePinned==='left')){const walkR=n=>{const st=[n];while(st.length){const c=st.pop();c.side='right';for(const ch of c.children||[])st.push(ch);}};walkR(source);}
   }else{
     source.isFloating=false;source.floatingPosition=null;
@@ -116,7 +116,7 @@
   sources.forEach((source,i)=>{
    source.parentId=parent.id;source.manualOffset=null;
    if(intent.kind==='detach'){
-    const metric=oldPositions[i];source.isFloating=true;source.sidePinned=null;
+    const metric=oldPositions[i];source.isFloating=true;source.sidePinned=null;source.side='right';
     source.floatingPosition={x:world.x+(metric&&anchorMetric?metric.x-anchorMetric.x:0),y:world.y+(metric&&anchorMetric?metric.y-anchorMetric.y:i*60)};
     if(!source.children?.some(c=>c.sidePinned==='left')){const walkR=n=>{const st=[n];while(st.length){const c=st.pop();c.side='right';for(const ch of c.children||[])st.push(ch);}};walkR(source);}
    }else{

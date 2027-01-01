@@ -45,7 +45,7 @@
         const x=Number(worldX),y=Number(worldY);
         if(!Number.isFinite(x)||!Number.isFinite(y))return null;
         this.state.pushHistory();
-        const node={id:this.state.generateId(),text:'Argomento libero',
+        const node={id:this.state.generateId(),text:'Ramo libero',
           parentId:this.state.root.id,side:'right',collapsed:false,
           customOrder:this.state.root.children.length,colorIndex:0,color:'#38bdf8',
           isFloating:true,floatingPosition:{x,y},children:[]};

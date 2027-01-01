@@ -44,7 +44,7 @@ function nm70OrganizeControls(){
   if(menu){
     const all=[...menu.children];const nodes=new Map(all.filter(el=>el.id).map(el=>[el.id,el]));
     const groups=[
-      ['＋  Nodo e contenuti',['ctx-add-child','ctx-add-sibling','ctx-edit-text','ctx-add-image','ctx-iconify-search','nm62-ctx-markers','nm67-notes-context']],
+      ['＋  Ramo e contenuti',['ctx-add-child','ctx-add-sibling','ctx-edit-text','ctx-add-image','ctx-iconify-search','nm62-ctx-markers','nm67-notes-context']],
       ['✦  Assistente AI',['btn-ai-expand','btn-ai-explain','btn-ai-audit','v5-ctx-google-ai','v5-ctx-google-images']],
       ['▧  Struttura e disposizione',['ctx-toggle-boundary','ctx-add-summary','ctx-invert-branch','nm70-invert-all','ctx-toggle-collapse']],
       ['✂  Appunti e operazioni',['ctx-cut','ctx-copy','ctx-paste']]
@@ -196,7 +196,7 @@ function nm70Translate(language){
     el.textContent=en?(sectionLabels.find(x=>x[0]===el.dataset.nm70It)?.[1]||el.dataset.nm70It):el.dataset.nm70It;
   }
   const menus=[
-    ['＋  Nodo e contenuti','＋  Node & content'],['✦  Assistente AI','✦  AI assistant'],
+    ['＋  Ramo e contenuti','＋  Branch & content'],['✦  Assistente AI','✦  AI assistant'],
     ['▧  Struttura e disposizione','▧  Structure & layout'],['✂  Appunti e operazioni','✂  Clipboard & actions']
   ];
   for(const el of document.querySelectorAll('.nm70-menu-group>summary')){

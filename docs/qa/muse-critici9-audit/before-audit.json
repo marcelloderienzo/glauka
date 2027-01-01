@@ -1,0 +1,594 @@
+{
+  "phase": "before",
+  "startedAt": "2027-01-01T09:15:23.568Z",
+  "shots": [
+    "classic-full",
+    "classic-drag-reorder-mid",
+    "classic-drag-reorder-after",
+    "classic-reparent-mid",
+    "classic-reparent-after",
+    "classic-drag-to-empty",
+    "classic-alt-arrow",
+    "classic-edit-open",
+    "classic-edit-long-typing",
+    "classic-edit-long-done",
+    "classic-image-attached",
+    "classic-image-dragged",
+    "classic-image-detached",
+    "classic-image-reattached-other",
+    "classic-image-resized",
+    "buzan-text-full",
+    "buzan-text-zoom",
+    "buzan-text-selected",
+    "buzan-text-editing",
+    "buzan-text-editing-typed",
+    "buzan-text-editing-done",
+    "buzan-text-styled",
+    "buzan-huge-full",
+    "buzan-huge-zoom",
+    "buzan-text-dark",
+    "free-before",
+    "free-dblclick-created",
+    "free-renamed",
+    "free-ctx-menu",
+    "free-ctx-created",
+    "free-child-tab",
+    "free-with-children-image",
+    "free-moved",
+    "free-attach-mid",
+    "free-attached",
+    "free-detached-again",
+    "free-collapsed-badge",
+    "free-deleted",
+    "free-delete-undo",
+    "free-paste",
+    "surf-home-it",
+    "surf-menu-file",
+    "surf-menu-edit",
+    "surf-menu-insert",
+    "surf-menu-view",
+    "surf-menu-tools",
+    "surf-menu-help",
+    "surf-settings",
+    "surf-empty-map",
+    "surf-node-ctx",
+    "surf-home-en",
+    "android-home",
+    "android-classic",
+    "android-buzan-text",
+    "android-free-doubletap",
+    "android-tap-select",
+    "android-dark-buzan"
+  ],
+  "failures": [],
+  "errors": [],
+  "checks": {
+    "classic-measure": {
+      "nodes": 19,
+      "totalChars": 372,
+      "maxLines": 2,
+      "glyphs": 312,
+      "images": 0,
+      "levelGapX": 30,
+      "primaryGapX": 51,
+      "verticalGap": 13,
+      "counts": {
+        "glyphVsOtherRibbon": 0,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 0,
+      "pairs": {
+        "ribbon": 0,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": []
+    },
+    "buzan-text": {
+      "nodes": 17,
+      "totalChars": 2645,
+      "maxLines": 13,
+      "glyphs": 2188,
+      "images": 0,
+      "levelGapX": 70,
+      "primaryGapX": 102,
+      "verticalGap": 14,
+      "counts": {
+        "glyphVsOtherRibbon": 0,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 0,
+      "pairs": {
+        "ribbon": 0,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": []
+    },
+    "buzan-text-after-edit": {
+      "nodes": 17,
+      "totalChars": 2684,
+      "maxLines": 13,
+      "glyphs": 2219,
+      "images": 0,
+      "levelGapX": 70,
+      "primaryGapX": 102,
+      "verticalGap": 14,
+      "counts": {
+        "glyphVsOtherRibbon": 0,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 0,
+      "pairs": {
+        "ribbon": 0,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": []
+    },
+    "buzan-styled": {
+      "nodes": 17,
+      "totalChars": 2645,
+      "maxLines": 13,
+      "glyphs": 2188,
+      "images": 0,
+      "levelGapX": 70,
+      "primaryGapX": 102,
+      "verticalGap": 14,
+      "counts": {
+        "glyphVsOtherRibbon": 0,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 0,
+      "pairs": {
+        "ribbon": 0,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": []
+    },
+    "buzan-huge": {
+      "nodes": 10,
+      "totalChars": 4510,
+      "maxLines": 34,
+      "glyphs": 3768,
+      "images": 0,
+      "levelGapX": 70,
+      "primaryGapX": 102,
+      "verticalGap": 14,
+      "counts": {
+        "glyphVsOtherRibbon": 0,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 0,
+      "pairs": {
+        "ribbon": 0,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": []
+    },
+    "free-measure": {
+      "nodes": 23,
+      "totalChars": 522,
+      "maxLines": 3,
+      "glyphs": 440,
+      "images": 1,
+      "levelGapX": 70,
+      "primaryGapX": 102,
+      "verticalGap": 14,
+      "counts": {
+        "glyphVsOtherRibbon": 6,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 6,
+      "pairs": {
+        "ribbon": 1,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": [
+        {
+          "kind": "ribbon",
+          "ch": "P",
+          "node": "Preparativi",
+          "other": "Argomento libero"
+        },
+        {
+          "kind": "ribbon",
+          "ch": "P",
+          "node": "Preparativi",
+          "other": "Argomento libero"
+        },
+        {
+          "kind": "ribbon",
+          "ch": "r",
+          "node": "Preparativi",
+          "other": "Argomento libero"
+        },
+        {
+          "kind": "ribbon",
+          "ch": "e",
+          "node": "Preparativi",
+          "other": "Argomento libero"
+        },
+        {
+          "kind": "ribbon",
+          "ch": "e",
+          "node": "Preparativi",
+          "other": "Argomento libero"
+        },
+        {
+          "kind": "ribbon",
+          "ch": "p",
+          "node": "Preparativi",
+          "other": "Argomento libero"
+        }
+      ]
+    },
+    "android-buzan-text": {
+      "nodes": 17,
+      "totalChars": 2645,
+      "maxLines": 13,
+      "glyphs": 2188,
+      "images": 0,
+      "levelGapX": 170,
+      "primaryGapX": 214,
+      "verticalGap": 24,
+      "counts": {
+        "glyphVsOtherRibbon": 0,
+        "glyphVsOtherGlyph": 0,
+        "glyphVsImage": 0,
+        "glyphVsOwnImage": 0,
+        "glyphVsRoot": 0
+      },
+      "totalCollisions": 0,
+      "pairs": {
+        "ribbon": 0,
+        "glyph": 0,
+        "image": 0
+      },
+      "boxOverlaps": 0,
+      "examples": []
+    }
+  },
+  "ops": [
+    {
+      "name": "classic-drag-reorder",
+      "result": {
+        "changed": false,
+        "order": [
+          "Preparativi",
+          "Città da vedere",
+          "Cibo",
+          "Budget"
+        ]
+      }
+    },
+    {
+      "name": "classic-undo-exact",
+      "result": {
+        "exact": true
+      }
+    },
+    {
+      "name": "classic-redo",
+      "result": {
+        "order": [
+          "Preparativi",
+          "Città da vedere",
+          "Cibo",
+          "Budget"
+        ]
+      }
+    },
+    {
+      "name": "classic-reparent-mouse",
+      "result": {
+        "parent": "Cibo"
+      }
+    },
+    {
+      "name": "classic-drag-to-empty",
+      "result": {
+        "parent": "Cibo",
+        "floating": false
+      }
+    },
+    {
+      "name": "classic-alt-arrow-down",
+      "result": {
+        "order": [
+          "Preparativi",
+          "Città da vedere",
+          "Budget",
+          "Cibo"
+        ]
+      }
+    },
+    {
+      "name": "classic-alt-arrow-up",
+      "result": {
+        "order": [
+          "Preparativi",
+          "Città da vedere",
+          "Cibo",
+          "Budget"
+        ]
+      }
+    },
+    {
+      "name": "classic-edit-long",
+      "result": [
+        "Valigia leggera ma completa per due settimane tra città, montagna e mare, con spazio per i regali da riportare a casa a tutti"
+      ]
+    },
+    {
+      "name": "classic-image-attach",
+      "result": [
+        {
+          "mode": "attached",
+          "node": "Tokyo"
+        }
+      ]
+    },
+    {
+      "name": "classic-image-drag",
+      "result": [
+        {
+          "mode": "attached",
+          "offset": {
+            "dx": 318.1970970206264,
+            "dy": 148.52868517124534
+          },
+          "worldPos": {
+            "x": 409,
+            "y": -56.5
+          }
+        }
+      ]
+    },
+    {
+      "name": "classic-image-detach",
+      "result": [
+        {
+          "mode": "free"
+        }
+      ]
+    },
+    {
+      "name": "classic-image-reattach",
+      "result": [
+        {
+          "mode": "attached",
+          "node": "Osaka"
+        }
+      ]
+    },
+    {
+      "name": "classic-image-resize",
+      "result": [
+        {
+          "w": 260,
+          "h": 160
+        }
+      ]
+    },
+    {
+      "name": "classic-roundtrip",
+      "result": {
+        "hasSerialize": "undefined",
+        "hasToJSON": "undefined",
+        "nodes": 19,
+        "beforeLen": 1290,
+        "dataKeys": null
+      }
+    },
+    {
+      "name": "buzan-select",
+      "result": {
+        "sel": true
+      }
+    },
+    {
+      "name": "buzan-editing",
+      "result": {
+        "editors": [
+          {
+            "tag": "TEXTAREA",
+            "cls": "",
+            "val": "Testo lungo duecento caratteri: il ramo deve restare leggibi",
+            "w": 483,
+            "h": 158
+          }
+        ]
+      }
+    },
+    {
+      "name": "free-dblclick",
+      "result": [
+        {
+          "text": "Argomento libero",
+          "pos": {
+            "x": -354.3780718336484,
+            "y": 363.4782608695652
+          },
+          "parent": "Viaggio in Giappone"
+        }
+      ]
+    },
+    {
+      "name": "free-renamed",
+      "result": [
+        "Idee per il weekend"
+      ]
+    },
+    {
+      "name": "free-ctx-menu",
+      "result": [
+        "Nuovo nodo libero qui"
+      ]
+    },
+    {
+      "name": "free-ctx-created",
+      "result": [
+        "Idee per il weekend",
+        "Argomento libero"
+      ]
+    },
+    {
+      "name": "free-child-tab",
+      "result": {
+        "children": [
+          "Nuovo Nodo"
+        ],
+        "sel": "Nuovo Nodo"
+      }
+    },
+    {
+      "name": "free-moved",
+      "result": {
+        "floating": true,
+        "pos": {
+          "x": 21.86781936116698,
+          "y": 147.8426135991229
+        }
+      }
+    },
+    {
+      "name": "free-attach",
+      "result": {
+        "floating": false,
+        "parent": "Cibo"
+      }
+    },
+    {
+      "name": "free-detach",
+      "result": {
+        "floating": false,
+        "parent": "Cibo"
+      }
+    },
+    {
+      "name": "free-badge",
+      "result": {
+        "label": "+2"
+      }
+    },
+    {
+      "name": "free-export-svg",
+      "result": {
+        "len": 0,
+        "hasFree": false,
+        "hasChild": false
+      }
+    },
+    {
+      "name": "free-minimap",
+      "result": {
+        "visible": true,
+        "cls": "nm6-skiptranslate"
+      }
+    },
+    {
+      "name": "free-delete",
+      "result": {
+        "exists": false
+      }
+    },
+    {
+      "name": "free-delete-undo",
+      "result": {
+        "exact": true
+      }
+    },
+    {
+      "name": "free-paste",
+      "result": [
+        "Argomento libero"
+      ]
+    },
+    {
+      "name": "surf-node-ctx-texts",
+      "result": [
+        "×",
+        "×",
+        "×",
+        "+",
+        "✓",
+        "File",
+        "Modifica",
+        "Inserisci",
+        "Visualizza",
+        "Strumenti",
+        "Aiuto",
+        "◫ Disposizione",
+        "⤢",
+        "−",
+        "+",
+        "Figlio Tab",
+        "Fratello Invio",
+        "Rinomina Spazio",
+        "Taglia",
+        "Copia",
+        "Incolla",
+        "Elimina",
+        "Aggiungi Immagine... IMG",
+        "Cerca illustrazione... SVG",
+        "Simboli & libreria grafica",
+        "Visualizza / modifica note NOTE",
+        "Collega link o file… LINK",
+        "Verifica la mappa con AI",
+        "Cerca con Google (AI Mode)",
+        "Cerca immagini su Google",
+        "Contorno del ramo e dei sottorami Recinto",
+        "Riassumi con una graffa Graffa",
+        "Inverti figli diretti",
+        "Inverti tutti i sottorami (ogni livello)",
+        "Comprimi / Espandi Sotto-rami",
+        "Incolla come fratello",
+        "≋",
+        "⤢",
+        "◎",
+        "×"
+      ]
+    },
+    {
+      "name": "android-free-doubletap",
+      "result": [
+        "Argomento libero"
+      ]
+    },
+    {
+      "name": "android-tap-select",
+      "result": {
+        "sel": false
+      }
+    }
+  ],
+  "finishedAt": "2027-01-01T09:17:33.420Z"
+}

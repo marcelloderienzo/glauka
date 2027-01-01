@@ -111,7 +111,7 @@ test('all image actions remain accessible and deletion sits in editbar',()=>{
 test('menu switches language and clamps to the screen edge',()=>{
  const f=fixture();f.app.bindUI();
  f.storage.value='en';f.app.showContextMenu(860,700,{type:'node'});
- assert.equal(f.ids.get('ctx-add-child').querySelector('span').textContent,'＋ Child');
+ assert.equal(f.ids.get('ctx-add-child').querySelector('span').textContent,'＋ Add below');
  assert.equal(f.menu.style.left,'538px');
  assert.equal(f.menu.style.top,'308px');
  assert.equal(f.menu.attributes.role,'region');
@@ -135,7 +135,7 @@ test('empty-canvas context shows only its own actions and preserves world coordi
 test('canvas actions localize to English and never replace node handlers',()=>{
  const f=fixture();f.app.bindUI();f.storage.value='en';
  f.app.showContextMenu(300,200,null);
- assert.match(f.ids.get('ctx-canvas-new-floating').querySelector('span').textContent,/New floating topic/);
+ assert.match(f.ids.get('ctx-canvas-new-floating').querySelector('span').textContent,/New free branch/);
  assert.match(f.ids.get('ctx-canvas-center').querySelector('span').textContent,/Fit whole map/);
  assert.equal(f.ids.get('ctx-add-child').events.click,f.calls['ctx-add-child']);
 });

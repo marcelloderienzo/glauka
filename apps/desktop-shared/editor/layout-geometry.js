@@ -129,7 +129,7 @@ NeuroMapApp.prototype.bindUI=function(...args){
   document.getElementById('nm69-nav-level')?.addEventListener('change',()=>{this._nm612LastNavId=null;this._nm612LocalRootId=null});
   const ctx=document.getElementById('ctx-group-node');
   if(ctx&&!document.getElementById('nm612-paste-sibling')){
-    const btn=document.createElement('button');btn.id='nm612-paste-sibling';btn.type='button';btn.className='ctx-item';btn.innerHTML='<span>▣ Incolla come fratello</span>';
+    const btn=document.createElement('button');btn.id='nm612-paste-sibling';btn.type='button';btn.className='ctx-item';btn.innerHTML='<span>▣ Incolla accanto</span>';
     const group=[...ctx.querySelectorAll('.nm70-menu-group')].find(d=>d.textContent.includes('Appunti'));
     (group?.querySelector('.nm70-menu-items')||ctx).append(btn);
     btn.addEventListener('click',()=>{

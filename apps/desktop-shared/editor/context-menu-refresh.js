@@ -3,10 +3,10 @@
   'use strict';
   const DOC=()=>global.document;
   const LABELS={
-    it:{quick:'Azioni rapide',child:'Figlio',sibling:'Fratello',rename:'Rinomina',image:'Immagine',
-      photo:'Immagine e posizione',clipboard:'Appunti',node:'NODO',canvas:'MAPPA · nodo attivo'},
-    en:{quick:'Quick actions',child:'Child',sibling:'Sibling',rename:'Rename',image:'Image',
-      photo:'Image & position',clipboard:'Clipboard',node:'NODE',canvas:'CANVAS · active node'}
+    it:{quick:'Azioni rapide',child:'Aggiungi sotto',sibling:'Aggiungi accanto',rename:'Rinomina',image:'Immagine',
+      photo:'Immagine e posizione',clipboard:'Appunti',node:'RAMO',canvas:'MAPPA'},
+    en:{quick:'Quick actions',child:'Add below',sibling:'Add beside',rename:'Rename',image:'Image',
+      photo:'Image & position',clipboard:'Clipboard',node:'BRANCH',canvas:'MAP'}
   };
   const lang=()=>{
     try{const value=global.localStorage?.getItem('nm6_locale');
@@ -247,7 +247,7 @@
         (structurePre.querySelector('.nm70-menu-items')||structurePre).append(child);
         continue;
       }
-      if(child.id==='ctx-node-link'){
+      if(child.id==='ctx-node-link'||child.id==='ctx-detach-branch'){
         child.hidden=false;
         continue;
       }
@@ -280,6 +280,9 @@
       if(extra&&structure)(structure.querySelector('.nm70-menu-items')||structure).append(extra);
       const pasteSib=d.getElementById('nm612-paste-sibling');
       if(pasteSib&&structure)(structure.querySelector('.nm70-menu-items')||structure).append(pasteSib);
+      const detachBtn=d.getElementById('ctx-detach-branch');
+      if(detachBtn&&structure){detachBtn.hidden=false;
+        (structure.querySelector('.nm70-menu-items')||structure).prepend(detachBtn);}
       const notesBtn=d.getElementById('nm67-notes-context');
       if(notesBtn&&content)(content.querySelector('.nm70-menu-items')||content).append(notesBtn);
       const linkBtn=d.getElementById('ctx-node-link');
@@ -473,15 +476,20 @@
           const hint=d.getElementById('ctx-canvas-hint');
           const title=d.getElementById('ctx-node-title');
           if(heading)heading.textContent=(globalThis.GlaukaI18n?.pair("Spazio libero","Empty canvas")??(lang()==='en'?'Empty canvas':'Spazio libero'));
-          if(create)create.textContent=hasSvg?(globalThis.GlaukaI18n?.pair("Nuovo nodo libero qui","New floating topic here")??(lang()==='en'?'New floating topic here':'Nuovo nodo libero qui')):(globalThis.GlaukaI18n?.pair("＋ Nuovo nodo libero qui","＋ New floating topic here")??(lang()==='en'?'＋ New floating topic here':'＋ Nuovo nodo libero qui'));
+          if(create)create.textContent=hasSvg?(globalThis.GlaukaI18n?.pair("Nuovo ramo libero qui","New free branch here")??(lang()==='en'?'New free branch here':'Nuovo ramo libero qui')):(globalThis.GlaukaI18n?.pair("＋ Nuovo ramo libero qui","＋ New free branch here")??(lang()==='en'?'＋ New free branch here':'＋ Nuovo ramo libero qui'));
           if(center)center.textContent=hasSvg?(globalThis.GlaukaI18n?.pair("Centra e adatta la mappa","Fit whole map")??(lang()==='en'?'Fit whole map':'Centra e adatta la mappa')):(globalThis.GlaukaI18n?.pair("⤢ Centra e adatta la mappa","⤢ Fit whole map")??(lang()==='en'?'⤢ Fit whole map':'⤢ Centra e adatta la mappa'));
           if(createBtn)applyIcon(d,createBtn,'ctx-canvas-new-floating');
           if(centerBtn)applyIcon(d,centerBtn,'ctx-canvas-center');
-          if(hint)hint.textContent=(globalThis.GlaukaI18n?.pair("Il nodo libero nasce qui. Clicca su un nodo per modificarlo.","Place a free topic here. Right-click a node to see its editing actions.")??(lang()==='en'?
-            'Place a free topic here. Right-click a node to see its editing actions.':
-            'Il nodo libero nasce qui. Clicca su un nodo per modificarlo.'));
-          if(title)title.textContent=lang()==='en'?'Canvas':'Canvas';
+          if(hint)hint.textContent=(globalThis.GlaukaI18n?.pair("Il ramo libero nasce qui, senza collegamento con la mappa. Scrivi subito il suo nome.","The free branch starts here, not connected to the map. Type its name right away.")??(lang()==='en'?
+            'The free branch starts here, not connected to the map. Type its name right away.':
+            'Il ramo libero nasce qui, senza collegamento con la mappa. Scrivi subito il suo nome.'));
+          if(title)title.textContent=(globalThis.GlaukaI18n?.pair("Spazio vuoto","Empty space")??(lang()==='en'?'Empty space':'Spazio vuoto'));
         }else this._nmCanvasContextWorld=null;
+        const detachLabel=d.getElementById('ctx-detach-branch-label');
+        if(detachLabel){const sel=this.state.findNode(this.state.selectedNodeId);
+          detachLabel.textContent=sel?.isFloating
+            ?(globalThis.GlaukaI18n?.pair("Aggancia alla mappa","Attach to the map")??(lang()==='en'?'Attach to the map':'Aggancia alla mappa'))
+            :(globalThis.GlaukaI18n?.pair("Sgancia: diventa ramo libero","Detach: become a free branch")??(lang()==='en'?'Detach: become a free branch':'Sgancia: diventa ramo libero'));}
         const words=LABELS[lang()];
         const short=menu.querySelector('#ctx-group-node > .nm-context-section-title');
         if(short)short.textContent=words.quick;

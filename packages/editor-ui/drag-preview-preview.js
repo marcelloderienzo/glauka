@@ -37,7 +37,7 @@
    const base=(intent.after!==reversed?(globalThis.GlaukaI18n?.pair("Inserisci sotto ","Insert after ")??(en?'Insert after ':'Inserisci sotto ')):(globalThis.GlaukaI18n?.pair("Inserisci sopra ","Insert before ")??(en?'Insert before ':'Inserisci sopra ')))+clipText(name,22);
    return parent&&parent.id!==app.state.root.id?base+' · "'+clipText(parent.text,18)+'"':base;
   }
-  return (globalThis.GlaukaI18n?.pair("Ramo indipendente","Independent branch")??(en?'Independent branch':'Ramo indipendente'));
+  return (globalThis.GlaukaI18n?.pair("Lascia qui: ramo libero, senza collegamento","Drop here: free branch, not connected")??(en?'Drop here: free branch, not connected':'Lascia qui: ramo libero, senza collegamento'));
  }
  function preview(app,d,x,y){
   const nodeIds=d.nodeIds||[d.nodeId],intent=d.dropIntent||resolve(app,d.nodeId,x,y,{nodeIds});if(!intent||!validKinds.has(intent.kind)){markInvalid(app,x,y,intent?.reason);return;}

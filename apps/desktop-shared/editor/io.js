@@ -328,8 +328,11 @@
               const xx=tx-(labelAlign==='right'?textWidth:labelAlign==='center'?textWidth/2:0);
               nodeElements.push('<rect x="'+(xx-2).toFixed(2)+'" y="'+(yy-lineH*.45).toFixed(2)+'" width="'+(textWidth+4).toFixed(2)+'" height="'+(lineH*.94).toFixed(2)+'" rx="3" fill="'+highlight+'" fill-opacity=".54"/>');
             }
-            const buzanLabel=this.app.state.branchStyle==='buzan-curve'&&!node.objectArt?this._buzanLabels?.get(node.logicalId||node.id):null;
-            if(buzanLabel&&line){
+            const buzanLabel=this.app.state.branchStyle==='buzan-curve'&&!node.objectArt&&!node.isFloating?this._buzanLabels?.get(node.logicalId||node.id):null;
+            if(buzanLabel&&line&&/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/.test(line)){
+              // RTL: one shaped text element, never per-glyph (joining/order).
+              nodeElements.push(`<text x="${tx.toFixed(2)}" y="${yy.toFixed(2)}" dominant-baseline="central" direction="rtl" fill="${baseFill}" font-family="${svgFam}" font-size="${m.fontSize||18}" font-weight="${m.fontWeight??400}" text-anchor="${anchor}">${escapeXml(line)}</text>`);
+            }else if(buzanLabel&&line){
               const meas=this.app.layout.measureCtx;
               if(meas)meas.font=`${node.fontItalic?'italic ':''}${m.fontWeight??400} ${m.fontSize||18}px ${svgFam}`;
               const graphemes=typeof Intl!=='undefined'&&Intl.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(line)].map(x=>x.segment):[...line];
