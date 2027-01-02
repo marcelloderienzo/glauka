@@ -71,7 +71,6 @@
       ["diego", "Diego (IT · HD maschile)", "Diego (IT · HD male)"],
       ["emma-ml", "Emma · Multilingua HD (femminile)", "Emma · Multilingual HD (female)"],
       ["ava-ml", "Ava · Multilingua HD (femminile)", "Ava · Multilingual HD (female)"],
-      ["andrew-ml", "Andrew · Multilingua HD (maschile)", "Andrew · Multilingual HD (male)"],
       ["brian-ml", "Brian · Multilingual HD (EN · maschile)", "Brian · Multilingual HD (EN · male)"],
       ["jenny", "Jenny (EN · HD femminile)", "Jenny (EN · HD female)"],
       ["andrew", "Andrew (EN · HD maschile)", "Andrew (EN · HD male)"]

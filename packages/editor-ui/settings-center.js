@@ -24,20 +24,23 @@
 #gl-settings-main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
 #gl-settings-main-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:20px 24px 0;flex:0 0 auto}
 #gl-settings-main-head h3{margin:0;font:700 20px/1.25 system-ui}
-#gl-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;border-top:1px solid var(--nm-skin-stroke,#d5dbe6);background:var(--nm-skin-top,#fff);flex:0 0 auto;flex-wrap:wrap}
-#gl-settings-save-state{font:600 12.5px/1.3 system-ui;color:var(--nm-skin-muted,#625e70);display:inline-flex;align-items:center;gap:6px}
-#gl-settings-save-state[data-dirty="true"]{color:#b45309}
-#gl-settings-save-state[data-saved="true"]{color:#15803d}
-#gl-settings-footer-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
-#gl-settings-discard,#gl-settings-save{min-height:36px;padding:0 16px;border-radius:10px;font:650 13px/1 system-ui;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease}
-#gl-settings-discard{border:1px solid var(--nm-skin-stroke,#c5ceda);background:transparent;color:inherit}
-#gl-settings-discard[hidden]{display:none}
-#gl-settings-save{border:1px solid var(--nm-skin-stroke,#c5ceda);background:color-mix(in srgb,var(--nm-skin-stroke,#c5ceda) 35%,transparent);color:var(--nm-skin-muted,#625e70);opacity:.72;cursor:not-allowed}
-#gl-settings-save:not(:disabled){border-color:transparent;background:var(--nm-theme-action,#6441df);color:#fff;opacity:1;cursor:pointer;box-shadow:0 3px 12px color-mix(in srgb,var(--nm-theme-action,#6441df) 35%,transparent)}
-#gl-settings-save:not(:disabled):hover{filter:brightness(1.06)}
+#gl-settings-center #gl-settings-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px;border-top:1px solid var(--nm-skin-stroke,#d5dbe6);background:var(--nm-skin-top,#fff);flex:0 0 auto;flex-wrap:wrap}
+#gl-settings-center #gl-settings-footer #gl-settings-save-state{font:600 12.5px/1.3 system-ui;color:var(--nm-skin-muted,#625e70);display:inline-flex;align-items:center;gap:6px}
+#gl-settings-center #gl-settings-footer #gl-settings-save-state[data-dirty="true"]{color:#d97706!important}
+:is(body[data-nm-skin="slate"],body[data-nm-skin="graphite"],body[data-nm-skin="midnight"],body[data-nm-skin="dark"]) #gl-settings-center #gl-settings-footer #gl-settings-save-state[data-dirty="true"]{color:#fbbf24!important}
+#gl-settings-center #gl-settings-footer #gl-settings-save-state[data-saved="true"]{color:#16a34a!important}
+:is(body[data-nm-skin="slate"],body[data-nm-skin="graphite"],body[data-nm-skin="midnight"],body[data-nm-skin="dark"]) #gl-settings-center #gl-settings-footer #gl-settings-save-state[data-saved="true"]{color:#4ade80!important}
+#gl-settings-center #gl-settings-footer-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+#gl-settings-center #gl-settings-footer #gl-settings-discard,
+#gl-settings-center #gl-settings-footer #gl-settings-save{min-height:36px!important;height:36px!important;padding:0 16px!important;border-radius:10px!important;font:650 13px/1 system-ui!important;cursor:pointer;transition:background .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease,opacity .15s ease;box-sizing:border-box}
+#gl-settings-center #gl-settings-footer #gl-settings-discard{border:1px solid var(--nm-skin-stroke,#c5ceda)!important;background:transparent!important;color:var(--nm-skin-ink,#16243d)!important}
+#gl-settings-center #gl-settings-footer #gl-settings-discard:hover{background:color-mix(in srgb,var(--nm-skin-ink,#16243d) 7%,transparent)!important}
+#gl-settings-center #gl-settings-footer #gl-settings-discard[hidden]{display:none!important}
+#gl-settings-center #gl-settings-footer #gl-settings-save{border:1px solid var(--nm-skin-stroke,#c5ceda)!important;background:color-mix(in srgb,var(--nm-skin-stroke,#c5ceda) 35%,transparent)!important;color:var(--nm-skin-muted,#625e70)!important;opacity:.72!important;cursor:not-allowed!important;box-shadow:none!important}
+#gl-settings-center #gl-settings-footer #gl-settings-save:not(:disabled){border:1px solid transparent!important;background:var(--nm-theme-action,#6441df)!important;color:#fff!important;opacity:1!important;cursor:pointer!important;box-shadow:0 3px 12px color-mix(in srgb,var(--nm-theme-action,#6441df) 42%,transparent)!important}
+#gl-settings-center #gl-settings-footer #gl-settings-save:not(:disabled):hover{filter:brightness(1.08)!important}
 #gl-settings-body{flex:1;min-width:0;overflow:auto;padding:12px 24px 24px;display:flex;flex-direction:column;gap:0;scrollbar-gutter:stable;scrollbar-width:thin}
-#gl-settings-body.gl-settings-more{box-shadow:inset 0 -28px 16px -12px color-mix(in srgb,var(--nm-skin-ink,#16243d) 28%,transparent)}
-#gl-settings-body.gl-settings-more::after{content:attr(data-more);position:sticky;bottom:0;display:block;margin-top:8px;padding:8px 0 2px;text-align:center;font:600 12px/1.3 system-ui;color:var(--nm-skin-muted,#625e70);background:linear-gradient(transparent,var(--nm-skin-surface,#f7f8fb) 45%)}
+#gl-settings-body.gl-settings-more{box-shadow:inset 0 -18px 16px -14px color-mix(in srgb,var(--nm-skin-ink,#16243d) 18%,transparent)}
 #gl-settings-body h3{margin:0 0 8px;font:700 18px/1.3 system-ui}
 #gl-settings-body h4{margin:28px 0 8px;font:600 12px/1.3 system-ui;letter-spacing:0;text-transform:none;color:var(--nm-skin-muted,#625e70)}
 #gl-settings-body h4:first-child,#gl-settings-center .gl-settings-group h4{margin-top:0}
@@ -208,8 +211,11 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
   let justSaved = false;
 
   function activeMapBgKey() {
+    const fromDoc = document.documentElement?.dataset?.nm615Theme;
+    if (fromDoc) return String(fromDoc);
     const checked = document.querySelector?.('#gl-format-map-canvas .nm-theme-option[aria-checked="true"]');
-    return String(checked?.dataset?.bgId || checked?.dataset?.theme || checked?.getAttribute?.("data-theme") || checked?.getAttribute?.("aria-label") || "");
+    if (checked?.dataset?.nmTheme) return String(checked.dataset.nmTheme);
+    return String(lsGet("nm615.canvas.theme") || "");
   }
   function captureSnapshot() {
     const skin = root.NeuroMapUISkin?.get?.() || { theme: "prisma", contrast: "normal", readability: "standard" };
@@ -245,6 +251,7 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       deviceName: String(lsGet("glauka.f11.deviceName") || ""),
       mapRefinements: root.NeuroMapRefinements?.get?.() ? { ...root.NeuroMapRefinements.get() } : null,
       mapBackground: activeMapBgKey(),
+      mapPalette: appState ? String(appState.activeThemeId || "") : "",
       mapBranches: appState ? {
         branchStyle: String(appState.branchStyle || "neon"),
         rootBranchGap: Number(appState.rootBranchGap ?? 14),
@@ -292,11 +299,21 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
   }
   function commitSave() {
     const snap = captureSnapshot();
-    // 1. Sync spacing to both localStorage and native Desktop editor-preferences.json
-    const spacingNext = root.NeuroMapMedia?.setDefaults?.(snap.spacing) || writeSpacing(snap.spacing.compactness, snap.spacing.branchGapX);
-    // 2. Sync Android theme explicitly if present
+    // 1. Re-commit every app-level preference store so Glauka keeps these choices across restarts
+    if (root.NeuroMapUISkin?.set) root.NeuroMapUISkin.set(snap.skin);
+    if (snap.orbit && root.NeuroMapOrbit?.set) root.NeuroMapOrbit.set(snap.orbit);
     if (snap.androidTheme && root.GlaukaAndroidStylePanel) writeAndroidTheme(snap.androidTheme);
-    // 3. Sync typography, wrap, spacing, AND Appearance -> Rami e collegamenti into format defaults
+    if (snap.motion && root.NeuroMapMotion?.set) root.NeuroMapMotion.set(snap.motion);
+    if (root.NeuroMapNavigationPrefs?.set) root.NeuroMapNavigationPrefs.set(snap.nav);
+    prefs()?.write?.(snap.zoom);
+    if (snap.mapRefinements && root.NeuroMapRefinements?.set) root.NeuroMapRefinements.set(snap.mapRefinements);
+    if (snap.mapBackground) {
+      if (root.NM615?.setTheme) root.NM615.setTheme(snap.mapBackground);
+      else lsSet("nm615.canvas.theme", snap.mapBackground);
+    }
+    // 2. Sync spacing to both localStorage and native Desktop editor-preferences.json
+    const spacingNext = root.NeuroMapMedia?.setDefaults?.(snap.spacing) || writeSpacing(snap.spacing.compactness, snap.spacing.branchGapX);
+    // 3. Promote Appearance & Editor defaults into neuromap.format.defaults.v1 so EVERY future map uses them!
     try {
       const fmtKey = "neuromap.format.defaults.v1";
       const fmt = JSON.parse(lsGet(fmtKey) || "{}") || {};
@@ -306,6 +323,8 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
       const wrapNum = Number(snap.wrapChars);
       if (Number.isFinite(wrapNum) && wrapNum >= 8 && wrapNum <= 60) {
         fmt.wrap = { defaultLabelWrapChars: wrapNum };
+      } else {
+        delete fmt.wrap;
       }
       if (snap.mapBranches && baseline?.mapBranches) {
         if (snap.mapBranches.branchStyle !== baseline.mapBranches.branchStyle) {
@@ -317,6 +336,9 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
         if (snap.mapBranches.strokeScale !== baseline.mapBranches.strokeScale) {
           fmt.stroke = { strokeScale: snap.mapBranches.strokeScale };
         }
+      }
+      if (snap.mapPalette && baseline && snap.mapPalette !== baseline.mapPalette) {
+        fmt.palette = { activeThemeId: snap.mapPalette };
       }
       lsSet(fmtKey, JSON.stringify(fmt));
     } catch {}
@@ -330,12 +352,13 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     lsSet("neuromap.import.nodesPerMap.v613", snap.importSize);
     root.NeuroMapAppSettings?.quickSpeech?.write?.(snap.quickTts);
     root.neuroMapApp?.nmFormatRefresh?.();
+    root.neuroMapApp?.scheduleSave?.();
     baseline = captureSnapshot();
     justSaved = true;
     if (justSavedTimer) clearTimeout(justSavedTimer);
     justSavedTimer = setTimeout(() => { justSaved = false; updateFooter(); }, 2800);
     updateFooter();
-    root.neuroMapApp?.showToast?.(tr("Impostazioni salvate.", "Settings saved."), tr("IMPOSTAZIONI", "SETTINGS"));
+    root.neuroMapApp?.showToast?.(tr("Impostazioni salvate come predefinite.", "Settings saved as defaults."), tr("IMPOSTAZIONI", "SETTINGS"));
   }
   function discardChanges() {
     if (!baseline) return;
@@ -365,8 +388,12 @@ body.glauka-mobile-app #gl-settings-back{display:inline-flex;align-items:center;
     root.NeuroMapAppSettings?.quickSpeech?.write?.(b.quickTts);
     lsSet("glauka.f11.deviceName", b.deviceName);
     if (b.mapRefinements && root.NeuroMapRefinements?.set) root.NeuroMapRefinements.set(b.mapRefinements);
+    if (b.mapBackground && root.NM615?.setTheme) root.NM615.setTheme(b.mapBackground);
     if (b.mapBranches && root.neuroMapApp?.state) {
       Object.assign(root.neuroMapApp.state, b.mapBranches);
+      if (b.mapPalette && root.neuroMapApp.state.activeThemeId !== b.mapPalette) {
+        root.neuroMapApp.state.applyGlobalTheme?.(b.mapPalette);
+      }
       root.neuroMapApp.recalculateAndRender?.();
       root.neuroMapApp.nm54SyncSettings?.();
     }

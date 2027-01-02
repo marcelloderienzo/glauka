@@ -2974,16 +2974,66 @@ body.nm-workspace-v2 #inspector-sidebar .glauka-text-actions .glauka-text-action
 }
 body.nm-workspace-v2 #inspector-sidebar .glauka-text-action-icon{display:inline-flex;color:var(--nm-theme-action,#6441df)}
 body.nm-workspace-v2 #inspector-sidebar .glauka-text-actions .glauka-text-auto-lists{grid-column:1/-1}
-body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar{margin-bottom:0!important;padding:10px 14px 12px!important;box-sizing:border-box!important;gap:8px 10px!important}
-body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar select,
-body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar .nm-settings-default-button{
-  height:34px!important;min-height:34px!important;font-size:12.5px!important;border-radius:10px!important;box-sizing:border-box!important;
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  margin:0!important;
+  padding:12px 14px!important;
+  box-sizing:border-box!important;
+  gap:9px!important;
+  border-radius:0!important;
 }
-body.nm-workspace-v2 .nm-settings-panel .nm-settings-default-button{
-  width:fit-content!important;max-width:100%!important;min-width:0!important;padding:0 12px!important;white-space:nowrap!important;justify-self:start!important;margin:0!important;
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar > label{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:5px!important;
+  width:100%!important;
+  min-width:0!important;
+  margin:0!important;
+}
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar > label > small{
+  font-size:11.5px!important;
+  font-weight:600!important;
+  line-height:1.25!important;
+  margin:0!important;
+}
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar select,
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar .nm-settings-default-button,
+body.nm-workspace-v2 #inspector-sidebar .nm-settings-toolbar .nm-settings-default-button,
+body.nm-workspace-v2 #inspector-sidebar .nm-settings-default-button{
+  width:100%!important;
+  max-width:100%!important;
+  min-width:0!important;
+  height:36px!important;
+  min-height:36px!important;
+  font-size:12.5px!important;
+  border-radius:10px!important;
+  box-sizing:border-box!important;
+  justify-self:stretch!important;
+}
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-toolbar select{
+  padding:0 10px!important;
+}
+body.nm-workspace-v2 .nm-settings-panel .nm-settings-default-button,
+body.nm-workspace-v2 #inspector-sidebar .nm-settings-toolbar .nm-settings-default-button,
+body.nm-workspace-v2 #inspector-sidebar .nm-settings-default-button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  padding:0 12px!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  margin:0!important;
 }
 body.nm-workspace-v2 .hud-bottom-left.nm-settings-panel .nm-settings-toolbar{
-  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:end!important;gap:8px 10px!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:9px!important;
 }
-body.nm-workspace-v2 .hud-bottom-left.nm-settings-panel .nm-settings-toolbar > label{min-width:0!important}
-body.nm-workspace-v2 .hud-bottom-left.nm-settings-panel .nm-settings-toolbar > .nm-settings-default-button{align-self:end!important}
+body.nm-workspace-v2 .hud-bottom-left.nm-settings-panel .nm-settings-toolbar > label{min-width:0!important;width:100%!important}
+body.nm-workspace-v2 .hud-bottom-left.nm-settings-panel .nm-settings-toolbar > .nm-settings-default-button{align-self:stretch!important;width:100%!important}

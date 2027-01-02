@@ -79,3 +79,36 @@ test("desktop appearance keeps one control per preference and still reaches the 
   await expect(page.locator("#gl-settings-theme-prisma")).toContainText("White — Prisma Vivo");
   await page.evaluate(() => NeuroMapUISkin.set({ theme: "prisma" }));
 });
+
+test("saving Settings Appearance persists theme and branch defaults across new maps and reload", async ({ page }) => {
+  await boot(page);
+  await page.evaluate(() => NeuroMapUISkin.set({ theme: "prisma", contrast: "normal", readability: "standard" }));
+  await page.locator("#gl-settings-quick").click();
+  await page.locator('#gl-settings-nav button[data-category="appearance"]').click();
+  await page.locator("#gl-settings-theme-slate").click();
+  const pickerSummary = page.locator("#gl-settings-branches #nm54-branch-picker > summary");
+  await pickerSummary.scrollIntoViewIfNeeded();
+  await pickerSummary.click();
+  const buzanBtn = page.locator('#gl-settings-branches .nm54-style[data-style="buzan"]');
+  await buzanBtn.click();
+  await expect(page.locator("#gl-settings-save")).toBeEnabled();
+  await page.locator("#gl-settings-save").click();
+  await expect(page.locator("#gl-settings-save-state")).toHaveAttribute("data-saved", "true");
+  await page.locator("#gl-settings-close").click();
+
+  // New map created right away inherits saved branchStyle default
+  const immediateNewBranch = await page.evaluate(() => {
+    const s = window.neuroMapApp.newState();
+    return s.branchStyle;
+  });
+  expect(immediateNewBranch).toBe("buzan");
+
+  // Reloading keeps BOTH the UI theme AND the saved default for future maps
+  await page.reload();
+  await page.waitForFunction(() => window.neuroMapApp && document.body.dataset.nmSkin === "slate");
+  const afterReloadNewBranch = await page.evaluate(() => {
+    const s = window.neuroMapApp.newState();
+    return { skin: document.body.dataset.nmSkin, branchStyle: s.branchStyle };
+  });
+  expect(afterReloadNewBranch).toEqual({ skin: "slate", branchStyle: "buzan" });
+});

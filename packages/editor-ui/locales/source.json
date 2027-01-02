@@ -61741,6 +61741,14 @@
       "origins": [
         "packages/editor-ui/settings-center.js"
       ]
+    },
+    "m823d0a01caa1": {
+      "it": "Impostazioni salvate come predefinite.",
+      "en": "Settings saved as defaults.",
+      "known": true,
+      "origins": [
+        "packages/editor-ui/settings-center.js"
+      ]
     }
   },
   "aliases": {
@@ -72964,6 +72972,8 @@
     "Strumenti di studio e documenti": "m2d2d9d9bb442",
     "Study & document tools": "m2d2d9d9bb442",
     "Stile dei collegamenti, distacco dal centro e spessore. Premi Salva in basso per mantenerli come predefiniti.": "mf54b06249d38",
-    "Connector geometry, center separation and thickness. Press Save below to keep them as defaults.": "mf54b06249d38"
+    "Connector geometry, center separation and thickness. Press Save below to keep them as defaults.": "mf54b06249d38",
+    "Impostazioni salvate come predefinite.": "m823d0a01caa1",
+    "Settings saved as defaults.": "m823d0a01caa1"
   }
 }
